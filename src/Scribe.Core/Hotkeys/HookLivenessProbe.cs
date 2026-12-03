@@ -78,8 +78,15 @@ internal sealed class HookLivenessProbe
     ///
     /// <paramref name="systemIdle"/> is null when the idle time could not be read. Probe in that
     /// case: an unreadable clock must not silently disable liveness detection.
+    ///
+    /// <paramref name="displayOff"/> withholds the probe whatever the idle time says. Windows turns the
+    /// display back on for injected input, and a display the user turned off on purpose (a "monitor off"
+    /// shortcut or tool) was turned off by input made moments ago, so the idle time alone still allowed
+    /// that one further probe, which woke the display within a period (issue #91). Nobody presses
+    /// push-to-talk at a dark screen without first making the input that lights it, and that input is
+    /// what re-enables probing.
     /// </summary>
     public static bool ShouldWithholdProbe(
-        TimeSpan? systemIdle, TimeSpan watchdogPeriod, bool foregroundHigherIntegrity = false) =>
-        foregroundHigherIntegrity || (systemIdle is { } idle && idle >= watchdogPeriod);
+        TimeSpan? systemIdle, TimeSpan watchdogPeriod, bool foregroundHigherIntegrity = false, bool displayOff = false) =>
+        foregroundHigherIntegrity || displayOff || (systemIdle is { } idle && idle >= watchdogPeriod);
 }

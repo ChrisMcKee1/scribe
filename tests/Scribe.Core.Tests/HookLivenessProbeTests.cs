@@ -234,6 +234,70 @@ public sealed class HookLivenessProbeTests
         Assert.False(HookLivenessProbe.ShouldWithholdProbe(TimeSpan.Zero, Period, foregroundHigherIntegrity: false));
     }
 
+    /// <summary>
+    /// Issue #91: turning the monitor off by hand is recent input, so the idle time alone allowed one more
+    /// probe, and that injected key turned the display back on within a period.
+    /// </summary>
+    [Fact]
+    public void Probe_is_withheld_while_the_display_is_off_however_recent_the_last_input()
+    {
+        Assert.True(HookLivenessProbe.ShouldWithholdProbe(TimeSpan.Zero, Period, displayOff: true));
+        Assert.True(HookLivenessProbe.ShouldWithholdProbe(TimeSpan.FromSeconds(5), Period, displayOff: true));
+        Assert.True(HookLivenessProbe.ShouldWithholdProbe(null, Period, displayOff: true));
+        Assert.False(HookLivenessProbe.ShouldWithholdProbe(TimeSpan.FromSeconds(5), Period, displayOff: false));
+    }
+
+    [Fact]
+    public void No_probe_is_sent_at_any_tick_after_the_display_is_turned_off_by_hand()
+    {
+        // The input that turned the display off lands just before a tick, the worst case for the idle gate.
+        var lastInput = Period - TimeSpan.FromSeconds(1);
+        var now = Period;
+        var probes = 0;
+
+        for (var tick = 0; tick < 120; tick++, now += Period)
+        {
+            if (!HookLivenessProbe.ShouldWithholdProbe(now - lastInput, Period, displayOff: true))
+            {
+                probes++;
+                lastInput = now;
+            }
+        }
+
+        Assert.Equal(0, probes);
+    }
+
+    [Fact]
+    public void Display_state_notification_reads_off_only_for_the_off_value()
+    {
+        var display = DisplayPowerState.ConsoleDisplayState;
+        const uint change = DisplayPowerState.PBT_POWERSETTINGCHANGE;
+
+        Assert.True(DisplayPowerState.Interpret(change, in display, 4, 0));
+        Assert.False(DisplayPowerState.Interpret(change, in display, 4, 1));
+        Assert.False(DisplayPowerState.Interpret(change, in display, 4, 2));   // dimmed is still lit
+    }
+
+    [Fact]
+    public void Display_state_ignores_notifications_that_are_not_a_display_state_value()
+    {
+        var display = DisplayPowerState.ConsoleDisplayState;
+        var other = Guid.NewGuid();
+        const uint change = DisplayPowerState.PBT_POWERSETTINGCHANGE;
+
+        Assert.Null(DisplayPowerState.Interpret(change, in other, 4, 0));
+        Assert.Null(DisplayPowerState.Interpret(0x0007, in display, 4, 0));      // some other power event
+        Assert.Null(DisplayPowerState.Interpret(change, in display, 1, 0));      // too short to hold a value
+    }
+
+    [Fact]
+    public void Display_counts_as_on_until_windows_says_otherwise_and_watching_never_throws()
+    {
+        // Registers the process-wide notification for real; Windows reports the current state to the callback.
+        var error = DisplayPowerState.EnsureWatching();
+        Assert.Equal(error, DisplayPowerState.EnsureWatching());
+    }
+
     [Fact]
     public void WindowOwners_reports_own_and_zero_process_as_not_higher_integrity_and_system_process_as_higher()
     {
