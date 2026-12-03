@@ -31,6 +31,8 @@ public sealed class HotkeyService : IHotkeyService
     private readonly Func<nint> _foregroundWindow;
     private readonly Func<nint, string?> _processNameOfWindow;
     private readonly Func<nint, bool> _isHigherIntegrityWindow;
+    private readonly Func<bool> _isDisplayOff;
+    private readonly bool _watchesDisplayPower;
     private readonly TimeProvider _time;
     private readonly Func<int> _keyRepeatWindowMs;
     private readonly Action<long>? _scheduleReconcilePass;
@@ -147,6 +149,10 @@ public sealed class HotkeyService : IHotkeyService
     /// the hook thread queues the passes and runs them on its own thread (<see cref="RunReconcilePassForTests(long)"/>), so
     /// nothing it asserts waits on the pool.
     /// </param>
+    /// <param name="isDisplayOff">
+    /// Whether Windows has the display off (<see cref="DisplayPowerState.IsOff"/> in production), which silences the
+    /// watchdog's probe; a test scripts it.
+    /// </param>
     internal HotkeyService(
         ILogger<HotkeyService> logger,
         HotkeyCommandRouter router,
@@ -159,13 +165,16 @@ public sealed class HotkeyService : IHotkeyService
         Func<int>? keyRepeatWindowMs = null,
         Action<long>? scheduleReconcilePass = null,
         PerfFlags? perfFlags = null,
-        Func<nint, bool>? isHigherIntegrityWindow = null)
+        Func<nint, bool>? isHigherIntegrityWindow = null,
+        Func<bool>? isDisplayOff = null)
     {
         _logger = logger;
         _desktopReceivesInput = desktopReceivesInput;
         _foregroundWindow = foregroundWindow ?? WindowOwners.Foreground;
         _processNameOfWindow = processNameOfWindow ?? WindowOwners.ProcessNameOf;
         _isHigherIntegrityWindow = isHigherIntegrityWindow ?? WindowOwners.IsHigherIntegrityProcess;
+        _isDisplayOff = isDisplayOff ?? DisplayPowerState.IsOff;
+        _watchesDisplayPower = isDisplayOff is null;
         _time = time ?? TimeProvider.System;
         _keyRepeatWindowMs = keyRepeatWindowMs ?? KeyRepeatTiming.ReadUncertaintyWindowMs;
         _scheduleReconcilePass = scheduleReconcilePass;
@@ -548,6 +557,17 @@ public sealed class HotkeyService : IHotkeyService
             // GC pause during ASR decode cannot permanently kill push-to-talk.
             Interlocked.Exchange(ref _hookCallbackCount, 0);
             _livenessProbe.Disarm();
+
+            // Before the first tick: the probe is injected input, which turns a display back on, so the watchdog has
+            // to know when the display is off (DisplayPowerState). Without it the probe keeps its idle gate only.
+            if (_watchesDisplayPower && DisplayPowerState.EnsureWatching() is var displayWatchError and not 0)
+            {
+                _logger.LogWarning(
+                    "Display power notifications could not be registered (error {Error}); the hook watchdog cannot " +
+                    "tell when the display is off and may turn it back on once after it is turned off.",
+                    displayWatchError);
+            }
+
             _watchdog = new Timer(_ => WatchdogTick(), null, _watchdogPeriod, _watchdogPeriod);
 
             IsRunning = true;
@@ -1067,6 +1087,7 @@ public sealed class HotkeyService : IHotkeyService
     //
     // The probe is withheld while the system is idle: injected input resets the power manager's
     // idle timer, so an unconditional probe every period stopped the machine from ever sleeping.
+    // It is withheld while the display is off too, since injected input turns the display back on.
     // See HookLivenessProbe.ShouldWithholdProbe. Callers hold _sync.
     private void ProbeKeyboardHookLocked()
     {
@@ -1099,9 +1120,11 @@ public sealed class HotkeyService : IHotkeyService
         // The probe is injected input, so Windows counts it as user activity and resets the
         // idle timer the power manager sleeps against. Sending one every period regardless
         // of presence kept machines awake for as long as Scribe ran. Judge the outstanding
-        // probe first (above), then go quiet once the system is genuinely idle.
+        // probe first (above), then go quiet once the system is genuinely idle. It also turns a
+        // display back on, so nothing is sent while the display is off, however recent the last
+        // input was: turning the monitor off by hand is itself recent input (issue #91).
         if (HookLivenessProbe.ShouldWithholdProbe(
-                NativeMethods.TryGetSystemIdleTime(), WatchdogPeriod))
+                NativeMethods.TryGetSystemIdleTime(), WatchdogPeriod, displayOff: _isDisplayOff()))
         {
             _livenessProbe.Disarm();
             return;
