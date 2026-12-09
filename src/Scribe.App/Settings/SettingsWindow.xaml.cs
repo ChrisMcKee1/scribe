@@ -1387,6 +1387,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     private void LoadTranscriptionModelChoices(string? selectedModelId)
     {
         var installed = TranscriptionModelCatalog.Curated
+            .Concat(TranscriptionModelCatalog.Retired)
             .Where(model => _transcriptionModelInstaller.IsInstalled(model))
             .Select(model => model.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);

@@ -189,6 +189,14 @@ public sealed class TranscriptionService : ITranscriptionService
             return;
         }
 
+        // sherpa-onnx refuses a preprocessor or the v1 decoders for a v2 model, so only these two are set.
+        if (model.Architecture == TranscriptionModelArchitecture.MoonshineV2)
+        {
+            config.ModelConfig.Moonshine.Encoder = Path.Combine(models.Directory, "encoder_model.ort");
+            config.ModelConfig.Moonshine.MergedDecoder = Path.Combine(models.Directory, "decoder_model_merged.ort");
+            return;
+        }
+
         if (model.Architecture == TranscriptionModelArchitecture.Qwen3Asr)
         {
             config.ModelConfig.Qwen3Asr.ConvFrontend = Path.Combine(models.Directory, "conv_frontend.onnx");
