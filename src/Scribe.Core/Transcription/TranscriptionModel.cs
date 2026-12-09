@@ -5,6 +5,9 @@ public enum TranscriptionModelArchitecture
     NemoTransducer,
     Moonshine,
     MaiCloud,
+
+    /// <summary>Qwen3-ASR: a convolutional front end, encoder and LLM decoder with a Hugging Face tokenizer folder.</summary>
+    Qwen3Asr,
 }
 
 public sealed record TranscriptionModel(
@@ -38,6 +41,7 @@ public static class TranscriptionModelCatalog
 {
     public const string DefaultId = "parakeet-tdt-0.6b-v3-int8";
     public const string ParakeetUnifiedEnglishId = "parakeet-unified-en-0.6b-int8";
+    public const string Qwen3Asr06bId = "qwen3-asr-0.6b-int8";
     public const string MaiTranscribe2Id = "mai-transcribe-2";
     public const string MaiTranscribe2ModelName = "MAI-Transcribe-2";
     private const string ParakeetBaseUrl =
@@ -48,6 +52,13 @@ public static class TranscriptionModelCatalog
 
     private static readonly string[] MoonshineFiles =
         ["preprocess.onnx", "encode.int8.onnx", "uncached_decode.int8.onnx", "cached_decode.int8.onnx", "tokens.txt"];
+
+    private static readonly string[] Qwen3AsrFiles =
+    [
+        "conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx",
+        Path.Combine("tokenizer", "vocab.json"), Path.Combine("tokenizer", "merges.txt"),
+        Path.Combine("tokenizer", "tokenizer_config.json"),
+    ];
 
     public static TranscriptionModel MaiTranscribe2 { get; } = new(
         MaiTranscribe2Id,
@@ -126,6 +137,21 @@ public static class TranscriptionModelCatalog
             new Uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-int8.tar.bz2"),
             "d5fe6ec4334fef36255b2a4010412cad4c007e33103fec62fb5d17cad88086f2",
             "sherpa-onnx-moonshine-tiny-en-int8"),
+        // Measured on 2026-12-09 against Parakeet v3 through AsrCheck: Parakeet types nothing or nonsense for Chinese,
+        // Cantonese, Japanese and Arabic, which this decodes nearly word for word; on German, Spanish, French and Russian
+        // Parakeet is as accurate and five to six times faster. About 5x realtime on the CPU (a 20 s dictation takes
+        // 3 to 6 s), and no collapse from 5 s to 90 s. Apache-2.0.
+        new(
+            Qwen3Asr06bId,
+            "Qwen3-ASR 0.6B (30 languages)",
+            "Multilingual model, including Chinese, Japanese, Korean and Arabic. Finds the language itself.",
+            "30 languages",
+            878_702_423,
+            TranscriptionModelArchitecture.Qwen3Asr,
+            Qwen3AsrFiles,
+            new Uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2"),
+            "393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96",
+            "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25"),
     ];
 
     public static TranscriptionModel Resolve(string? id)

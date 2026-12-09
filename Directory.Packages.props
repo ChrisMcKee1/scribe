@@ -41,7 +41,14 @@
          decode of real speech loses the dictation. 2.0.0 also changed NeMo mel features to log(x + 2^-24)
          instead of a hard floor (#3999), still bundles ONNX Runtime 1.28.2, and widened
          SpeechSegment.Start to long (#4079), which VadService.SileroDetector would have to cast back. The
-         scenario only reports, so its suite still exits as before: read it, not the exit code. -->
+         scenario only reports, so its suite still exits as before: read it, not the exit code.
+         Retested with 2.0.3 on 2026-12-09 (2.0.4 was not on the feed yet), twice, against a 1.13.8 run of the same
+         suite the same day: the foreign-right scenario still decodes to empty text, and F-long-120s now loses 2 words at
+         a seam that falls on digital silence (seam 3 at 73.56 s, -180 dBFS), which 1.13.8 passes. Decode times matched
+         (139 against 143 ms). What a move to 2.x would buy: Moonshine v2 (the sherpa-onnx-moonshine-*-quantized-2026-02-27
+         builds) decodes every length from 5 s to 90 s on 2.0.3, and returns empty text past about 5 s on 1.13.8; 2.0.0's
+         #3976 fixed its decoder mask. -->
+
     <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="1.13.8" />
     <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="1.13.8" />
     <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-arm64" Version="1.13.8" />

@@ -224,6 +224,7 @@ public static class TranscriptionModelChoices
         TranscriptionModelCatalog.ParakeetUnifiedEnglishId => "Parakeet Unified, English only",
         "moonshine-base-en-int8" => "Moonshine Base, English only",
         "moonshine-tiny-en-int8" => "Moonshine Tiny, English only",
+        TranscriptionModelCatalog.Qwen3Asr06bId => "Qwen3-ASR, 30 languages",
         TranscriptionModelCatalog.MaiTranscribe2Id => "MAI-Transcribe-2, 60 languages (Microsoft Foundry, preview)",
         _ => model.DisplayName,
     };
@@ -235,6 +236,8 @@ public static class TranscriptionModelChoices
             "Gets more English words right than the 25-language model, and adds less punctuation. English only.",
         "moonshine-base-en-int8" => "Smaller and fast. English only.",
         "moonshine-tiny-en-int8" => "Smallest and fastest. English only.",
+        TranscriptionModelCatalog.Qwen3Asr06bId =>
+            "Adds Chinese, Japanese, Korean, Arabic and more, and finds the language itself. About five times slower than Parakeet, so choose it only for those languages.",
         TranscriptionModelCatalog.MaiTranscribe2Id =>
             "Uses your Microsoft Foundry connection to recognize 60 languages with your vocabulary. Uses Parakeet on this PC if unavailable.",
         _ => model.Description,

@@ -27,7 +27,8 @@ Free · Signed by Microsoft · Updated by the Store · For Intel, AMD and Arm PC
 - **Offline.** The speech model, NVIDIA Parakeet, comes with Scribe and recognizes about 25 European
   languages without being told which one you're speaking. Dictation needs no internet connection. If you
   dictate only in English, Parakeet Unified, which also comes with Scribe, gets more of your words right;
-  choose it in Settings, Advanced.
+  choose it in Settings, Advanced. For Chinese, Japanese, Korean, Arabic and other languages Parakeet doesn't
+  cover, Settings, Advanced can download Qwen3-ASR (about 880 MB, 30 languages), which also runs on your PC.
 - **Fast.** With the speech model already loaded, a four-second generated sample was recognized in about
   0.12 seconds on our Ryzen 9 9900X test PC. Settings, Diagnostics shows the times on your PC.
 - **Types where you work.** The text goes into the app you're using: email, chat, documents, browsers,
@@ -451,6 +452,8 @@ Scribe is released under the [MIT License](LICENSE). It builds on excellent open
   [NVIDIA Open Model License](https://www.nvidia.com/content/dam/en-zz/Solutions/license-agreements/enterprise-software/nvidia-open-model-license-agreements-24-10-2025.pdf).
   The agreement and its Notice ship beside the model, in `models\parakeet-unified-en-0.6b-int8`.
 - **Moonshine**: © Useful Sensors, MIT
+- **Qwen3-ASR 0.6B** (optional download): © Alibaba Cloud (Qwen team),
+  [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0), in sherpa-onnx's int8 export
 - **sherpa-onnx**: Apache-2.0 (Next-gen Kaldi / k2-fsa), with **ONNX Runtime**: © Microsoft, MIT
 - **Silero VAD**: MIT
 - **Microsoft Agent Framework** (`Microsoft.Agents.AI`, `Microsoft.Agents.AI.GitHub.Copilot`): © Microsoft, MIT
