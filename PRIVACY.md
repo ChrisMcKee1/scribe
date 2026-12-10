@@ -453,7 +453,9 @@ travel under your own GitHub identity and are processed by GitHub under your
 Copilot subscription terms and privacy policy. Scribe never sees or stores a
 GitHub token. Asking Settings to list the models your subscription includes also
 contacts GitHub. Which model handles a request is whichever one you select, or
-your account default when you leave that blank.
+your account default when you leave that blank. Each request carries Scribe's
+cleanup instructions in place of the command-line tool's own system prompt and
+offers the model no tools.
 
 Each Copilot cleanup run uses a fresh local session. Scribe attempts to detach
 and explicitly delete its local session state after success, failure or
