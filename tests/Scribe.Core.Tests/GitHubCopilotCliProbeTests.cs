@@ -311,19 +311,19 @@ public sealed class GitHubCopilotConfigurationTests
     }
 
     [Fact]
-    public void The_session_config_matches_the_convenience_overload_plus_the_model()
+    public void The_session_config_carries_only_the_instructions_and_no_coding_agent()
     {
-        // Agent Framework dotnet-1.20.0 GitHubCopilotAgent.GetSessionConfig: an appended system
-        // message, no tools, no permission handler. The only addition is Model.
+        // The runtime's own system prompt and tool list cost every cleanup 111,000 to 176,000 input tokens.
         var config = GitHubCopilotAgentFactory.BuildSessionConfig("Clean up this dictation.", " gpt-5 ");
 
         Assert.Equal("gpt-5", config.Model);
         Assert.NotNull(config.SystemMessage);
-        Assert.Equal(GitHub.Copilot.SystemMessageMode.Append, config.SystemMessage.Mode);
+        Assert.Equal(GitHub.Copilot.SystemMessageMode.Replace, config.SystemMessage.Mode);
         Assert.Equal("Clean up this dictation.", config.SystemMessage.Content);
         Assert.Null(config.Tools);
         Assert.Null(config.OnPermissionRequest);
-        Assert.Null(config.AvailableTools);
+        Assert.NotNull(config.AvailableTools);
+        Assert.Empty(config.AvailableTools);
         Assert.Null(config.ExcludedTools);
     }
 
