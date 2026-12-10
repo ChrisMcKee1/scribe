@@ -51,4 +51,12 @@ public interface ITranscriptionService : IDisposable
     /// model on demand. No-op when nothing is loaded.
     /// </summary>
     void Unload();
+
+    /// <summary>
+    /// Switches to the speech model with <paramref name="modelId"/> without a restart. When it runs on this PC as a
+    /// different recognizer than the one loaded, the loaded one is released under the same gate as a decode (a decode in
+    /// progress finishes first) and the next <see cref="Initialize"/> or Transcribe loads the new one. Returns true only
+    /// when a loaded recognizer was released, so the caller knows whether to warm the new one up.
+    /// </summary>
+    bool UseModel(string? modelId) => false;
 }

@@ -53,19 +53,27 @@ public sealed class TranscriptionService : ITranscriptionService
         Diagnostics.PerfFlags? perfFlags = null)
     {
         var resolved = options.Value;
+        _options = resolved;
         _logger = logger;
         _maiClient = maiClient;
         _maiOptions = maiOptions;
         _load = () => LoadSherpaRecognizer(locator, resolved, perfFlags);
     }
 
+    // The options instance the container hands everyone who asks for IOptions<TranscriptionOptions>. Load reads its
+    // ModelId each time, so UseModel changes it here, and the Settings window, which reads the same instance to know which
+    // model is running, sees the switch too. Null in the test seam, which supplies its own recognizer.
+    private readonly TranscriptionOptions? _options;
+
     /// <summary>Test seam: supplies the recognizer instead of loading sherpa-onnx.</summary>
     internal TranscriptionService(
         Func<ISpeechRecognizer> load,
         ILogger<TranscriptionService> logger,
         IMaiTranscribeClient? maiClient = null,
-        Func<TranscriptionAdmission, MaiTranscribeOptions?>? maiOptions = null)
+        Func<TranscriptionAdmission, MaiTranscribeOptions?>? maiOptions = null,
+        TranscriptionOptions? options = null)
     {
+        _options = options;
         _load = load;
         _logger = logger;
         _maiClient = maiClient;
@@ -186,6 +194,14 @@ public sealed class TranscriptionService : ITranscriptionService
                 Path.Combine(models.Directory, "uncached_decode.int8.onnx");
             config.ModelConfig.Moonshine.CachedDecoder =
                 Path.Combine(models.Directory, "cached_decode.int8.onnx");
+            return;
+        }
+
+        // sherpa-onnx refuses a preprocessor or the v1 decoders for a v2 model, so only these two are set.
+        if (model.Architecture == TranscriptionModelArchitecture.MoonshineV2)
+        {
+            config.ModelConfig.Moonshine.Encoder = Path.Combine(models.Directory, "encoder_model.ort");
+            config.ModelConfig.Moonshine.MergedDecoder = Path.Combine(models.Directory, "decoder_model_merged.ort");
             return;
         }
 
@@ -402,6 +418,44 @@ public sealed class TranscriptionService : ITranscriptionService
             Volatile.Write(ref _recognizer, null);
             _logger.LogInformation("Recognizer unloaded; it will reload on the next dictation.");
         }
+    }
+
+    public bool UseModel(string? modelId)
+    {
+        if (_options is null)
+        {
+            return false;
+        }
+
+        modelId ??= TranscriptionModelCatalog.DefaultId;
+        lock (_gate)
+        {
+            if (_disposed || string.Equals(_options.ModelId, modelId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            // Cloud speech decodes on this PC with the default whenever it cannot answer, so what is loaded only has to
+            // change when the model this PC would load changes.
+            var before = LocalModelFor(_options.ModelId);
+            var after = LocalModelFor(modelId);
+            _options.ModelId = modelId;
+            if (string.Equals(before.Id, after.Id, StringComparison.Ordinal) || _recognizer is null)
+            {
+                return false;
+            }
+
+            _recognizer.Dispose();
+            Volatile.Write(ref _recognizer, null);
+            _logger.LogInformation("Speech model changed to {Model}; the previous recognizer was released.", after.Id);
+            return true;
+        }
+    }
+
+    private static TranscriptionModel LocalModelFor(string? modelId)
+    {
+        var model = TranscriptionModelCatalog.Resolve(modelId);
+        return model.IsCloud ? TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.DefaultId) : model;
     }
 
     public void Dispose()

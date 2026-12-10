@@ -187,7 +187,11 @@ public static class TranscriptionModelChoices
         var selected = resolved.IsCloud && !includeMaiTranscribe
             ? TranscriptionModelCatalog.DefaultId
             : resolved.Id;
-        var choices = TranscriptionModelCatalog.Curated
+        // A retired model is listed only while it is the saved choice, so that choice is not silently swapped.
+        var offered = TranscriptionModelCatalog.IsRetired(resolved)
+            ? TranscriptionModelCatalog.Curated.Append(resolved)
+            : TranscriptionModelCatalog.Curated;
+        var choices = offered
             .Select(model =>
             {
                 var installed = installedModelIds.Contains(model.Id);
@@ -222,8 +226,10 @@ public static class TranscriptionModelChoices
     {
         TranscriptionModelCatalog.DefaultId => "Parakeet, 25 languages (recommended)",
         TranscriptionModelCatalog.ParakeetUnifiedEnglishId => "Parakeet Unified, English only",
-        "moonshine-base-en-int8" => "Moonshine Base, English only",
-        "moonshine-tiny-en-int8" => "Moonshine Tiny, English only",
+        TranscriptionModelCatalog.MoonshineV2BaseId => "Moonshine Base, English only",
+        TranscriptionModelCatalog.MoonshineV2TinyId => "Moonshine Tiny, English only",
+        "moonshine-base-en-int8" => "Moonshine Base, older version, English only",
+        "moonshine-tiny-en-int8" => "Moonshine Tiny, older version, English only",
         TranscriptionModelCatalog.Qwen3Asr06bId => "Qwen3-ASR, 30 languages",
         TranscriptionModelCatalog.MaiTranscribe2Id => "MAI-Transcribe-2, 60 languages (Microsoft Foundry, preview)",
         _ => model.DisplayName,
@@ -234,8 +240,11 @@ public static class TranscriptionModelChoices
         TranscriptionModelCatalog.DefaultId => "Understands about 25 European languages.",
         TranscriptionModelCatalog.ParakeetUnifiedEnglishId =>
             "Gets more English words right than the 25-language model, and adds less punctuation. English only.",
-        "moonshine-base-en-int8" => "Smaller and fast. English only.",
-        "moonshine-tiny-en-int8" => "Smallest and fastest. English only.",
+        TranscriptionModelCatalog.MoonshineV2BaseId => "Smaller and fast. English only.",
+        TranscriptionModelCatalog.MoonshineV2TinyId =>
+            "Smallest and fastest, and the most likely to mishear a word. English only.",
+        "moonshine-base-en-int8" or "moonshine-tiny-en-int8" =>
+            "No longer offered. The newer Moonshine above is a smaller download. English only.",
         TranscriptionModelCatalog.Qwen3Asr06bId =>
             "Adds Chinese, Japanese, Korean, Arabic and more, and finds the language itself. About five times slower than Parakeet, so choose it only for those languages.",
         TranscriptionModelCatalog.MaiTranscribe2Id =>

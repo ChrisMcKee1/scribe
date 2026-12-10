@@ -46,8 +46,8 @@ mistake this lens exists to prevent.
    right there.
 4. **What proves the change works.** The unit suite cannot prove a native or model change works. See
    §5. Also remember that speech recognition and Foundry Local share one `onnxruntime.dll` in-process
-   (Foundry Local 2.1.0's ONNX Runtime 1.30.0 currently outranks sherpa-onnx 1.13.8's 1.28.2; sherpa-onnx
-   2.0.0 is held because `B-48k-stereo-float-foreign-right` decoded empty).
+   (Foundry Local 2.1.0's ONNX Runtime 1.30.0 currently outranks sherpa-onnx 2.0.3's 1.28.2; 2.0.3 was accepted although
+   `B-48k-stereo-float-foreign-right` decodes empty, a knife edge of 2.x with that runtime).
 5. **What `main` does today**, so you do not attribute pre-existing behavior to this diff.
 
 ---
