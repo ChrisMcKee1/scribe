@@ -241,7 +241,8 @@ public static class TranscriptionModelChoices
         TranscriptionModelCatalog.ParakeetUnifiedEnglishId =>
             "Gets more English words right than the 25-language model, and adds less punctuation. English only.",
         TranscriptionModelCatalog.MoonshineV2BaseId => "Smaller and fast. English only.",
-        TranscriptionModelCatalog.MoonshineV2TinyId => "Smallest and fastest. English only.",
+        TranscriptionModelCatalog.MoonshineV2TinyId =>
+            "Smallest and fastest, and the most likely to mishear a word. English only.",
         "moonshine-base-en-int8" or "moonshine-tiny-en-int8" =>
             "No longer offered. The newer Moonshine above is a smaller download. English only.",
         TranscriptionModelCatalog.Qwen3Asr06bId =>

@@ -1,0 +1,2723 @@
+{
+  "measured": "2026-12-09",
+  "engine": "sherpa-onnx 2.0.3 on ONNX Runtime 1.30.0 (Foundry Local's), CPU, greedy search, automatic thread count",
+  "machine": "AMD Ryzen 9 9900X 12-Core Processor, Windows 11 x64; a GPU cleanup benchmark (llama-server) ran at the same time, so the seven models were cycled three times in turn and each clip's median decode is reported",
+  "harness": "tools/Scribe.AsrCheck --model <id> --fixtures <dir>, through the production TranscriptionService",
+  "scoring": "Word error rate after lowercasing and removing punctuation (hyphens split words). numbers-time is excluded from WER because number formatting is not a contract; its output is listed. Spelling variants (dishonored, for ever) count as errors.",
+  "synthetic": {
+    "fixtures": "the 14 committed clips in tests/fixtures/speech (Windows TTS voices, 1.9 s to 23.3 s, 172 scored words)",
+    "perModel": {
+      "moonshine-base-en-int8": {
+        "load": [
+          1243.0,
+          1253.0,
+          1124.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              141.0,
+              156.0,
+              147.0
+            ],
+            "text": "Hello, this is a test of the Scribe Dictation System."
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              103.0,
+              108.0,
+              116.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog"
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              96.0,
+              74.0,
+              117.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              123.0,
+              147.0,
+              130.0
+            ],
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              154.0,
+              149.0,
+              118.0
+            ],
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              137.0,
+              117.0,
+              104.0
+            ],
+            "text": "Scribe types whatever i say into the window that his focus"
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              146.0,
+              110.0,
+              102.0
+            ],
+            "text": "Ask Gethub Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              114.0,
+              131.0,
+              91.0
+            ],
+            "text": "The Cuba Arnett's cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              36.0,
+              43.0,
+              37.0
+            ],
+            "text": "Insert my signature"
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              36.0,
+              77.0,
+              35.0
+            ],
+            "text": "Insert my address"
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              96.0,
+              105.0,
+              96.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              159.0,
+              140.0,
+              104.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              174.0,
+              187.0,
+              201.0
+            ],
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              656.0,
+              623.0,
+              743.0
+            ],
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 147.0,
+            "decodeMsRuns": [
+              141.0,
+              156.0,
+              147.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello, this is a test of the Scribe Dictation System."
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 108.0,
+            "decodeMsRuns": [
+              103.0,
+              108.0,
+              116.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog"
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 96.0,
+            "decodeMsRuns": [
+              96.0,
+              74.0,
+              117.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 130.0,
+            "decodeMsRuns": [
+              123.0,
+              147.0,
+              130.0
+            ],
+            "wordErrors": 0,
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 149.0,
+            "decodeMsRuns": [
+              154.0,
+              149.0,
+              118.0
+            ],
+            "wordErrors": 1,
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 117.0,
+            "decodeMsRuns": [
+              137.0,
+              117.0,
+              104.0
+            ],
+            "wordErrors": 1,
+            "text": "Scribe types whatever i say into the window that his focus"
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 110.0,
+            "decodeMsRuns": [
+              146.0,
+              110.0,
+              102.0
+            ],
+            "wordErrors": 1,
+            "text": "Ask Gethub Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 114.0,
+            "decodeMsRuns": [
+              114.0,
+              131.0,
+              91.0
+            ],
+            "wordErrors": 2,
+            "text": "The Cuba Arnett's cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 37.0,
+            "decodeMsRuns": [
+              36.0,
+              43.0,
+              37.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature"
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 36.0,
+            "decodeMsRuns": [
+              36.0,
+              77.0,
+              35.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address"
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 96.0,
+            "decodeMsRuns": [
+              96.0,
+              105.0,
+              96.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 140.0,
+            "decodeMsRuns": [
+              159.0,
+              140.0,
+              104.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 187.0,
+            "decodeMsRuns": [
+              174.0,
+              187.0,
+              201.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 656.0,
+            "decodeMsRuns": [
+              656.0,
+              623.0,
+              743.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      },
+      "moonshine-tiny-en-int8": {
+        "load": [
+          851.0,
+          853.0,
+          730.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              56.0,
+              90.0,
+              88.0
+            ],
+            "text": "Hello, this is a test of the scribe dictation system."
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              72.0,
+              95.0,
+              48.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              53.0,
+              62.0,
+              80.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              75.0,
+              104.0,
+              106.0
+            ],
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              86.0,
+              101.0,
+              146.0
+            ],
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              100.0,
+              85.0,
+              84.0
+            ],
+            "text": "Skribe types Whatever I say into the window that his focus"
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              93.0,
+              100.0,
+              94.0
+            ],
+            "text": "Ask Getup Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              134.0,
+              117.0,
+              78.0
+            ],
+            "text": "The Q-Bugnernets cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              42.0,
+              38.0,
+              32.0
+            ],
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              67.0,
+              23.0,
+              40.0
+            ],
+            "text": "Insert my address."
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              55.0,
+              63.0,
+              88.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              76.0,
+              75.0,
+              132.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              120.0,
+              133.0,
+              121.0
+            ],
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              461.0,
+              344.0,
+              450.0
+            ],
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 88.0,
+            "decodeMsRuns": [
+              56.0,
+              90.0,
+              88.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello, this is a test of the scribe dictation system."
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 72.0,
+            "decodeMsRuns": [
+              72.0,
+              95.0,
+              48.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 62.0,
+            "decodeMsRuns": [
+              53.0,
+              62.0,
+              80.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 104.0,
+            "decodeMsRuns": [
+              75.0,
+              104.0,
+              106.0
+            ],
+            "wordErrors": 0,
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 101.0,
+            "decodeMsRuns": [
+              86.0,
+              101.0,
+              146.0
+            ],
+            "wordErrors": 1,
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 85.0,
+            "decodeMsRuns": [
+              100.0,
+              85.0,
+              84.0
+            ],
+            "wordErrors": 2,
+            "text": "Skribe types Whatever I say into the window that his focus"
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 94.0,
+            "decodeMsRuns": [
+              93.0,
+              100.0,
+              94.0
+            ],
+            "wordErrors": 1,
+            "text": "Ask Getup Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 117.0,
+            "decodeMsRuns": [
+              134.0,
+              117.0,
+              78.0
+            ],
+            "wordErrors": 2,
+            "text": "The Q-Bugnernets cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 38.0,
+            "decodeMsRuns": [
+              42.0,
+              38.0,
+              32.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 40.0,
+            "decodeMsRuns": [
+              67.0,
+              23.0,
+              40.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address."
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 63.0,
+            "decodeMsRuns": [
+              55.0,
+              63.0,
+              88.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 76.0,
+            "decodeMsRuns": [
+              76.0,
+              75.0,
+              132.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 121.0,
+            "decodeMsRuns": [
+              120.0,
+              133.0,
+              121.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 450.0,
+            "decodeMsRuns": [
+              461.0,
+              344.0,
+              450.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      },
+      "moonshine-v2-base-en": {
+        "load": [
+          1057.0,
+          725.0,
+          722.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              101.0,
+              77.0,
+              85.0
+            ],
+            "text": "Hello, this is a test of the Scribe Dictation System."
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              64.0,
+              53.0,
+              84.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog"
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              65.0,
+              57.0,
+              69.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              118.0,
+              94.0,
+              113.0
+            ],
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              102.0,
+              84.0,
+              92.0
+            ],
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              102.0,
+              76.0,
+              96.0
+            ],
+            "text": "Scribe types whatever I say into the window that his focus."
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              88.0,
+              89.0,
+              104.0
+            ],
+            "text": "Ask Gethub Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              72.0,
+              96.0,
+              98.0
+            ],
+            "text": "The Cuba-Eunettes cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              22.0,
+              28.0,
+              29.0
+            ],
+            "text": "Insert my signature"
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              32.0,
+              29.0,
+              27.0
+            ],
+            "text": "Insert my address"
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              84.0,
+              72.0,
+              75.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              109.0,
+              103.0,
+              99.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              146.0,
+              161.0,
+              138.0
+            ],
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              658.0,
+              802.0,
+              737.0
+            ],
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 85.0,
+            "decodeMsRuns": [
+              101.0,
+              77.0,
+              85.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello, this is a test of the Scribe Dictation System."
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 64.0,
+            "decodeMsRuns": [
+              64.0,
+              53.0,
+              84.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog"
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 65.0,
+            "decodeMsRuns": [
+              65.0,
+              57.0,
+              69.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 113.0,
+            "decodeMsRuns": [
+              118.0,
+              94.0,
+              113.0
+            ],
+            "wordErrors": 0,
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 92.0,
+            "decodeMsRuns": [
+              102.0,
+              84.0,
+              92.0
+            ],
+            "wordErrors": 1,
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 96.0,
+            "decodeMsRuns": [
+              102.0,
+              76.0,
+              96.0
+            ],
+            "wordErrors": 1,
+            "text": "Scribe types whatever I say into the window that his focus."
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 89.0,
+            "decodeMsRuns": [
+              88.0,
+              89.0,
+              104.0
+            ],
+            "wordErrors": 1,
+            "text": "Ask Gethub Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 96.0,
+            "decodeMsRuns": [
+              72.0,
+              96.0,
+              98.0
+            ],
+            "wordErrors": 2,
+            "text": "The Cuba-Eunettes cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 28.0,
+            "decodeMsRuns": [
+              22.0,
+              28.0,
+              29.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature"
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 29.0,
+            "decodeMsRuns": [
+              32.0,
+              29.0,
+              27.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address"
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 75.0,
+            "decodeMsRuns": [
+              84.0,
+              72.0,
+              75.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 103.0,
+            "decodeMsRuns": [
+              109.0,
+              103.0,
+              99.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 146.0,
+            "decodeMsRuns": [
+              146.0,
+              161.0,
+              138.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 737.0,
+            "decodeMsRuns": [
+              658.0,
+              802.0,
+              737.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      },
+      "moonshine-v2-tiny-en": {
+        "load": [
+          506.0,
+          458.0,
+          516.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              67.0,
+              53.0,
+              56.0
+            ],
+            "text": "Hello, this is a test of the scribe dictation system."
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              41.0,
+              58.0,
+              41.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              45.0,
+              57.0,
+              34.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              76.0,
+              98.0,
+              62.0
+            ],
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              67.0,
+              87.0,
+              46.0
+            ],
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              55.0,
+              61.0,
+              48.0
+            ],
+            "text": "Skribe types watch Everice A into the window that his focus."
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              87.0,
+              50.0,
+              48.0
+            ],
+            "text": "Ask Get Up Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              93.0,
+              56.0,
+              56.0
+            ],
+            "text": "The Q-Bugner Nets cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              53.0,
+              16.0,
+              18.0
+            ],
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              29.0,
+              18.0,
+              16.0
+            ],
+            "text": "Insert my address."
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              56.0,
+              45.0,
+              40.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              69.0,
+              62.0,
+              60.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              99.0,
+              87.0,
+              86.0
+            ],
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              471.0,
+              560.0,
+              544.0
+            ],
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 56.0,
+            "decodeMsRuns": [
+              67.0,
+              53.0,
+              56.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello, this is a test of the scribe dictation system."
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 41.0,
+            "decodeMsRuns": [
+              41.0,
+              58.0,
+              41.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 45.0,
+            "decodeMsRuns": [
+              45.0,
+              57.0,
+              34.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 76.0,
+            "decodeMsRuns": [
+              76.0,
+              98.0,
+              62.0
+            ],
+            "wordErrors": 0,
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 67.0,
+            "decodeMsRuns": [
+              67.0,
+              87.0,
+              46.0
+            ],
+            "wordErrors": 1,
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 55.0,
+            "decodeMsRuns": [
+              55.0,
+              61.0,
+              48.0
+            ],
+            "wordErrors": 5,
+            "text": "Skribe types watch Everice A into the window that his focus."
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 50.0,
+            "decodeMsRuns": [
+              87.0,
+              50.0,
+              48.0
+            ],
+            "wordErrors": 2,
+            "text": "Ask Get Up Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 56.0,
+            "decodeMsRuns": [
+              93.0,
+              56.0,
+              56.0
+            ],
+            "wordErrors": 3,
+            "text": "The Q-Bugner Nets cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 18.0,
+            "decodeMsRuns": [
+              53.0,
+              16.0,
+              18.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 18.0,
+            "decodeMsRuns": [
+              29.0,
+              18.0,
+              16.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address."
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 45.0,
+            "decodeMsRuns": [
+              56.0,
+              45.0,
+              40.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 62.0,
+            "decodeMsRuns": [
+              69.0,
+              62.0,
+              60.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 87.0,
+            "decodeMsRuns": [
+              99.0,
+              87.0,
+              86.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 544.0,
+            "decodeMsRuns": [
+              471.0,
+              560.0,
+              544.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      },
+      "parakeet-tdt-0.6b-v3-int8": {
+        "load": [
+          2276.0,
+          1907.0,
+          2000.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              147.0,
+              150.0,
+              119.0
+            ],
+            "text": "Hello, this is a test of the scribe dictation system."
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              120.0,
+              127.0,
+              192.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              133.0,
+              150.0,
+              152.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              210.0,
+              184.0,
+              194.0
+            ],
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              152.0,
+              157.0,
+              153.0
+            ],
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              159.0,
+              169.0,
+              142.0
+            ],
+            "text": "Scribe types whatever I say into the window that has focus."
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              154.0,
+              179.0,
+              161.0
+            ],
+            "text": "Ask GetHub Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              135.0,
+              149.0,
+              246.0
+            ],
+            "text": "The Cuba Ernets cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              84.0,
+              87.0,
+              121.0
+            ],
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              92.0,
+              100.0,
+              96.0
+            ],
+            "text": "Insert my address"
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              146.0,
+              150.0,
+              134.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              173.0,
+              175.0,
+              166.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              209.0,
+              180.0,
+              239.0
+            ],
+            "text": "The meeting moved to 330 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              635.0,
+              679.0,
+              638.0
+            ],
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 147.0,
+            "decodeMsRuns": [
+              147.0,
+              150.0,
+              119.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello, this is a test of the scribe dictation system."
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 127.0,
+            "decodeMsRuns": [
+              120.0,
+              127.0,
+              192.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 150.0,
+            "decodeMsRuns": [
+              133.0,
+              150.0,
+              152.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 194.0,
+            "decodeMsRuns": [
+              210.0,
+              184.0,
+              194.0
+            ],
+            "wordErrors": 0,
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 153.0,
+            "decodeMsRuns": [
+              152.0,
+              157.0,
+              153.0
+            ],
+            "wordErrors": 1,
+            "text": "We track every bug in Azure Devos and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 159.0,
+            "decodeMsRuns": [
+              159.0,
+              169.0,
+              142.0
+            ],
+            "wordErrors": 0,
+            "text": "Scribe types whatever I say into the window that has focus."
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 161.0,
+            "decodeMsRuns": [
+              154.0,
+              179.0,
+              161.0
+            ],
+            "wordErrors": 1,
+            "text": "Ask GetHub Copilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 149.0,
+            "decodeMsRuns": [
+              135.0,
+              149.0,
+              246.0
+            ],
+            "wordErrors": 2,
+            "text": "The Cuba Ernets cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 87.0,
+            "decodeMsRuns": [
+              84.0,
+              87.0,
+              121.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 96.0,
+            "decodeMsRuns": [
+              92.0,
+              100.0,
+              96.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address"
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 146.0,
+            "decodeMsRuns": [
+              146.0,
+              150.0,
+              134.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 173.0,
+            "decodeMsRuns": [
+              173.0,
+              175.0,
+              166.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 209.0,
+            "decodeMsRuns": [
+              209.0,
+              180.0,
+              239.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to 330 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 638.0,
+            "decodeMsRuns": [
+              635.0,
+              679.0,
+              638.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      },
+      "parakeet-unified-en-0.6b-int8": {
+        "load": [
+          2316.0,
+          2140.0,
+          2129.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              162.0,
+              163.0,
+              162.0
+            ],
+            "text": "Hello, this is a test of the scribe dictation system"
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              159.0,
+              169.0,
+              148.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              185.0,
+              152.0,
+              160.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon"
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              206.0,
+              199.0,
+              198.0
+            ],
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              153.0,
+              154.0,
+              153.0
+            ],
+            "text": "We track every bug in Azure Devos and review the board on Monday morning"
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              157.0,
+              169.0,
+              146.0
+            ],
+            "text": "Scribe types whatever I say into the window that has focus"
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              162.0,
+              149.0,
+              124.0
+            ],
+            "text": "Ask Gethub Copilot to explain why the build is failing"
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              155.0,
+              142.0,
+              131.0
+            ],
+            "text": "The Cuba Ernet's cluster restarted overnight after the upgrade"
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              93.0,
+              100.0,
+              102.0
+            ],
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              96.0,
+              86.0,
+              100.0
+            ],
+            "text": "Insert my address"
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              126.0,
+              110.0,
+              137.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              184.0,
+              172.0,
+              193.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              246.0,
+              225.0,
+              199.0
+            ],
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              720.0,
+              629.0,
+              665.0
+            ],
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 162.0,
+            "decodeMsRuns": [
+              162.0,
+              163.0,
+              162.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello, this is a test of the scribe dictation system"
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 159.0,
+            "decodeMsRuns": [
+              159.0,
+              169.0,
+              148.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 160.0,
+            "decodeMsRuns": [
+              185.0,
+              152.0,
+              160.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon"
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 199.0,
+            "decodeMsRuns": [
+              206.0,
+              199.0,
+              198.0
+            ],
+            "wordErrors": 0,
+            "text": "The engineer opened the laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 153.0,
+            "decodeMsRuns": [
+              153.0,
+              154.0,
+              153.0
+            ],
+            "wordErrors": 1,
+            "text": "We track every bug in Azure Devos and review the board on Monday morning"
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 157.0,
+            "decodeMsRuns": [
+              157.0,
+              169.0,
+              146.0
+            ],
+            "wordErrors": 0,
+            "text": "Scribe types whatever I say into the window that has focus"
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 149.0,
+            "decodeMsRuns": [
+              162.0,
+              149.0,
+              124.0
+            ],
+            "wordErrors": 1,
+            "text": "Ask Gethub Copilot to explain why the build is failing"
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 142.0,
+            "decodeMsRuns": [
+              155.0,
+              142.0,
+              131.0
+            ],
+            "wordErrors": 2,
+            "text": "The Cuba Ernet's cluster restarted overnight after the upgrade"
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 100.0,
+            "decodeMsRuns": [
+              93.0,
+              100.0,
+              102.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 96.0,
+            "decodeMsRuns": [
+              96.0,
+              86.0,
+              100.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address"
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 126.0,
+            "decodeMsRuns": [
+              126.0,
+              110.0,
+              137.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 184.0,
+            "decodeMsRuns": [
+              184.0,
+              172.0,
+              193.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 225.0,
+            "decodeMsRuns": [
+              246.0,
+              225.0,
+              199.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 665.0,
+            "decodeMsRuns": [
+              720.0,
+              629.0,
+              665.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      },
+      "qwen3-asr-0.6b-int8": {
+        "load": [
+          3697.0,
+          3610.0,
+          3289.0
+        ],
+        "clips": {
+          "greeting": {
+            "audio": 4.2,
+            "ms": [
+              842.0,
+              695.0,
+              592.0
+            ],
+            "text": "Hello. This is a test of the Scribe Dictation System."
+          },
+          "pangram": {
+            "audio": 3.4,
+            "ms": [
+              518.0,
+              573.0,
+              613.0
+            ],
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audio": 4.0,
+            "ms": [
+              631.0,
+              695.0,
+              627.0
+            ],
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audio": 6.3,
+            "ms": [
+              938.0,
+              884.0,
+              831.0
+            ],
+            "text": "The engineer opened a laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audio": 4.6,
+            "ms": [
+              775.0,
+              812.0,
+              692.0
+            ],
+            "text": "We track every bug in Azure DevOps and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audio": 4.0,
+            "ms": [
+              681.0,
+              606.0,
+              617.0
+            ],
+            "text": "Scribe types whatever I say into the window that has focus."
+          },
+          "dict-github-copilot": {
+            "audio": 4.0,
+            "ms": [
+              612.0,
+              611.0,
+              647.0
+            ],
+            "text": "Ask GitHub co-pilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audio": 4.1,
+            "ms": [
+              579.0,
+              532.0,
+              509.0
+            ],
+            "text": "The Cuba Internet cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audio": 1.9,
+            "ms": [
+              418.0,
+              335.0,
+              413.0
+            ],
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audio": 2.0,
+            "ms": [
+              414.0,
+              442.0,
+              339.0
+            ],
+            "text": "Insert my address."
+          },
+          "question": {
+            "audio": 3.7,
+            "ms": [
+              577.0,
+              656.0,
+              618.0
+            ],
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audio": 5.1,
+            "ms": [
+              799.0,
+              786.0,
+              751.0
+            ],
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audio": 6.1,
+            "ms": [
+              945.0,
+              898.0,
+              933.0
+            ],
+            "text": "The meeting moved to three thirty on Tuesday, and forty two people signed up for the workshop."
+          },
+          "long-passage": {
+            "audio": 23.3,
+            "ms": [
+              3795.0,
+              3756.0,
+              3737.0
+            ],
+            "text": "Good morning, everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today, we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        },
+        "clipsScored": {
+          "greeting": {
+            "audioSeconds": 4.2,
+            "decodeMsMedian": 695.0,
+            "decodeMsRuns": [
+              842.0,
+              695.0,
+              592.0
+            ],
+            "wordErrors": 0,
+            "text": "Hello. This is a test of the Scribe Dictation System."
+          },
+          "pangram": {
+            "audioSeconds": 3.4,
+            "decodeMsMedian": 573.0,
+            "decodeMsRuns": [
+              518.0,
+              573.0,
+              613.0
+            ],
+            "wordErrors": 0,
+            "text": "The quick brown fox jumps over the lazy dog."
+          },
+          "sentence": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 631.0,
+            "decodeMsRuns": [
+              631.0,
+              695.0,
+              627.0
+            ],
+            "wordErrors": 0,
+            "text": "Please send the report to the team before Friday afternoon."
+          },
+          "longer": {
+            "audioSeconds": 6.3,
+            "decodeMsMedian": 884.0,
+            "decodeMsRuns": [
+              938.0,
+              884.0,
+              831.0
+            ],
+            "wordErrors": 1,
+            "text": "The engineer opened a laptop, checked the microphone, and started dictating a message."
+          },
+          "dict-azure-devops": {
+            "audioSeconds": 4.6,
+            "decodeMsMedian": 775.0,
+            "decodeMsRuns": [
+              775.0,
+              812.0,
+              692.0
+            ],
+            "wordErrors": 0,
+            "text": "We track every bug in Azure DevOps and review the board on Monday morning."
+          },
+          "dict-scribe": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 617.0,
+            "decodeMsRuns": [
+              681.0,
+              606.0,
+              617.0
+            ],
+            "wordErrors": 0,
+            "text": "Scribe types whatever I say into the window that has focus."
+          },
+          "dict-github-copilot": {
+            "audioSeconds": 4.0,
+            "decodeMsMedian": 612.0,
+            "decodeMsRuns": [
+              612.0,
+              611.0,
+              647.0
+            ],
+            "wordErrors": 2,
+            "text": "Ask GitHub co-pilot to explain why the build is failing."
+          },
+          "dict-kubernetes": {
+            "audioSeconds": 4.1,
+            "decodeMsMedian": 532.0,
+            "decodeMsRuns": [
+              579.0,
+              532.0,
+              509.0
+            ],
+            "wordErrors": 2,
+            "text": "The Cuba Internet cluster restarted overnight after the upgrade."
+          },
+          "snippet-signature": {
+            "audioSeconds": 1.9,
+            "decodeMsMedian": 413.0,
+            "decodeMsRuns": [
+              418.0,
+              335.0,
+              413.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my signature."
+          },
+          "snippet-address": {
+            "audioSeconds": 2.0,
+            "decodeMsMedian": 414.0,
+            "decodeMsRuns": [
+              414.0,
+              442.0,
+              339.0
+            ],
+            "wordErrors": 0,
+            "text": "Insert my address."
+          },
+          "question": {
+            "audioSeconds": 3.7,
+            "decodeMsMedian": 618.0,
+            "decodeMsRuns": [
+              577.0,
+              656.0,
+              618.0
+            ],
+            "wordErrors": 0,
+            "text": "Can you send me the latest version of the design document?"
+          },
+          "list": {
+            "audioSeconds": 5.1,
+            "decodeMsMedian": 786.0,
+            "decodeMsRuns": [
+              799.0,
+              786.0,
+              751.0
+            ],
+            "wordErrors": 0,
+            "text": "We need milk, eggs, bread, coffee, and a bag of apples."
+          },
+          "numbers-time": {
+            "audioSeconds": 6.1,
+            "decodeMsMedian": 933.0,
+            "decodeMsRuns": [
+              945.0,
+              898.0,
+              933.0
+            ],
+            "wordErrors": null,
+            "text": "The meeting moved to three thirty on Tuesday, and forty two people signed up for the workshop."
+          },
+          "long-passage": {
+            "audioSeconds": 23.3,
+            "decodeMsMedian": 3756.0,
+            "decodeMsRuns": [
+              3795.0,
+              3756.0,
+              3737.0
+            ],
+            "wordErrors": 0,
+            "text": "Good morning, everyone. Before we start the planning meeting, I want to thank the whole team for the work on the release last week. The installer is smaller, dictation feels faster, and the support queue is finally quiet. Today, we will walk through the open issues, agree on the priorities for the next sprint, and decide who will own the documentation updates."
+          }
+        }
+      }
+    },
+    "summary": [
+      {
+        "model": "moonshine-base-en-int8",
+        "werPct": 2.9,
+        "wordErrors": 5,
+        "words": 175,
+        "exactClips": "9/13",
+        "p50Ms": 116,
+        "longMs": 656,
+        "meanRtf": 0.027,
+        "loadMsMedian": 1243,
+        "numbersTime": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+      },
+      {
+        "model": "moonshine-tiny-en-int8",
+        "werPct": 3.4,
+        "wordErrors": 6,
+        "words": 175,
+        "exactClips": "9/13",
+        "p50Ms": 86,
+        "longMs": 450,
+        "meanRtf": 0.02,
+        "loadMsMedian": 851,
+        "numbersTime": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+      },
+      {
+        "model": "moonshine-v2-base-en",
+        "werPct": 2.9,
+        "wordErrors": 5,
+        "words": 175,
+        "exactClips": "9/13",
+        "p50Ms": 90,
+        "longMs": 737,
+        "meanRtf": 0.021,
+        "loadMsMedian": 725,
+        "numbersTime": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+      },
+      {
+        "model": "moonshine-v2-tiny-en",
+        "werPct": 6.3,
+        "wordErrors": 11,
+        "words": 175,
+        "exactClips": "9/13",
+        "p50Ms": 56,
+        "longMs": 544,
+        "meanRtf": 0.013,
+        "loadMsMedian": 506,
+        "numbersTime": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+      },
+      {
+        "model": "parakeet-tdt-0.6b-v3-int8",
+        "werPct": 2.3,
+        "wordErrors": 4,
+        "words": 175,
+        "exactClips": "10/13",
+        "p50Ms": 152,
+        "longMs": 638,
+        "meanRtf": 0.037,
+        "loadMsMedian": 2000,
+        "numbersTime": "The meeting moved to 330 on Tuesday, and 42 people signed up for the workshop."
+      },
+      {
+        "model": "parakeet-unified-en-0.6b-int8",
+        "werPct": 2.3,
+        "wordErrors": 4,
+        "words": 175,
+        "exactClips": "10/13",
+        "p50Ms": 158,
+        "longMs": 665,
+        "meanRtf": 0.038,
+        "loadMsMedian": 2140,
+        "numbersTime": "The meeting moved to 3:30 on Tuesday, and 42 people signed up for the workshop."
+      },
+      {
+        "model": "qwen3-asr-0.6b-int8",
+        "werPct": 2.9,
+        "wordErrors": 5,
+        "words": 175,
+        "exactClips": "10/13",
+        "p50Ms": 624,
+        "longMs": 3756,
+        "meanRtf": 0.164,
+        "loadMsMedian": 3610,
+        "numbersTime": "The meeting moved to three thirty on Tuesday, and forty two people signed up for the workshop."
+      }
+    ]
+  },
+  "recorded": {
+    "fixtures": "the 3 LibriSpeech recordings shipped in sherpa-onnx's Moonshine archive (test_wavs/0.wav, 1.wav, 8k.wav, 77 words; not committed)",
+    "perModel": {
+      "moonshine-base-en-int8": {
+        "load": [
+          1043.0,
+          1075.0,
+          1597.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              169.0,
+              168.0,
+              337.0
+            ],
+            "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              424.0,
+              404.0,
+              926.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              133.0,
+              132.0,
+              264.0
+            ],
+            "text": "Yet these thoughts affected Hester Prinn less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 169.0,
+            "decodeMsRuns": [
+              169.0,
+              168.0,
+              337.0
+            ],
+            "wordErrors": 0,
+            "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 424.0,
+            "decodeMsRuns": [
+              424.0,
+              404.0,
+              926.0
+            ],
+            "wordErrors": 2,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 133.0,
+            "decodeMsRuns": [
+              133.0,
+              132.0,
+              264.0
+            ],
+            "wordErrors": 1,
+            "text": "Yet these thoughts affected Hester Prinn less with hope than apprehension."
+          }
+        }
+      },
+      "moonshine-tiny-en-int8": {
+        "load": [
+          659.0,
+          668.0,
+          964.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              125.0,
+              118.0,
+              163.0
+            ],
+            "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              242.0,
+              230.0,
+              495.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              75.0,
+              87.0,
+              67.0
+            ],
+            "text": "Yet these thoughts affected Hester Prin less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 125.0,
+            "decodeMsRuns": [
+              125.0,
+              118.0,
+              163.0
+            ],
+            "wordErrors": 0,
+            "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 242.0,
+            "decodeMsRuns": [
+              242.0,
+              230.0,
+              495.0
+            ],
+            "wordErrors": 2,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 75.0,
+            "decodeMsRuns": [
+              75.0,
+              87.0,
+              67.0
+            ],
+            "wordErrors": 1,
+            "text": "Yet these thoughts affected Hester Prin less with hope than apprehension."
+          }
+        }
+      },
+      "moonshine-v2-base-en": {
+        "load": [
+          711.0,
+          726.0,
+          762.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              141.0,
+              161.0,
+              161.0
+            ],
+            "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              408.0,
+              545.0,
+              532.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              73.0,
+              124.0,
+              138.0
+            ],
+            "text": "Yet these thoughts affected Hester Prinn less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 161.0,
+            "decodeMsRuns": [
+              141.0,
+              161.0,
+              161.0
+            ],
+            "wordErrors": 0,
+            "text": "After early nightfall, the yellow lamps would light up here and there the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 532.0,
+            "decodeMsRuns": [
+              408.0,
+              545.0,
+              532.0
+            ],
+            "wordErrors": 2,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 124.0,
+            "decodeMsRuns": [
+              73.0,
+              124.0,
+              138.0
+            ],
+            "wordErrors": 1,
+            "text": "Yet these thoughts affected Hester Prinn less with hope than apprehension."
+          }
+        }
+      },
+      "moonshine-v2-tiny-en": {
+        "load": [
+          429.0,
+          442.0,
+          538.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              84.0,
+              92.0,
+              142.0
+            ],
+            "text": "After early nightfall, the yellow lamps would light up here and there, the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              271.0,
+              273.0,
+              372.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent, forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              52.0,
+              54.0,
+              76.0
+            ],
+            "text": "Yet these thoughts affected Hester Prin less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 92.0,
+            "decodeMsRuns": [
+              84.0,
+              92.0,
+              142.0
+            ],
+            "wordErrors": 0,
+            "text": "After early nightfall, the yellow lamps would light up here and there, the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 273.0,
+            "decodeMsRuns": [
+              271.0,
+              273.0,
+              372.0
+            ],
+            "wordErrors": 2,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonoured bosom to connect her parent, forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 54.0,
+            "decodeMsRuns": [
+              52.0,
+              54.0,
+              76.0
+            ],
+            "wordErrors": 1,
+            "text": "Yet these thoughts affected Hester Prin less with hope than apprehension."
+          }
+        }
+      },
+      "parakeet-tdt-0.6b-v3-int8": {
+        "load": [
+          1852.0,
+          1930.0,
+          1882.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              183.0,
+              201.0,
+              217.0
+            ],
+            "text": "After early nightfall the yellow lamps would light up here and there the squalid quarter of the brothers."
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              383.0,
+              458.0,
+              460.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              132.0,
+              171.0,
+              172.0
+            ],
+            "text": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 201.0,
+            "decodeMsRuns": [
+              183.0,
+              201.0,
+              217.0
+            ],
+            "wordErrors": 1,
+            "text": "After early nightfall the yellow lamps would light up here and there the squalid quarter of the brothers."
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 458.0,
+            "decodeMsRuns": [
+              383.0,
+              458.0,
+              460.0
+            ],
+            "wordErrors": 1,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 171.0,
+            "decodeMsRuns": [
+              132.0,
+              171.0,
+              172.0
+            ],
+            "wordErrors": 0,
+            "text": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+          }
+        }
+      },
+      "parakeet-unified-en-0.6b-int8": {
+        "load": [
+          2039.0,
+          2281.0,
+          2068.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              182.0,
+              196.0,
+              271.0
+            ],
+            "text": "After early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels"
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              509.0,
+              508.0,
+              546.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals, and to be finally a blessed soul in heaven"
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              159.0,
+              150.0,
+              173.0
+            ],
+            "text": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 196.0,
+            "decodeMsRuns": [
+              182.0,
+              196.0,
+              271.0
+            ],
+            "wordErrors": 0,
+            "text": "After early nightfall the yellow lamps would light up here and there the squalid quarter of the brothels"
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 509.0,
+            "decodeMsRuns": [
+              509.0,
+              508.0,
+              546.0
+            ],
+            "wordErrors": 1,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child, whose place was on that same dishonored bosom to connect her parent for ever with the race and descent of mortals, and to be finally a blessed soul in heaven"
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 159.0,
+            "decodeMsRuns": [
+              159.0,
+              150.0,
+              173.0
+            ],
+            "wordErrors": 0,
+            "text": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+          }
+        }
+      },
+      "qwen3-asr-0.6b-int8": {
+        "load": [
+          3482.0,
+          3243.0,
+          4300.0
+        ],
+        "clips": {
+          "libri-0": {
+            "audio": 6.6,
+            "ms": [
+              1014.0,
+              1207.0,
+              1127.0
+            ],
+            "text": "After early nightfall, the yellow lamps would light up here and there\u2014the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audio": 16.7,
+            "ms": [
+              2653.0,
+              2934.0,
+              3020.0
+            ],
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audio": 4.8,
+            "ms": [
+              751.0,
+              763.0,
+              925.0
+            ],
+            "text": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+          }
+        },
+        "clipsScored": {
+          "libri-0": {
+            "audioSeconds": 6.6,
+            "decodeMsMedian": 1127.0,
+            "decodeMsRuns": [
+              1014.0,
+              1207.0,
+              1127.0
+            ],
+            "wordErrors": 0,
+            "text": "After early nightfall, the yellow lamps would light up here and there\u2014the squalid quarter of the brothels."
+          },
+          "libri-1": {
+            "audioSeconds": 16.7,
+            "decodeMsMedian": 2934.0,
+            "decodeMsRuns": [
+              2653.0,
+              2934.0,
+              3020.0
+            ],
+            "wordErrors": 3,
+            "text": "God, as a direct consequence of the sin which man thus punished, had given her a lovely child whose place was on that same dishonored bosom to connect her parent forever with the race and descent of mortals, and to be finally a blessed soul in heaven."
+          },
+          "libri-8k": {
+            "audioSeconds": 4.8,
+            "decodeMsMedian": 763.0,
+            "decodeMsRuns": [
+              751.0,
+              763.0,
+              925.0
+            ],
+            "wordErrors": 0,
+            "text": "Yet these thoughts affected Hester Prynne less with hope than apprehension."
+          }
+        }
+      }
+    },
+    "summary": [
+      {
+        "model": "moonshine-base-en-int8",
+        "werPct": 3.9,
+        "wordErrors": 3,
+        "words": 77,
+        "exactClips": "1/3",
+        "p50Ms": 169,
+        "longMs": 0,
+        "meanRtf": 0.026,
+        "loadMsMedian": 1075,
+        "numbersTime": null
+      },
+      {
+        "model": "moonshine-tiny-en-int8",
+        "werPct": 3.9,
+        "wordErrors": 3,
+        "words": 77,
+        "exactClips": "1/3",
+        "p50Ms": 125,
+        "longMs": 0,
+        "meanRtf": 0.016,
+        "loadMsMedian": 668,
+        "numbersTime": null
+      },
+      {
+        "model": "moonshine-v2-base-en",
+        "werPct": 3.9,
+        "wordErrors": 3,
+        "words": 77,
+        "exactClips": "1/3",
+        "p50Ms": 161,
+        "longMs": 0,
+        "meanRtf": 0.027,
+        "loadMsMedian": 726,
+        "numbersTime": null
+      },
+      {
+        "model": "moonshine-v2-tiny-en",
+        "werPct": 3.9,
+        "wordErrors": 3,
+        "words": 77,
+        "exactClips": "1/3",
+        "p50Ms": 92,
+        "longMs": 0,
+        "meanRtf": 0.014,
+        "loadMsMedian": 442,
+        "numbersTime": null
+      },
+      {
+        "model": "parakeet-tdt-0.6b-v3-int8",
+        "werPct": 2.6,
+        "wordErrors": 2,
+        "words": 77,
+        "exactClips": "1/3",
+        "p50Ms": 201,
+        "longMs": 0,
+        "meanRtf": 0.031,
+        "loadMsMedian": 1882,
+        "numbersTime": null
+      },
+      {
+        "model": "parakeet-unified-en-0.6b-int8",
+        "werPct": 1.3,
+        "wordErrors": 1,
+        "words": 77,
+        "exactClips": "2/3",
+        "p50Ms": 196,
+        "longMs": 0,
+        "meanRtf": 0.031,
+        "loadMsMedian": 2068,
+        "numbersTime": null
+      },
+      {
+        "model": "qwen3-asr-0.6b-int8",
+        "werPct": 3.9,
+        "wordErrors": 3,
+        "words": 77,
+        "exactClips": "2/3",
+        "p50Ms": 1127,
+        "longMs": 0,
+        "meanRtf": 0.168,
+        "loadMsMedian": 3482,
+        "numbersTime": null
+      }
+    ]
+  }
+}
