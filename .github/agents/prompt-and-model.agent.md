@@ -119,8 +119,8 @@ models, and what changed.
   must be a text-only instruct model. `Recommendation` is documented as set *only* on models the
   golden suite named as on-device winners (`CleanupModel.cs:8-10`). A new `Recommendation` string
   with no leaderboard row behind it is 🟡; it puts an unearned badge in the settings picker.
-- **Changing `CleanupModelCatalog.DefaultAlias`** (`qwen2.5-1.5b`, with `qwen2.5-7b` starting on RTX cards
-  with 8 GB or more) changes what every new install downloads and runs. Re-measure with the 25-case local
+- **Changing `CleanupModelCatalog.DefaultAlias`** (`qwen2.5-1.5b`, with `qwen3.5-9b` starting on RTX cards
+  with 12 GB or more and `qwen2.5-7b` on 8 to 11 GB) changes what every new install downloads and runs. Re-measure with the 25-case local
   benchmark (`docs/local-model-benchmark.md`, `--benchmark --no-cloud --runs 3` plus `--blind-judge`) and
   update `FoundryModelChoices`' size table and `CleanupModelCatalogTests` together.
 - **Local context fitting, Ollama/LM Studio tuning, and truncated-answer guards.** On Foundry Local,

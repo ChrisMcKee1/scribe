@@ -96,7 +96,9 @@ public sealed class CleanupModelCatalogTests
     }
 
     [Theory]
-    [InlineData("NVIDIA GeForce RTX 5080", 16L, "qwen2.5-7b")]
+    [InlineData("NVIDIA GeForce RTX 5080", 16L, "qwen3.5-9b")]
+    [InlineData("NVIDIA GeForce RTX 3060", 12L, "qwen3.5-9b")]
+    [InlineData("NVIDIA GeForce RTX 3080", 10L, "qwen2.5-7b")]
     [InlineData("NVIDIA GeForce RTX 4060 Laptop GPU", 8L, "qwen2.5-7b")]
     [InlineData("NVIDIA GeForce RTX 3050", 6L, "qwen2.5-1.5b")]
     [InlineData("NVIDIA GeForce GTX 1080", 8L, "qwen2.5-1.5b")]
@@ -104,8 +106,8 @@ public sealed class CleanupModelCatalogTests
     [InlineData("AMD Radeon(TM) Graphics", 2L, "qwen2.5-1.5b")]
     public void The_first_setup_starts_from_the_model_this_PC_s_graphics_card_runs_well(string adapter, long gib, string expected)
     {
-        // Only an NVIDIA RTX card runs Foundry Local's Qwen2.5 7B on the graphics card (TensorRT for RTX), and it needs
-        // room for it; anywhere else it would run on the processor, several times slower than Qwen2.5 1.5B.
+        // Only an NVIDIA RTX card runs Foundry Local's Qwen2.5 7B and Qwen3.5 9B on the graphics card, and each needs room
+        // beside the desktop's share; anywhere else they would run on the processor, several times slower than Qwen2.5 1.5B.
         var adapters = new[] { new Scribe.Core.Diagnostics.GraphicsAdapter(adapter, gib * 1024 * 1024 * 1024) };
         Assert.Equal(expected, CleanupModelCatalog.DefaultAliasFor(adapters));
         Assert.Contains(CleanupModelCatalog.Curated, m => m.Alias == expected);

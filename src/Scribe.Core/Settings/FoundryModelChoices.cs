@@ -99,7 +99,8 @@ public static class FoundryModelChoices
     }
 
     // What Foundry Local downloads for each curated model, rounded. Qwen2.5 1.5B is 1.2 GB for NVIDIA RTX graphics,
-    // 1.5 GB for other GPUs and 1.8 GB for the CPU; Phi-4 Mini 3.7 GB for NVIDIA graphics (Foundry Local 2.1.0).
+    // 1.5 GB for other GPUs and 1.8 GB for the CPU; Phi-4 Mini 3.7 GB for NVIDIA graphics; Qwen3.5 9B 7.0 GB for its
+    // CUDA build (Foundry Local 2.1.0).
     private static long ModelSizeBytes(CleanupModel model) => model.Alias switch
     {
         "qwen2.5-1.5b" => 1_500_000_000,
@@ -107,6 +108,7 @@ public static class FoundryModelChoices
         "qwen3-1.7b" => 1_300_000_000,
         "qwen3-4b" => 2_700_000_000,
         "phi-4-mini" => 3_700_000_000,
+        "qwen3.5-9b" => 7_000_000_000,
         _ => 0,
     };
 }
