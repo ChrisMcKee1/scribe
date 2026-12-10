@@ -44,6 +44,7 @@ public sealed class SettingsSearchIndexTests
         ["AzureWholeVocabularyCheck"] = "Part of Microsoft Foundry's Context and vocabulary section; the context size entry right above it lands beside it.",
         ["CustomWholeVocabularyCheck"] = "Part of Another AI service's Context and vocabulary section; the context size entry right above it lands beside it.",
         ["CopilotWholeVocabularyCheck"] = "Part of GitHub Copilot's Context and vocabulary section; the context size entry right above it lands beside it.",
+        ["SpeechLanguageSeveralRadio"] = "The other option of Languages you dictate in; that entry lands on English only, right below it.",
     };
 
     private static readonly IReadOnlyDictionary<string, string> LabelExceptions = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -51,6 +52,7 @@ public sealed class SettingsSearchIndexTests
         ["try.page"] = "The page-level Try dictation destination focuses the test box, whose accessible name is more specific.",
         ["dictionary.words"] = "The destination is a Dictionary tab header inside the TabControl, not the TabControl label.",
         ["dictionary.word-packs"] = "The destination is a Dictionary tab header inside the TabControl, not the TabControl label.",
+        ["dictation.speech-language"] = "The destination is the English only option; the entry names the question both options answer, whose text comes from SpeechLanguageChoice.Title.",
     };
 
     [Theory]

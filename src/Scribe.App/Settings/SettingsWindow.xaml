@@ -915,8 +915,34 @@
                                 <ui:Card Style="{StaticResource SettingsCard}">
                                     <StackPanel>
                                         <TextBlock Text="Speech model" Style="{StaticResource CardTitle}"/>
+                                        <TextBlock x:Name="SpeechLanguageTitle" Margin="0,8,0,0"
+                                                   Text="{x:Static coresettings:SpeechLanguageChoice.Title}"/>
+                                        <RadioButton x:Name="SpeechLanguageSeveralRadio" GroupName="SpeechLanguage" Margin="0,6,0,0"
+                                                     Checked="SpeechLanguageRadio_Checked"
+                                                     AutomationProperties.Name="{x:Static coresettings:SpeechLanguageChoice.SeveralLanguagesLabel}"
+                                                     AutomationProperties.HelpText="{x:Static coresettings:SpeechLanguageChoice.SeveralLanguagesDescription}">
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Static coresettings:SpeechLanguageChoice.SeveralLanguagesLabel}" TextWrapping="Wrap"/>
+                                                <TextBlock Style="{StaticResource CardDescription}" TextWrapping="Wrap"
+                                                           Text="{x:Static coresettings:SpeechLanguageChoice.SeveralLanguagesDescription}"/>
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <RadioButton x:Name="SpeechLanguageEnglishRadio" GroupName="SpeechLanguage" Margin="0,6,0,0"
+                                                     Checked="SpeechLanguageRadio_Checked"
+                                                     AutomationProperties.Name="{x:Static coresettings:SpeechLanguageChoice.EnglishOnlyLabel}"
+                                                     AutomationProperties.HelpText="{x:Static coresettings:SpeechLanguageChoice.EnglishOnlyDescription}">
+                                            <StackPanel>
+                                                <TextBlock Text="{x:Static coresettings:SpeechLanguageChoice.EnglishOnlyLabel}" TextWrapping="Wrap"/>
+                                                <TextBlock Style="{StaticResource CardDescription}" TextWrapping="Wrap"
+                                                           Text="{x:Static coresettings:SpeechLanguageChoice.EnglishOnlyDescription}"/>
+                                            </StackPanel>
+                                        </RadioButton>
+                                        <TextBlock x:Name="SpeechLanguageStatusText" Style="{StaticResource CardDescription}"
+                                                   Margin="0,6,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                        <TextBlock Style="{StaticResource CardDescription}" Margin="0,6,0,0" TextWrapping="Wrap"
+                                                   Text="{x:Static coresettings:SpeechLanguageChoice.AppliesNote}"/>
                                         <TextBlock x:Name="DictationSpeechModelStatusText" Style="{StaticResource CardDescription}"
-                                                   Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                                   Margin="0,12,0,0" TextWrapping="Wrap"/>
                                         <TextBlock x:Name="DictationSpeechModelGuidanceText" Style="{StaticResource CardDescription}"
                                                    Margin="0,6,0,0" TextWrapping="Wrap"/>
                                         <TextBlock x:Name="DictationMaiAuthStatusText" Style="{StaticResource CardDescription}"
@@ -1275,7 +1301,7 @@
                                         </StackPanel>
                                     </Grid>
                                 </ui:Card>
-                                <TextBlock x:Name="AdvancedSpeechCaptionText" Style="{StaticResource CardDescription}" Margin="0,6,0,0" Text="Changes to the speech model and processor threads take effect after you restart Scribe."/>
+                                <TextBlock x:Name="AdvancedSpeechCaptionText" Style="{StaticResource CardDescription}" Margin="0,6,0,0" Text="A new speech model is used from your next dictation after you save. Processor threads take effect after you restart Scribe."/>
                                 <TextBlock x:Name="AdvancedRecordingHeader" Text="Recording" Style="{StaticResource SectionHeader}"/>
                                 <ui:Card Style="{StaticResource SettingsCard}">
                                     <StackPanel>

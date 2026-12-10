@@ -2408,7 +2408,56 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         TranscriptionModelInstallButton.Visibility = choice.ShowInstall ? Visibility.Visible : Visibility.Collapsed;
         TranscriptionModelInstallButton.IsEnabled = choice.ShowInstall && !_transcriptionModelOp;
         TranscriptionModelInstallButton.Content = choice.IsInstalled ? "Downloaded" : "Download";
+        SyncSpeechLanguageChoice(choice);
         RefreshSpeechModelSetupSummary();
+    }
+
+    private bool _syncingSpeechLanguage;
+
+    // The Dictation page's two options are a view of the Advanced page's model list, which Save reads: an option picks its
+    // model there, and the list's selection decides which option, if either, shows as chosen.
+    private void SyncSpeechLanguageChoice(TranscriptionModelChoice choice)
+    {
+        if (SpeechLanguageSeveralRadio is null || SpeechLanguageEnglishRadio is null)
+        {
+            return;
+        }
+
+        var mode = SpeechLanguageChoice.ModeFor(choice.Id);
+        _syncingSpeechLanguage = true;
+        try
+        {
+            SpeechLanguageSeveralRadio.IsChecked = mode == SpeechLanguageMode.SeveralLanguages;
+            SpeechLanguageEnglishRadio.IsChecked = mode == SpeechLanguageMode.EnglishOnly;
+        }
+        finally
+        {
+            _syncingSpeechLanguage = false;
+        }
+
+        var english = (TranscriptionModelCombo.ItemsSource as IEnumerable<TranscriptionModelChoice>)?
+            .FirstOrDefault(item => item.Id == TranscriptionModelCatalog.ParakeetUnifiedEnglishId);
+        var status = SpeechLanguageChoice.StatusLine(choice.Id, choice.Label, english?.IsInstalled ?? false);
+        SpeechLanguageStatusText.Text = status;
+        SpeechLanguageStatusText.Visibility = status.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void SpeechLanguageRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loadingUi || _syncingSpeechLanguage || TranscriptionModelCombo.ItemsSource is not IEnumerable<TranscriptionModelChoice> choices)
+        {
+            return;
+        }
+
+        var mode = ReferenceEquals(sender, SpeechLanguageEnglishRadio)
+            ? SpeechLanguageMode.EnglishOnly
+            : SpeechLanguageMode.SeveralLanguages;
+        var id = SpeechLanguageChoice.ModelIdFor(mode);
+        if (choices.FirstOrDefault(item => item.Id == id) is { } target && !ReferenceEquals(TranscriptionModelCombo.SelectedItem, target))
+        {
+            // Raises the list's SelectionChanged, which refreshes this card and the footer exactly as a pick there would.
+            TranscriptionModelCombo.SelectedItem = target;
+        }
     }
 
     private void RefreshSpeechModelSetupSummary()
@@ -2472,7 +2521,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         try
         {
             await _transcriptionModelInstaller.InstallAsync(model, progress);
-            ShowInfo($"{model.DisplayName} is downloaded. Save, then restart Scribe to use it.");
+            ShowInfo($"{model.DisplayName} is downloaded. Save, and your next dictation uses it.");
             LoadTranscriptionModelChoices(model.Id);
         }
         catch (Exception ex)
