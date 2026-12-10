@@ -414,6 +414,34 @@ internal sealed class DictationController : IDisposable
         }
     }
 
+    // A saved speech model takes effect without a restart. On a pool thread, because releasing the old recognizer waits for
+    // a decode in progress and ApplySettings runs on the dispatcher. It reads the newest settings rather than the ones that
+    // asked, so two quick saves end on the later choice whichever task runs last. When a loaded recognizer was released,
+    // the new one is warmed up now so the next dictation does not pay for the load; Transcribe loads it anyway if not.
+    private void SwitchSpeechModel()
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (_lifecycle.IsClosing)
+                {
+                    return;
+                }
+
+                if (_transcription.UseModel(Volatile.Read(ref _settings).TranscriptionModelId))
+                {
+                    _transcription.Initialize();
+                }
+            }
+            catch (Exception ex)
+            {
+                TryLog(log => log.LogWarning(
+                    "Switching the speech model failed; the next dictation loads it: {Failure}", FailureShape.Describe(ex)));
+            }
+        });
+    }
+
     // Best-effort model reload on a pool thread. Transcribe reports the real failure with full context and loads on
     // demand anyway, so a failure here must never surface its own error path.
     private void StartBackgroundModelReload()
@@ -465,6 +493,7 @@ internal sealed class DictationController : IDisposable
         _postProcessor.ReloadSnippets();
         var vocabulary = _vocabulary.RefreshAsync();
         ReconfigureCleanup(settings);
+        SwitchSpeechModel();
         RescheduleIdleRelease(); // pick up a changed ReleaseModelsAfterIdleMinutes immediately
         _log.LogInformation("Applied updated settings; binding = {Binding}.", HotkeyText.Describe(settings.Hotkey));
         return vocabulary;

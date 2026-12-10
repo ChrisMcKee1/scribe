@@ -1,9 +1,9 @@
 # Scribe AI Cleanup & Speech: Model Leaderboard
 
-AI cleanup remeasured December 9 to 10, 2026; speech recognition last measured October 23, 2026. Speed and
-quality benchmark of cloud frontier models (Microsoft Foundry in South Central US and GitHub Copilot) against the
-top local models on this PC, plus speech recognition benchmarks comparing local **Parakeet TDT 0.6B v3** against
-**MAI-Transcribe-2** on Microsoft Foundry. For the full local comparison across Ollama, TensorSharp, LM Studio and
+AI cleanup remeasured December 9 to 10, 2026; speech recognition updated December 9, 2026. Speed and quality
+benchmark of cloud frontier models (Microsoft Foundry in South Central US and GitHub Copilot) against the top local
+models on this PC, plus speech recognition benchmarks for every local speech model (Parakeet, Moonshine and Qwen3-ASR)
+and **MAI-Transcribe-2** on Microsoft Foundry. For the full local comparison across Ollama, TensorSharp, LM Studio and
 Foundry Local, see the [Local AI Cleanup Benchmark](local-model-benchmark.md).
 
 ## TL;DR: What to Use
@@ -17,12 +17,15 @@ within its noise.
 | **Cloud default (best balance)** | **`gpt-6.1-terra`** | Microsoft Foundry (`DataZoneStandard`, South Central US) | **94.3** | **1.14 s** | **1.42 s** | Statistically tied with the top score and the tightest cloud tail measured; no reasoning tokens. |
 | **Cloud, highest score** | **`gpt-5.6-terra`** | Microsoft Foundry (`DataZoneStandard`, South Central US) | **95.5** | **1.11 s** | 6.01 s | Top score again, but 6 of 75 requests took 5.7 to 7.8 s in this run. |
 | **Cloud, highest fidelity with reasoning** | `gpt-6.1-sol` | Microsoft Foundry (`DataZoneStandard`, South Central US, `low` reasoning) | 94.8 | 2.03 s | 4.52 s | Same tier as `gpt-6.1-terra` at nearly twice the latency. |
-| **Cloud through GitHub Copilot** | `claude-sonnet-5.5` | GitHub Copilot (with the PR #114 fix) | 94.5 | 6.46 s | 7.78 s | Fastest top-tier Copilot model; `gemini-4-hydrogen` scored 94.9 at 13.1 s. Needs PR #114 (see Key Findings). |
+| **Cloud through GitHub Copilot** | `claude-sonnet-5.5` | GitHub Copilot (Scribe 0.6.0 or later) | 94.5 | 6.46 s | 7.78 s | Fastest top-tier Copilot model; `gemini-4-hydrogen` scored 94.9 at 13.1 s. Needs Scribe 0.6.0 or later (see Key Findings). |
 | **Cloud, budget** | `gpt-5.4-mini` | Microsoft Foundry (`DataZoneStandard`, South Central US) | 87.8 | 0.85 s | 1.17 s | Fastest cloud model measured, at a visible quality cost. |
 | **Local, 16 GB GPU (#1 local)** | **Gemma 4 26B-A4B** (`UD-IQ3_S`) | LM Studio 0.4.30 (`16K` context), Ollama 0.40.21 (`gemma4:26b-a4b-iq3s`, `32K`) or TensorSharp 2026.12.09 (`16K`) | **93.8 / 93.7 / 94.6** | **0.72 s** / 1.09 s / 1.56 s | **1.31 s** / 3.50 s / 2.86 s | Cloud-tier quality at no token cost on all three runtimes; LM Studio is the fastest. |
 | **Local, Copilot+ PC NPU** | **`phi-4-mini` / `qwen2.5-1.5b`** | Foundry Local + Windows ML (`QNN`, `OpenVINO`, `Vitis AI`) | 76.1 / 65.6 (GPU builds) | NPU not measured | n/a | Selected automatically on Copilot+ PC NPUs with automatic `-npu` to CPU fallback; the scores are their CUDA and TensorRT-RTX builds on this PC. |
-| **Local, zero external install** | **`qwen2.5-7b` / `qwen2.5-1.5b`** | Foundry Local (built in) | 81.3 / 65.6 | **0.55 s / 0.29 s** | 0.90 s / 0.66 s | Shipped defaults. `qwen3.5-9b` (86.9, 0.98 s) and `qwen2.5-14b` (86.0, 1.00 s) scored higher in Foundry Local's catalog. |
-| **Speech, offline default** | **`Parakeet TDT 0.6B v3 (INT8)`** | On this PC (`sherpa-onnx` CPU) | **97.7% word cov.** | **0.12 s** (4 s clip) | **0.64 s** (23 s clip) | ~25x realtime across 25 European languages; zero network dependency. |
+| **Local, zero external install** | **`qwen3.5-9b` / `qwen2.5-7b` / `qwen2.5-1.5b`** | Foundry Local (built in) | 86.9 / 81.3 / 65.6 | **0.98 s / 0.55 s / 0.29 s** | 1.85 s / 0.90 s / 0.66 s | Shipped defaults from 0.6.0: `qwen3.5-9b` on an NVIDIA RTX card with 12 GB or more, `qwen2.5-7b` on 8 to 11 GB, `qwen2.5-1.5b` elsewhere. `qwen2.5-14b` scored 86.0 at 1.00 s. |
+| **Speech, offline default** | **`Parakeet TDT 0.6B v3 (INT8)`** | On this PC (`sherpa-onnx` 2.0.3 CPU) | **2.3% WER** | **0.15 s** (median clip) | **0.64 s** (23 s clip) | Tied for best English accuracy, ~25x realtime, 25 European languages; zero network dependency. |
+| **Speech, English only** | **`Parakeet Unified 0.6B`** | On this PC (ships with the app) | **1.3% WER** (real speech) | **0.16 s** | **0.67 s** | Most accurate on recorded English speech; writes times as `3:30`. |
+| **Speech, smallest and fastest** | **`Moonshine v2 Base` / `Tiny`** | On this PC (download, 111 MB / 30 MB) | **2.9% / 6.3% WER** | **0.09 s / 0.06 s** | 0.74 s / 0.54 s | Tiny is the fastest model but the most likely to mishear. |
+| **Speech, non-European languages** | **`Qwen3-ASR 0.6B`** | On this PC (download, 879 MB) | **2.9% WER** (English) | 0.62 s | 3.76 s | 30 languages including Chinese, Japanese, Korean and Arabic; about 6x realtime. |
 | **Speech, 60-language cloud** | **`MAI-Transcribe-2`** | Microsoft Foundry (`transcriptions:transcribe` REST) | **60 languages + bias** | **0.71 s** (4 s clip) | **1.57 s** (23 s clip) | Built-in `phraseList` vocabulary biasing, `clean`/`verbatim` style, and offline Parakeet fallback. |
 
 ---
@@ -111,7 +114,69 @@ median (8.52 s p95). `gpt-5.6-luna` scored within 1.4 points at a 2.59 s median.
 
 ---
 
-## Speech Recognition Leaderboard: Local Parakeet vs. Microsoft Foundry (`MAI-Transcribe-2`)
+## Speech Recognition Leaderboard: Every Local Model (December 2026)
+
+Measured on December 9, 2026 with sherpa-onnx 2.0.3 on the CPU (AMD Ryzen 9 9900X, automatic thread count),
+through the production `TranscriptionService` (`tools/Scribe.AsrCheck --model <id> --fixtures <dir>`).
+Evidence: [speech-models-2026-12-09.json](benchmarks/speech-models-2026-12-09.json).
+
+Two clip sets:
+
+- **Synthetic:** the 14 committed clips in `tests/fixtures/speech/` (Windows text-to-speech voices,
+  1.9 s to 23.3 s, 172 scored words). Four of them are dictionary clips (`Azure DevOps`, `Kubernetes`,
+  `Scribe`, `GitHub Copilot`) that the raw recognizer is expected to get wrong and the dictionary fixes.
+- **Recorded:** the 3 LibriSpeech recordings that ship in sherpa-onnx's Moonshine archive (4.8 s to
+  16.7 s, 77 words). This is real human speech, but only three clips.
+
+Word error rate (WER) is counted after lowercasing and removing punctuation, so a spelling variant
+(`dishonored` for `dishonoured`) counts as an error. `numbers-time` is left out because number
+formatting is not a contract. With so few words, one word is 0.6 points on the synthetic set and
+1.3 on the recorded one, so differences under about 2 points are noise.
+
+A GPU cleanup benchmark was running on the same machine at the time. To keep the comparison fair, the
+seven models were cycled three times in turn, and each clip's median decode is reported. Absolute times
+run about 25% above October's quiet-machine numbers (Parakeet v3's 4 s clip: 152 ms against 121 ms), but
+the ranking holds.
+
+| Model | Offered | Synthetic WER | Exact (of 13) | Recorded WER | P50 decode | 23.3 s clip | Mean RTF | Load | Download |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Parakeet TDT 0.6B v3** (default) | Yes, 25 European languages | **2.3%** | **10** | 2.6% | 152 ms | **638 ms** | 0.04 | 2.0 s | 670 MB |
+| **Parakeet Unified 0.6B** | Yes, English, ships with the app | **2.3%** | **10** | **1.3%** | 158 ms | 665 ms | 0.04 | 2.1 s | 663 MB |
+| **Moonshine v2 Base** | Yes, English | 2.9% | 9 | 3.9% | 90 ms | 737 ms | **0.02** | 0.7 s | **111 MB** |
+| Moonshine v1 Base | Retired (kept for existing users) | 2.9% | 9 | 3.9% | 116 ms | 656 ms | 0.03 | 1.2 s | 251 MB |
+| **Qwen3-ASR 0.6B** | Yes, 30 languages | 2.9% | **10** | 3.9% | 624 ms | 3,756 ms | 0.16 | 3.6 s | 879 MB |
+| Moonshine v1 Tiny | Retired (kept for existing users) | 3.4% | 9 | 3.9% | 86 ms | **450 ms** | **0.02** | 0.9 s | 108 MB |
+| **Moonshine v2 Tiny** | Yes, English | 6.3% | 9 | 3.9% | **56 ms** | 544 ms | **0.01** | **0.5 s** | **30 MB** |
+
+P50 decode is the median across the 14 synthetic clips. RTF is decode time over audio length, so lower
+is faster: 0.04 is about 25x realtime. Load is the median cold model load. Every model also decodes
+every length from 5 s to 90 s and every noise and reverb case in `AsrCheck --long-audio` and
+`--degraded`, with no collapse.
+
+### What the December run changed
+
+- **Parakeet v3 stays the default.** It ties for the best English accuracy, has the fastest long-clip
+  decode of the accurate models, and is the only local model that covers 25 European languages.
+- **Parakeet Unified is the most accurate English model on real speech.** Its one error on the
+  recorded clips is the spelling `dishonored`. It also writes "three thirty" as `3:30`, where Parakeet v3
+  writes `330`. It decodes at the same speed. For English-only dictation it is the better choice, as its
+  picker text already says.
+- **Moonshine v2 Base replaces v1 Base with no accuracy cost.** It makes the same errors on both clip
+  sets, decodes short clips about 22% faster (90 ms against 116 ms), loads in about 60% of the time, and
+  is under half the download. Its 23 s decode is about 12% slower (737 ms against 656 ms).
+- **Moonshine v2 Tiny is the fastest model and the most likely to mishear.** On the synthetic clips it
+  garbled one ordinary sentence ("whatever I say" became "watch Everice A"), where v1 Tiny made one slip.
+  On the recorded speech it ties v1 Tiny. It decodes about 1.5 times as fast as v1 Tiny and is under a
+  third of the download. Its picker text now says it is the most likely to mishear a word.
+- **Qwen3-ASR is accurate on English but four to five times slower than Parakeet.** It is the only
+  local model that handles Chinese, Cantonese, Japanese and Arabic, where Parakeet types nothing or
+  nonsense. On German, Spanish, French and Russian, Parakeet is as accurate and much faster. It spells
+  out numbers ("three thirty", "forty two").
+- **Every model misses the dictionary terms the same way** (`Azure Devos`, `Cuba Ernets`, `Gethub`).
+  Only Qwen3-ASR heard `GitHub` correctly. Vocabulary still depends on the dictionary, not on the choice
+  of model.
+
+### Cloud: `MAI-Transcribe-2` (October 23, 2026, not remeasured)
 
 Measured on October 23, 2026 across all 14 speech fixtures in `tests/fixtures/speech/` (`1.92 s` to
 `23.26 s`), comparing Scribe's default on-device **Parakeet TDT 0.6B v3 (INT8)** (`8` CPU threads on

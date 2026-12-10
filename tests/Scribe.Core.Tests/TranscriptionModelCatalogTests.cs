@@ -59,6 +59,59 @@ public sealed class TranscriptionModelCatalogTests
         Assert.Equal(64, model.ArchiveSha256!.Length);
         Assert.Equal(TranscriptionModelArchitecture.Moonshine, model.Architecture);
         Assert.NotEmpty(model.RequiredFiles);
+        Assert.True(TranscriptionModelCatalog.IsRetired(model));
+        Assert.DoesNotContain(model, TranscriptionModelCatalog.Curated);
+    }
+
+    [Theory]
+    [InlineData(TranscriptionModelCatalog.MoonshineV2BaseId, "sherpa-onnx-moonshine-base-en-quantized-2026-02-27")]
+    [InlineData(TranscriptionModelCatalog.MoonshineV2TinyId, "sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27")]
+    public void Moonshine_v2_downloads_a_pinned_archive_with_its_ort_files(string id, string archiveDirectory)
+    {
+        var model = TranscriptionModelCatalog.Resolve(id);
+
+        Assert.Equal(id, model.Id);
+        Assert.Contains(model, TranscriptionModelCatalog.Curated);
+        Assert.False(TranscriptionModelCatalog.IsRetired(model));
+        Assert.Equal(TranscriptionModelArchitecture.MoonshineV2, model.Architecture);
+        Assert.Equal(["encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"], model.RequiredFiles);
+        Assert.Equal(new Uri($"https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/{archiveDirectory}.tar.bz2"), model.DownloadUri);
+        Assert.Equal(archiveDirectory, model.ArchiveDirectory);
+        Assert.Matches("^[0-9a-f]{64}$", model.ArchiveSha256!);
+    }
+
+    [Fact]
+    public void Moonshine_v2_configuration_sets_only_the_encoder_and_merged_decoder()
+    {
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.MoonshineV2BaseId);
+        var directory = Path.Combine(Path.GetTempPath(), "moonshine-v2");
+        var models = ModelSet.ForDirectory(directory, model.RequiredFiles);
+        var config = new OfflineRecognizerConfig();
+
+        TranscriptionService.ConfigureModel(ref config, model, models);
+
+        Assert.Equal(Path.Combine(directory, "encoder_model.ort"), config.ModelConfig.Moonshine.Encoder);
+        Assert.Equal(Path.Combine(directory, "decoder_model_merged.ort"), config.ModelConfig.Moonshine.MergedDecoder);
+        Assert.True(string.IsNullOrEmpty(config.ModelConfig.Moonshine.Preprocessor));
+        Assert.True(string.IsNullOrEmpty(config.ModelConfig.Moonshine.UncachedDecoder));
+        Assert.True(string.IsNullOrEmpty(config.ModelConfig.Moonshine.CachedDecoder));
+    }
+
+    [Fact]
+    public void A_retired_model_is_listed_only_while_it_is_the_saved_choice()
+    {
+        var none = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        var fresh = Scribe.Core.Settings.TranscriptionModelChoices.Build(null, none);
+        Assert.DoesNotContain(fresh, choice => choice.Id == "moonshine-base-en-int8");
+        Assert.Contains(fresh, choice => choice.Id == TranscriptionModelCatalog.MoonshineV2BaseId);
+
+        var kept = Scribe.Core.Settings.TranscriptionModelChoices.Build(
+            "moonshine-base-en-int8", new HashSet<string>(["moonshine-base-en-int8"], StringComparer.OrdinalIgnoreCase));
+        var selected = Assert.Single(kept, choice => choice.IsSelected);
+        Assert.Equal("moonshine-base-en-int8", selected.Id);
+        Assert.True(selected.IsInstalled);
+        Assert.Contains("older version", selected.Label);
     }
 
     [Fact]
@@ -151,6 +204,73 @@ public sealed class TranscriptionModelCatalogTests
             StringComparison.Ordinal);
         Assert.Contains(
             $"'{TranscriptionModelCatalog.ParakeetUnifiedEnglishId}/NOTICE.txt'", manifest, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Qwen3_ASR_downloads_a_pinned_archive_and_names_its_tokenizer_folder()
+    {
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.Qwen3Asr06bId);
+
+        Assert.Equal(TranscriptionModelCatalog.Qwen3Asr06bId, model.Id);
+        Assert.Equal(TranscriptionModelArchitecture.Qwen3Asr, model.Architecture);
+        Assert.False(model.IsBundled);
+        Assert.False(model.IsCloud);
+        Assert.Equal(Uri.UriSchemeHttps, model.DownloadUri!.Scheme);
+        Assert.Equal(64, model.ArchiveSha256!.Length);
+        Assert.EndsWith(model.ArchiveDirectory + ".tar.bz2", model.DownloadUri.AbsolutePath, StringComparison.Ordinal);
+        // The vocabulary is a Hugging Face tokenizer folder; there is no tokens.txt to require.
+        Assert.DoesNotContain(ModelSet.TokensFile, model.RequiredFiles);
+        Assert.Contains(Path.Combine("tokenizer", "vocab.json"), model.RequiredFiles);
+    }
+
+    [Fact]
+    public void Qwen3_ASR_configuration_names_every_file_and_leaves_room_for_a_whole_chunk()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "scribe-qwen3-config");
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.Qwen3Asr06bId);
+        var models = ModelSet.ForDirectory(directory, model.RequiredFiles);
+        var config = new OfflineRecognizerConfig();
+        config.ModelConfig.Tokens = models.TokensPath;
+
+        TranscriptionService.ConfigureModel(ref config, model, models);
+
+        var qwen = config.ModelConfig.Qwen3Asr;
+        Assert.Equal(Path.Combine(directory, "conv_frontend.onnx"), qwen.ConvFrontend);
+        Assert.Equal(Path.Combine(directory, "encoder.int8.onnx"), qwen.Encoder);
+        Assert.Equal(Path.Combine(directory, "decoder.int8.onnx"), qwen.Decoder);
+        Assert.Equal(Path.Combine(directory, "tokenizer"), qwen.Tokenizer);
+        Assert.Equal(string.Empty, config.ModelConfig.Tokens);
+        Assert.Equal(string.Empty, config.ModelConfig.Transducer.Encoder);
+        // sherpa-onnx's 128-token default can stop inside a 30 s chunk; a cut decode would be typed as if whole.
+        Assert.True(qwen.MaxNewTokens >= 512);
+        Assert.True(qwen.MaxTotalLen > qwen.MaxNewTokens);
+        // Sampling stays at the library's near-greedy defaults, so the same audio gives the same text.
+        Assert.True(qwen.Temperature <= 1e-5f);
+    }
+
+    [Fact]
+    public void Qwen3_ASR_is_complete_only_with_its_tokenizer_folder()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"scribe-qwen3-files-{Guid.NewGuid():N}");
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.Qwen3Asr06bId);
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "tokenizer"));
+            foreach (var file in model.RequiredFiles)
+            {
+                File.WriteAllBytes(Path.Combine(directory, file), [0]);
+            }
+
+            var set = ModelSet.ForDirectory(directory, model.RequiredFiles);
+            Assert.True(set.AsrComplete);
+
+            File.Delete(Path.Combine(directory, "tokenizer", "merges.txt"));
+            Assert.Equal([Path.Combine("tokenizer", "merges.txt")], set.MissingAsrFiles());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
     }
 
     [Fact]

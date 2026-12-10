@@ -168,7 +168,7 @@ not the current macOS effort described here.
   architecture as the app. See
   [Overlay architecture](#overlay-architecture-read-before-touching-the-pill); it is not
   a normal window.
-- **ASR:** NVIDIA **Parakeet TDT 0.6b v3** (CC‑BY‑4.0) via **sherpa‑onnx 1.13.8**
+- **ASR:** NVIDIA **Parakeet TDT 0.6b v3** (CC‑BY‑4.0) via **sherpa‑onnx 2.0.3**
   (Apache‑2.0) on CPU, running on the ONNX Runtime 1.30.0 that Foundry Local brings (it outranks the 1.28.2
   sherpa-onnx bundles; see the dependency rules). **VAD:** Silero (MIT). Native runtime is
   per-architecture; see [Architecture support](#architecture-support-x64-and-arm64). Since 0.5.17 the
@@ -232,8 +232,10 @@ not the current macOS effort described here.
   2.x (0.5.2) that is `Microsoft.ML.OnnxRuntime` 1.30.0 from Foundry Local, not the 1.28.2 sherpa-onnx bundles, so a
   Foundry Local bump changes the ONNX Runtime speech runs on, and a sherpa-onnx bump that brings a newer one changes
   cleanup's. Either move needs `tools/Scribe.AsrCheck`, the scenario suite and a Foundry Local cleanup on both
-  architectures, and the scenario report read scenario by scenario: sherpa-onnx 2.0.0 is held because it decodes
-  `B-48k-stereo-float-foreign-right` to empty text, which the suite only reports, so its exit code did not change.
+  architectures, and the scenario report read scenario by scenario. sherpa-onnx 2.0.3 was accepted with two known
+  differences: `B-48k-stereo-float-foreign-right` decodes to empty text (a knife edge of 2.x with ONNX Runtime 1.30.0,
+  which the suite only reports, so its exit code does not show it) and `F-long-120s` loses words at one seam (2.0.2's
+  VAD flush keeps 32 ms more audio, which moves the chunk cuts); `Directory.Packages.props` has the evidence.
   Foundry Local 2.3.0 is held too: it no longer bundles CUDA and brings ONNX Runtime 1.31.0 (see
   `Directory.Packages.props`).
 - **`Azure.Core`, not `Azure.Identity`, decides how the credentials behave.** `Azure.Identity`
@@ -3626,9 +3628,10 @@ registered.
 **The default model is chosen for the GPU paths that actually run.** On NVIDIA RTX, Foundry Local's
 TensorRT-RTX builds are the fastest (the catalog has them for the Qwen2.5 family and Phi-3.5 Mini); since 2.x the
 CUDA builds run too, which brought Qwen3 4B and Phi-4 Mini from 16 s on the CPU to under 0.8 s. So
-`CleanupModelCatalog.DefaultAlias` is `qwen2.5-1.5b` (0.37 s on the GPU, 6.7 s on the CPU) and a first setup on an
-RTX card with 8 GB or more starts from `qwen2.5-7b` (85.4 at 0.74 s), still the best model in Foundry Local's catalog
-for cleanup. Re-measure with the local benchmark before moving either, and change `FoundryModelChoices`' size table
+`CleanupModelCatalog.DefaultAlias` is `qwen2.5-1.5b` (0.37 s on the GPU, 6.7 s on the CPU); a first setup on an RTX
+card with 12 GB or more starts from `qwen3.5-9b` (`VeryLargeGpuAlias`, through its CUDA build: 86.9 at 0.98 s against
+`qwen2.5-7b`'s 81.3 at 0.55 s in the December 2026 pool, a 7.0 GB download, overlapping ranges), and one with 8 to
+11 GB from `qwen2.5-7b` (`LargeGpuAlias`), since the desktop already holds about 4 GB of the card. Re-measure with the local benchmark before moving either, and change `FoundryModelChoices`' size table
 and the catalog tests with it. The SDK prefers a build already downloaded: once a family's CPU build is cached, its
 alias resolves to it even where a GPU build could run (measured with Qwen3.5 0.8B on 2.1.0). Scribe sets that
 preference aside only for a model a 1.x build demoted (above).

@@ -35,16 +35,21 @@
          speech engine and Foundry Local's GenAI runtime load one onnxruntime.dll in-process,
          whichever has the higher file version. Foundry Local's 1.30.0 currently wins over the
          natives' 1.28.2, so a move of either SDK can change the runtime both paths use.
-         Held at 1.13.8 although 2.0.0 is on the feed: with 2.0.0 the scenario suite's
-         B-48k-stereo-float-foreign-right (a left-channel phrase with a foreign voice on the right) decodes
-         to empty text on every run, 3 of 3 on 2026-11-01, where 1.13.8 decodes it word for word; an empty
-         decode of real speech loses the dictation. 2.0.0 also changed NeMo mel features to log(x + 2^-24)
-         instead of a hard floor (#3999), still bundles ONNX Runtime 1.28.2, and widened
-         SpeechSegment.Start to long (#4079), which VadService.SileroDetector would have to cast back. The
-         scenario only reports, so its suite still exits as before: read it, not the exit code. -->
-    <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="1.13.8" />
-    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="1.13.8" />
-    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-arm64" Version="1.13.8" />
+         2.0.3 since 2026-12-09, accepted by the maintainer with two scenario differences known and
+         explained. B-48k-stereo-float-foreign-right (a left-channel phrase with a foreign voice on the right)
+         decodes to empty text: only 2.x with ONNX Runtime 1.30.0 does that (on its own 1.28.2, 2.0.3 decodes
+         it), and only at exactly that mix (it decodes at +-0.1 dB and at 6 of 8 start offsets), so it is a knife
+         edge, not a recognizer bug. F-long-120s loses words at one seam because 2.0.2's VAD flush fix (#4147)
+         keeps 32 ms more audio, which moves the chunk cuts; with the cuts held equal 1.13.8 does the same. 2.0.3
+         is better on A-clean-dict-azure-devops, C-hum-50hz and D-babble-10db (which 1.13.8 fails), slightly worse
+         on D-white-05db, and decodes as fast (139 against 143 ms). It also changed NeMo mel features to
+         log(x + 2^-24) instead of a hard floor (#3999), and widened SpeechSegment.Start to long (#4079), which
+         VadService casts back. What 2.x buys: Moonshine v2, whose decoder mask #3976 fixed; on 1.13.8 it returned
+         empty text past about 5 s. Recheck foreign-right when a 2.x release builds against ONNX Runtime 1.30. -->
+
+    <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="2.0.3" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-arm64" Version="2.0.3" />
 
     <!-- Audio capture. 3.1.0 fixes under-fed WDL resampling and native format marshalling.
          Its removed WaveFormat StructLayout and widened IsFormatSupported out parameter have

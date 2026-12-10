@@ -76,9 +76,9 @@ comments or breaking a coupled group is **🔴 Critical**:
 - **`SQLitePCLRaw.bundle_e_sqlite3` (`>= 3.0.3`, currently `3.0.5`) + `ScribeDatabase.ExpectedSqliteVersion`
   (`"3.53.4"`):** overrides the transitive `2.1.11` bundle affected by **CVE-2025-6965** (**Never** remove
   per `AGENTS.md`). Moving either without the other fails startup or reopens the CVE (**P-11**).
-- **`org.k2fsa.sherpa.onnx*` (`1.13.8`, managed + `win-x64` + `win-arm64`) and `Microsoft.AI.Foundry.Local`
-  (`2.1.0`):** the three sherpa-onnx packages move together (`2.0.0` is held because
-  `B-48k-stereo-float-foreign-right` decoded empty). Speech and Foundry Local share one `onnxruntime.dll`
+- **`org.k2fsa.sherpa.onnx*` (`2.0.3`, managed + `win-x64` + `win-arm64`) and `Microsoft.AI.Foundry.Local`
+  (`2.1.0`):** the three sherpa-onnx packages move together (`2.0.3` was accepted although
+  `B-48k-stereo-float-foreign-right` decodes empty). Speech and Foundry Local share one `onnxruntime.dll`
   in-process (Foundry Local's `1.30.0` wins over sherpa-onnx's `1.28.2`; Foundry Local `2.3.0` is held
   because it drops bundled CUDA and lifts ONNX Runtime to `1.31.0`). Moving either requires `AsrCheck`,
   `--scenarios`, and Foundry Local cleanup verification on both architectures.

@@ -340,7 +340,8 @@ public sealed class VadService : IVadService
             }
 
             var segment = vad.Front();
-            start = segment.Start;
+            // sherpa-onnx 2.x widened Start to long (#4079); a capture is far below int.MaxValue samples.
+            start = checked((int)segment.Start);
             length = segment.Samples.Length;
             vad.Pop();
             return true;

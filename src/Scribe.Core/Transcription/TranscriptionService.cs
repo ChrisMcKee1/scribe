@@ -18,6 +18,11 @@ public sealed class TranscriptionService : ITranscriptionService
     /// </summary>
     private const int NemoFeatureDim = 128;
 
+    // 30 s of fast speech is about 120 words, under 250 tokens; 512 new tokens leaves room for punctuation and for
+    // languages that tokenize finely, and the total covers the audio frames and the prompt beside them.
+    internal const int Qwen3AsrMaxNewTokens = 512;
+    internal const int Qwen3AsrMaxTotalLen = 1536;
+
     private const int MaxAutoThreads = 8;
     private const int WarmUpSampleCount = 8_000; // 0.5 s at 16 kHz
 
@@ -48,19 +53,27 @@ public sealed class TranscriptionService : ITranscriptionService
         Diagnostics.PerfFlags? perfFlags = null)
     {
         var resolved = options.Value;
+        _options = resolved;
         _logger = logger;
         _maiClient = maiClient;
         _maiOptions = maiOptions;
         _load = () => LoadSherpaRecognizer(locator, resolved, perfFlags);
     }
 
+    // The options instance the container hands everyone who asks for IOptions<TranscriptionOptions>. Load reads its
+    // ModelId each time, so UseModel changes it here, and the Settings window, which reads the same instance to know which
+    // model is running, sees the switch too. Null in the test seam, which supplies its own recognizer.
+    private readonly TranscriptionOptions? _options;
+
     /// <summary>Test seam: supplies the recognizer instead of loading sherpa-onnx.</summary>
     internal TranscriptionService(
         Func<ISpeechRecognizer> load,
         ILogger<TranscriptionService> logger,
         IMaiTranscribeClient? maiClient = null,
-        Func<TranscriptionAdmission, MaiTranscribeOptions?>? maiOptions = null)
+        Func<TranscriptionAdmission, MaiTranscribeOptions?>? maiOptions = null,
+        TranscriptionOptions? options = null)
     {
+        _options = options;
         _load = load;
         _logger = logger;
         _maiClient = maiClient;
@@ -181,6 +194,29 @@ public sealed class TranscriptionService : ITranscriptionService
                 Path.Combine(models.Directory, "uncached_decode.int8.onnx");
             config.ModelConfig.Moonshine.CachedDecoder =
                 Path.Combine(models.Directory, "cached_decode.int8.onnx");
+            return;
+        }
+
+        // sherpa-onnx refuses a preprocessor or the v1 decoders for a v2 model, so only these two are set.
+        if (model.Architecture == TranscriptionModelArchitecture.MoonshineV2)
+        {
+            config.ModelConfig.Moonshine.Encoder = Path.Combine(models.Directory, "encoder_model.ort");
+            config.ModelConfig.Moonshine.MergedDecoder = Path.Combine(models.Directory, "decoder_model_merged.ort");
+            return;
+        }
+
+        if (model.Architecture == TranscriptionModelArchitecture.Qwen3Asr)
+        {
+            config.ModelConfig.Qwen3Asr.ConvFrontend = Path.Combine(models.Directory, "conv_frontend.onnx");
+            config.ModelConfig.Qwen3Asr.Encoder = Path.Combine(models.Directory, "encoder.int8.onnx");
+            config.ModelConfig.Qwen3Asr.Decoder = Path.Combine(models.Directory, "decoder.int8.onnx");
+            config.ModelConfig.Qwen3Asr.Tokenizer = Path.Combine(models.Directory, "tokenizer");
+            // Its vocabulary is the tokenizer folder; there is no tokens.txt to name.
+            config.ModelConfig.Tokens = string.Empty;
+            // A chunk is at most 30 s (TranscriptionChunker). The 128-token default can cut a fast 30 s of speech short,
+            // which would type a partial dictation as if it were whole.
+            config.ModelConfig.Qwen3Asr.MaxTotalLen = Qwen3AsrMaxTotalLen;
+            config.ModelConfig.Qwen3Asr.MaxNewTokens = Qwen3AsrMaxNewTokens;            // Sampling stays at sherpa-onnx's own defaults (temperature 1e-6, a fixed seed), which decode greedily.
             return;
         }
 
@@ -382,6 +418,44 @@ public sealed class TranscriptionService : ITranscriptionService
             Volatile.Write(ref _recognizer, null);
             _logger.LogInformation("Recognizer unloaded; it will reload on the next dictation.");
         }
+    }
+
+    public bool UseModel(string? modelId)
+    {
+        if (_options is null)
+        {
+            return false;
+        }
+
+        modelId ??= TranscriptionModelCatalog.DefaultId;
+        lock (_gate)
+        {
+            if (_disposed || string.Equals(_options.ModelId, modelId, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            // Cloud speech decodes on this PC with the default whenever it cannot answer, so what is loaded only has to
+            // change when the model this PC would load changes.
+            var before = LocalModelFor(_options.ModelId);
+            var after = LocalModelFor(modelId);
+            _options.ModelId = modelId;
+            if (string.Equals(before.Id, after.Id, StringComparison.Ordinal) || _recognizer is null)
+            {
+                return false;
+            }
+
+            _recognizer.Dispose();
+            Volatile.Write(ref _recognizer, null);
+            _logger.LogInformation("Speech model changed to {Model}; the previous recognizer was released.", after.Id);
+            return true;
+        }
+    }
+
+    private static TranscriptionModel LocalModelFor(string? modelId)
+    {
+        var model = TranscriptionModelCatalog.Resolve(modelId);
+        return model.IsCloud ? TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.DefaultId) : model;
     }
 
     public void Dispose()

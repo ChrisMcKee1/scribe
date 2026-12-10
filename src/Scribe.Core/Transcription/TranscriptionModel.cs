@@ -5,6 +5,12 @@ public enum TranscriptionModelArchitecture
     NemoTransducer,
     Moonshine,
     MaiCloud,
+
+    /// <summary>Moonshine v2: an encoder and one merged decoder, as .ort files, with no preprocessor.</summary>
+    MoonshineV2,
+
+    /// <summary>Qwen3-ASR: a convolutional front end, encoder and LLM decoder with a Hugging Face tokenizer folder.</summary>
+    Qwen3Asr,
 }
 
 public sealed record TranscriptionModel(
@@ -38,6 +44,9 @@ public static class TranscriptionModelCatalog
 {
     public const string DefaultId = "parakeet-tdt-0.6b-v3-int8";
     public const string ParakeetUnifiedEnglishId = "parakeet-unified-en-0.6b-int8";
+    public const string Qwen3Asr06bId = "qwen3-asr-0.6b-int8";
+    public const string MoonshineV2BaseId = "moonshine-v2-base-en";
+    public const string MoonshineV2TinyId = "moonshine-v2-tiny-en";
     public const string MaiTranscribe2Id = "mai-transcribe-2";
     public const string MaiTranscribe2ModelName = "MAI-Transcribe-2";
     private const string ParakeetBaseUrl =
@@ -48,6 +57,16 @@ public static class TranscriptionModelCatalog
 
     private static readonly string[] MoonshineFiles =
         ["preprocess.onnx", "encode.int8.onnx", "uncached_decode.int8.onnx", "cached_decode.int8.onnx", "tokens.txt"];
+
+    private static readonly string[] MoonshineV2Files =
+        ["encoder_model.ort", "decoder_model_merged.ort", "tokens.txt"];
+
+    private static readonly string[] Qwen3AsrFiles =
+    [
+        "conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx",
+        Path.Combine("tokenizer", "vocab.json"), Path.Combine("tokenizer", "merges.txt"),
+        Path.Combine("tokenizer", "tokenizer_config.json"),
+    ];
 
     public static TranscriptionModel MaiTranscribe2 { get; } = new(
         MaiTranscribe2Id,
@@ -104,6 +123,53 @@ public static class TranscriptionModelCatalog
             "99f63605b3a85a54c250c0869670a687b7d6598a47bf2421515e1f839a76e150",
             "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming",
             BundledDirectory: ParakeetUnifiedEnglishId),
+        // Moonshine v2 replaced v1 with the move to sherpa-onnx 2.x, whose #3976 fixed its decoder mask. Measured on
+        // 2026-12-09 through AsrCheck on 2.0.3: every fixture, length (5 s to 90 s) and noise or reverb case decodes, as
+        // v1 does; Tiny is about 30 MB against 108 MB and decodes about 1.6 times as fast, Base about 111 MB against
+        // 251 MB (v1 Base was not timed). The v1 models stay in Retired, so an install that chose one keeps it.
+        new(
+            MoonshineV2BaseId,
+            "Moonshine v2 Base (English)",
+            "Fast English-only model for CPU dictation.",
+            "English",
+            111_266_225,
+            TranscriptionModelArchitecture.MoonshineV2,
+            MoonshineV2Files,
+            new Uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-base-en-quantized-2026-02-27.tar.bz2"),
+            "43232c1d13013d37317163baec3135bd771a186a4356f28c889bab453bb0e891",
+            "sherpa-onnx-moonshine-base-en-quantized-2026-02-27"),
+        new(
+            MoonshineV2TinyId,
+            "Moonshine v2 Tiny (English)",
+            "Smallest and fastest option for English-only dictation.",
+            "English",
+            29_858_559,
+            TranscriptionModelArchitecture.MoonshineV2,
+            MoonshineV2Files,
+            new Uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27.tar.bz2"),
+            "9ec31b342d8fa3240c3b81b8f82e1cf7e3ac467c93ca5a999b741d5887164f8d",
+            "sherpa-onnx-moonshine-tiny-en-quantized-2026-02-27"),
+        // Measured on 2026-12-09 against Parakeet v3 through AsrCheck: Parakeet types nothing or nonsense for Chinese,
+        // Cantonese, Japanese and Arabic, which this decodes nearly word for word; on German, Spanish, French and Russian
+        // Parakeet is as accurate and five to six times faster. About 5x realtime on the CPU (a 20 s dictation takes
+        // 3 to 6 s), and no collapse from 5 s to 90 s. Apache-2.0.
+        new(
+            Qwen3Asr06bId,
+            "Qwen3-ASR 0.6B (30 languages)",
+            "Multilingual model, including Chinese, Japanese, Korean and Arabic. Finds the language itself.",
+            "30 languages",
+            878_702_423,
+            TranscriptionModelArchitecture.Qwen3Asr,
+            Qwen3AsrFiles,
+            new Uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2"),
+            "393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96",
+            "sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25"),
+    ];
+
+    // No longer offered, but still resolved and listed for an install that has one selected, so that choice keeps
+    // working after an update instead of falling back to Parakeet.
+    public static IReadOnlyList<TranscriptionModel> Retired { get; } =
+    [
         new(
             "moonshine-base-en-int8",
             "Moonshine Base INT8",
@@ -136,8 +202,11 @@ public static class TranscriptionModelCatalog
         }
 
         return Curated.FirstOrDefault(model => string.Equals(model.Id, id, StringComparison.OrdinalIgnoreCase))
+            ?? Retired.FirstOrDefault(model => string.Equals(model.Id, id, StringComparison.OrdinalIgnoreCase))
             ?? Curated[0];
     }
+
+    public static bool IsRetired(TranscriptionModel model) => Retired.Contains(model);
 
     private static TranscriptionModelFile File(string name, long size, string sha256) =>
         new(name, new Uri(ParakeetBaseUrl + name), size, sha256);

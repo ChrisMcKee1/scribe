@@ -77,6 +77,7 @@ public static class SettingsSearchIndex
     public static IReadOnlyList<SettingsSearchEntry> Entries { get; } =
     [
         Entry("dictation.microphone", SettingsPage.Dictation, "DeviceCombo", "Microphone", ["input", "device", "sound"]),
+        Entry("dictation.speech-language", SettingsPage.Dictation, "SpeechLanguageEnglishRadio", "Languages you dictate in", ["english", "english only", "language", "languages", "multilingual", "speech model", "parakeet", "parakeet unified", "accuracy"]),
         Entry("dictation.shortcut", SettingsPage.Dictation, "HotkeyBox", "Dictation shortcut", ["hotkey", "shortcut", "key", "keyboard", "push to talk", "push-to-talk", "hold", "toggle", "press"]),
         Entry("dictation.shortcut.raw", SettingsPage.Dictation, "DictationOnlyHotkeyBox", "Shortcut without AI cleanup", ["hotkey", "shortcut", "key", "raw", "dictation only", "hold", "toggle", "press"]),
         Entry("dictation.silence-stop", SettingsPage.Dictation, "AutoStopCheck", "Stop when I stop talking", ["vad", "silence", "automatic stop", "toggle"]),
