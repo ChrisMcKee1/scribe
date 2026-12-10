@@ -25,12 +25,22 @@ public static class CleanupModelCatalog
     public const string DefaultAlias = "qwen2.5-1.5b";
 
     /// <summary>
-    /// The first choice on a PC with an NVIDIA RTX graphics card and 8 GB or more of its own memory. Measured on an
+    /// The first choice on a PC with an NVIDIA RTX graphics card with 8 to 11 GB of its own memory (12 GB or more gets
+    /// <see cref="VeryLargeGpuAlias"/>). Measured on an
     /// RTX 5080 in the 0.5.2 local benchmark: 83.0 against Qwen2.5 1.5B's 70.6 from the blind judge, in 0.74 s against
     /// 0.39 s typically, and a 4.7 GB download against 3.3 GB for the RTX builds. Without such a card it would run on
     /// the processor, several times slower than Qwen2.5 1.5B, so it is never the choice there.
     /// </summary>
     public const string LargeGpuAlias = "qwen2.5-7b";
+
+    /// <summary>
+    /// The first choice on a PC with an NVIDIA RTX graphics card and 12 GB or more of its own memory. Measured on an RTX
+    /// 5080 with Foundry Local 2.1.0 in the December 2026 benchmark (docs/benchmarks/cleanup-models-2026-12-09.json),
+    /// graded in one blind pool: 86.9 against Qwen2.5 7B's 81.3, in 0.98 s against 0.55 s typically, through its CUDA
+    /// build, a 7.0 GB download. The two scores' 95% ranges overlap, so this is a lean, not proof. An 8 GB card keeps
+    /// Qwen2.5 7B: the desktop already holds about 4 GB of a graphics card's memory.
+    /// </summary>
+    public const string VeryLargeGpuAlias = "qwen3.5-9b";
 
     /// <summary>
     /// The first choice on a Copilot+ PC with a neural processing unit (Qualcomm Hexagon, Intel AI Boost or AMD XDNA)
@@ -53,6 +63,11 @@ public static class CleanupModelCatalog
     {
         ArgumentNullException.ThrowIfNull(adapters);
         ArgumentNullException.ThrowIfNull(accelerators);
+        if (adapters.Any(adapter => adapter.IsNvidiaRtx && adapter.HasAtLeast(12)))
+        {
+            return VeryLargeGpuAlias;
+        }
+
         if (adapters.Any(adapter => adapter.IsNvidiaRtx && adapter.HasAtLeast(8)))
         {
             return LargeGpuAlias;
@@ -81,6 +96,7 @@ public static class CleanupModelCatalog
         // position_ids"), and a saved choice of it says so.
         new CleanupModel("qwen3-4b", "Qwen3 4B", "About 2.7 GB. Fast on an NVIDIA graphics card or Copilot+ PC NPU. Slow without one."),
         new CleanupModel("phi-4-mini", "Phi-4 Mini", "About 3.7 GB. Fast on an NVIDIA graphics card or Copilot+ PC NPU. Slow without one."),
+        new CleanupModel("qwen3.5-9b", "Qwen3.5 9B", "About 7 GB. Fast on an NVIDIA RTX graphics card with 12 GB or more. Slow without one."),
     };
 
     /// <summary>Resolves an alias to its descriptor, falling back to the default when unknown.</summary>
