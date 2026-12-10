@@ -1,6 +1,6 @@
 # Local AI cleanup benchmark
 
-Remeasured December 9 to 10, 2026, for Scribe 0.5.21; rows marked October were not remeasured. How well and how fast
+Remeasured December 9 to 10, 2026, for Scribe 0.5.21; rows marked October (the CPU-only figures) were not remeasured. How well and how fast
 open models clean up dictation on this PC across the four local runtimes Scribe supports: **Ollama**, **TensorSharp**,
 **LM Studio** and **Foundry Local** (including **Copilot+ PC NPUs** via Windows ML).
 
@@ -14,41 +14,47 @@ Measured across the frozen 25 dictations, three runs each (75 timed rewrites per
 production cleanup service, and graded blind by Claude Sonnet 5.5 in one pool with the cloud models of the
 [model leaderboard](model-leaderboard.md) and the retained September `gpt-5.6-terra` answers as an anchor
 ([evidence](benchmarks/cleanup-models-2026-12-09.json)). Typical is the median of the 75 rewrites; cold is the first
-request after the model loaded, which the medians exclude. Ollama ran at 32K context, LM Studio at 16K, Foundry Local
-at its model files' own size.
+request after the model loaded, which the medians exclude. Ollama ran at 32K context, LM Studio and TensorSharp at 16K,
+Foundry Local at its model files' own size. The desktop held 3 to 4.2 GB of the card during the runs.
 
 | Model | Runtime | Quality | 95% interval | Cold | Typical (P50) | P95 | Fell back |
 |---|---|---:|---|---:|---:|---:|---:|
-| `gpt-5.6-terra` (cloud, for reference) | Microsoft Foundry (South Central US, DataZoneStandard) | 95.5 | 93.6 to 97.1 | 1,567 ms | 1,111 ms | 6,009 ms | 0/75 |
-| **Gemma 4 26B-A4B** (`gemma4:26b-a4b-iq3s`) | Ollama 0.40.21 (MTP draft head) | **93.6** | 90.9 to 96.0 | 1,307 ms | 1,094 ms | 3,499 ms | 0/75 |
-| **Gemma 4 26B-A4B** (`UD-IQ3_S`) | **LM Studio 0.4.30** | **93.5** | 90.4 to 96.1 | 1,756 ms | **724 ms** | **1,308 ms** | 0/75 |
-| Gemma 4 26B-A4B (`gemma4:26b-a4b-iq3s`, no MTP) | Ollama 0.40.21 | 93.4 | 90.3 to 96.0 | 1,906 ms | 1,229 ms | 3,948 ms | 0/75 |
-| **Gemma 4 12B** (`gemma4:12b`) | Ollama 0.40.21 (MTP) | **90.9** | 86.8 to 94.6 | 1,418 ms | 1,041 ms | 1,440 ms | 0/75 |
-| Gemma 4 12B (`gemma4:12b`, no MTP) | Ollama 0.40.21 | 90.7 | 86.5 to 94.4 | 2,241 ms | 1,449 ms | 3,056 ms | 0/75 |
-| **Gemma 4 E4B** (`gemma4:e4b`) | Ollama 0.40.21 | **88.0** | 83.5 to 92.0 | 1,410 ms | 1,029 ms | 1,364 ms | 0/75 |
-| MiMo v2.6 9B (`mimo-v2.6:9b`, new) | Ollama 0.40.21 | 87.0 | 82.1 to 91.3 | 1,736 ms | 1,048 ms | 1,557 ms | 0/75 |
-| Qwen3.5 9B (`qwen3.5-9b`, new, CUDA) | Foundry Local 2.1.0 | 86.8 | 82.7 to 90.6 | 1,783 ms | 978 ms | 1,853 ms | 0/75 |
-| Qwen2.5 14B (`qwen2.5-14b`, new, TensorRT-RTX) | Foundry Local 2.1.0 | 86.0 | 81.5 to 90.2 | 1,824 ms | 1,000 ms | 1,734 ms | 0/75 |
-| Nemotron 3.5 Bolt E4B (`nemotron-3.5-bolt:e4b`, new) | Ollama 0.40.21 | 84.9 | 79.0 to 90.0 | 1,035 ms | 792 ms | 3,219 ms | 0/75 |
-| Qwen3.5 9B MTP (`qwen3.5:9b-mtp-q4_K_M`, new) | Ollama 0.40.21 | 84.1 | 78.9 to 88.9 | 1,501 ms | 963 ms | 1,218 ms | 0/75 |
-| Qwen3 14B (`qwen3-14b`, new, CUDA) | Foundry Local 2.1.0 | 81.5 | 74.1 to 88.3 | 2,524 ms | 1,188 ms | 2,286 ms | 0/75 |
-| **Qwen3 4B Instruct 2507** (`qwen3:4b-instruct`) | Ollama 0.40.21 | **80.8** | 74.1 to 87.3 | 641 ms | **321 ms** | 591 ms | 0/75 |
-| **Qwen2.5 7B** (`qwen2.5-7b`, TensorRT-RTX) | Foundry Local 2.1.0 | **80.3** | 73.6 to 86.5 | 1,231 ms | **549 ms** | 900 ms | 0/75 |
-| Bonsai 2 9B (`bonsai-2:9b`, new) | Ollama 0.40.21 | 79.4 | 72.9 to 85.8 | 1,582 ms | 980 ms | 1,719 ms | 0/75 |
-| Granite 4.2 8B (`granite4.2:8b`, new) | Ollama 0.40.21 | 79.3 | 72.7 to 84.8 | 9,466 ms | 424 ms | 841 ms | 0/75 |
-| **Gemma 4 E2B** (`gemma4:e2b`) | Ollama 0.40.21 | **79.1** | 72.1 to 85.6 | 1,140 ms | 948 ms | 2,127 ms | 0/75 |
-| **Gemma 4 E2B** (`google/gemma-4-e2b`) | LM Studio 0.4.30 | **79.0** | 71.5 to 85.6 | 577 ms | **300 ms** | 522 ms | 0/75 |
-| **Granite 4 3B** (`granite4:3b`) | Ollama 0.40.21 | **78.3** | 71.7 to 84.6 | 1,136 ms | 855 ms | 1,246 ms | 0/75 |
-| gpt-oss 20B (`gpt-oss:20b`, new) | Ollama 0.40.21 | 77.7 | 70.2 to 84.8 | 4,536 ms | 1,907 ms | 5,939 ms | 0/75 |
-| **Phi-4 Mini** (`phi-4-mini`, CUDA) | Foundry Local 2.1.0 | **75.6** | 67.9 to 83.1 | 1,076 ms | 598 ms | 1,100 ms | 0/75 |
-| Granite 4.2 3B (`granite4.2:3b`, new) | Ollama 0.40.21 | 68.5 | 60.3 to 76.3 | 568 ms | 259 ms | 483 ms | 0/75 (4 unchanged) |
-| **Qwen2.5 1.5B** (`qwen2.5-1.5b`, TensorRT-RTX) | Foundry Local 2.1.0 | **67.6** | 58.8 to 76.2 | 846 ms | **289 ms** | 655 ms | 0/75 |
-| LFM3 1.7B (`lfm3:1.7b`, new) | Ollama 0.40.21 | 58.0 | 49.0 to 67.3 | 1,175 ms | 929 ms | 2,638 ms | 14/75 |
+| `gpt-5.6-terra` (cloud, for reference) | Microsoft Foundry (South Central US, DataZoneStandard) | 95.5 | 93.5 to 97.3 | 1,567 ms | 1,111 ms | 6,009 ms | 0/75 |
+| **Gemma 4 26B-A4B** (`UD-IQ3_S`) | TensorSharp 2026.12.09 (16K, 10 expert layers on the CPU) | **94.6** | 92.4 to 96.6 | 3,550 ms | 1,557 ms | 2,857 ms | 0/75 |
+| Gemma 4 26B-A4B (`gemma4:26b-a4b-iq3s`, no MTP) | Ollama 0.40.21 | 93.8 | 90.7 to 96.4 | 1,906 ms | 1,229 ms | 3,948 ms | 0/75 |
+| **Gemma 4 26B-A4B** (`UD-IQ3_S`) | **LM Studio 0.4.30** | **93.8** | 90.7 to 96.4 | 1,756 ms | 724 ms | 1,308 ms | 0/75 |
+| **Gemma 4 26B-A4B** (`gemma4:26b-a4b-iq3s`) | Ollama 0.40.21 (MTP draft head) | **93.7** | 90.6 to 96.3 | 1,307 ms | 1,094 ms | 3,499 ms | 0/75 |
+| **Gemma 4 12B** (`gemma4:12b`) | Ollama 0.40.21 (MTP) | **91.5** | 87.8 to 94.8 | 1,418 ms | 1,041 ms | 1,440 ms | 0/75 |
+| Gemma 4 12B (`Q4_K_M`) | TensorSharp 2026.12.09 (16K) | 91.2 | 87.1 to 94.7 | 2,134 ms | 1,031 ms | 1,946 ms | 0/75 |
+| Gemma 4 12B (`gemma4:12b`, no MTP) | Ollama 0.40.21 | 91.2 | 87.4 to 94.7 | 2,241 ms | 1,449 ms | 3,056 ms | 0/75 |
+| Bonsai 2 27B (`PQ2_0`) | TensorSharp 2026.12.09 (16K) | 88.7 | 83.4 to 93.2 | 2,025 ms | 1,140 ms | 2,360 ms | 0/75 |
+| **Gemma 4 E4B** (`gemma4:e4b`) | Ollama 0.40.21 | **88.5** | 83.8 to 92.5 | 1,410 ms | 1,029 ms | 1,364 ms | 0/75 |
+| Bonsai 2.5 27B (`PQ2_0`, new) | TensorSharp 2026.12.09 (16K) | 87.7 | 82.8 to 92.0 | 2,261 ms | 1,166 ms | 2,452 ms | 0/75 |
+| Qwen3.5 9B (`qwen3.5-9b`, new, CUDA) | Foundry Local 2.1.0 | 86.9 | 82.2 to 91.1 | 1,783 ms | 978 ms | 1,853 ms | 0/75 |
+| MiMo v2.6 9B (`mimo-v2.6:9b`, new) | Ollama 0.40.21 | 86.7 | 81.5 to 91.4 | 1,736 ms | 1,048 ms | 1,557 ms | 0/75 |
+| Nemotron 3.5 Bolt E4B (`nemotron-3.5-bolt:e4b`, new) | Ollama 0.40.21 | 86.1 | 80.5 to 91.1 | 1,035 ms | 792 ms | 3,219 ms | 0/75 |
+| Qwen2.5 14B (`qwen2.5-14b`, new, TensorRT-RTX) | Foundry Local 2.1.0 | 86.0 | 81.5 to 90.0 | 1,824 ms | 1,000 ms | 1,734 ms | 0/75 |
+| Qwen3.5 9B MTP (`qwen3.5:9b-mtp-q4_K_M`, new) | Ollama 0.40.21 | 83.7 | 78.6 to 88.6 | 1,501 ms | 963 ms | 1,218 ms | 0/75 |
+| **Qwen2.5 7B** (`qwen2.5-7b`, TensorRT-RTX) | Foundry Local 2.1.0 | **81.3** | 75.4 to 86.9 | 1,231 ms | 549 ms | 900 ms | 0/75 |
+| Qwen3 14B (`qwen3-14b`, new, CUDA) | Foundry Local 2.1.0 | 81.2 | 73.7 to 87.9 | 2,524 ms | 1,188 ms | 2,286 ms | 0/75 |
+| **Qwen3 4B Instruct 2507** (`qwen3:4b-instruct`) | Ollama 0.40.21 | **80.3** | 73.2 to 87.1 | 641 ms | 321 ms | 591 ms | 0/75 |
+| **Gemma 4 E2B** (`gemma4:e2b`) | Ollama 0.40.21 | **80.1** | 73.6 to 86.3 | 1,140 ms | 948 ms | 2,127 ms | 0/75 |
+| **Gemma 4 E2B** (`google/gemma-4-e2b`) | LM Studio 0.4.30 | **79.8** | 73.5 to 85.8 | 577 ms | 300 ms | 522 ms | 0/75 |
+| Bonsai 2 9B (`bonsai-2:9b`, new) | Ollama 0.40.21 | 79.0 | 72.4 to 85.4 | 1,582 ms | 980 ms | 1,719 ms | 0/75 |
+| **Granite 4 3B** (`granite4:3b`) | Ollama 0.40.21 | **78.6** | 72.3 to 84.5 | 1,136 ms | 855 ms | 1,246 ms | 0/75 |
+| Granite 4.2 8B (`granite4.2:8b`, new) | Ollama 0.40.21 | 77.3 | 70.2 to 83.6 | 9,466 ms | 424 ms | 841 ms | 0/75 |
+| gpt-oss 20B (`gpt-oss:20b`, new) | Ollama 0.40.21 | 76.9 | 69.0 to 84.3 | 4,536 ms | 1,907 ms | 5,939 ms | 0/75 |
+| **Phi-4 Mini** (`phi-4-mini`, CUDA) | Foundry Local 2.1.0 | **76.1** | 68.1 to 83.8 | 1,076 ms | 598 ms | 1,100 ms | 0/75 |
+| Granite 4.2 3B (`granite4.2:3b`, new) | Ollama 0.40.21 | 69.7 | 61.2 to 77.5 | 568 ms | 259 ms | 483 ms | 0/75 (4 unchanged) |
+| **Qwen2.5 1.5B** (`qwen2.5-1.5b`, TensorRT-RTX) | Foundry Local 2.1.0 | **65.6** | 56.6 to 74.5 | 846 ms | 289 ms | 655 ms | 0/75 |
+| LFM3 1.7B (`lfm3:1.7b`, new) | Ollama 0.40.21 | 58.0 | 48.1 to 68.0 | 1,175 ms | 929 ms | 2,638 ms | 14/75 |
 
 **Bold** rows are the picks in [What to use](#what-to-use) and the Foundry Local defaults. The judge pool changed
 (Claude Sonnet 5.5 with the cloud models, where October used Claude Opus 5.5 and Sonnet 5.5 for local models only), so
 compare these scores with each other, not with the October tables below: Gemma 4 E2B, for example, moved from 83.5 to
-79.1 with the same model. TensorSharp was not installed on this PC in December; its October rows stand.
+80.1 with the same model. TensorSharp's Qwen3.8 27B (8K) could not run in December: its 11.1 GB of dense weights and the
+desktop's share of the card left no memory for the model's working buffers, and TensorSharp cannot move whole layers to
+the CPU on one graphics card. Its October row (90.0) stands.
 
 ### What changed since October
 
@@ -59,31 +65,38 @@ compare these scores with each other, not with the October tables below: Gemma 4
    has a draft head). The 26B-A4B took 1.09 s with its MTP draft head and 1.23 s without it (October: 0.46 s and
    0.50 s); Gemma 4 E2B took 948 ms (October: 327 ms). Qwen3 4B Instruct (321 ms) and Granite 4.2 (259 to 424 ms) kept
    or improved their speed, and a rerun of Granite 4 3B confirmed its slower 859 ms. The quality of the Gemma rows held
-   (the 26B-A4B 93.6 here), and the MTP draft head still helps a little (1.09 s against 1.23 s for the 26B-A4B).
+   (the 26B-A4B 93.7 here), and the MTP draft head still helps a little (1.09 s against 1.23 s for the 26B-A4B).
    In the first batch the 26B-A4B did not pass Scribe's readiness check within 30 minutes; a separate run loaded it in
    about 90 seconds.
-3. **No new Ollama model beat the Gemma 4 picks.** MiMo v2.6 9B (87.0) came closest, below Gemma 4 E4B (88.0) at a
-   larger download. Nemotron 3.5 Bolt E4B (84.9), Granite 4.2 8B (79.3), Bonsai 2 9B (79.4) and gpt-oss 20B (77.7, and
-   1.9 s typically) ranked below them; Granite 4.2 3B (68.5) and LFM3 1.7B (58.0, 14 of 75 rewrites rejected) are not
+3. **TensorSharp 2026.12.09 gave the 26B-A4B its best score, but needs the card nearly to itself.** It scored 94.6, the
+   top local score, at 1.56 s typically (2.86 s p95). With the desktop holding 4.2 GB of the card, TensorSharp failed
+   every request ("the CUDA device has 0.0 MB free") until 10 of the model's 30 layers kept their experts in system
+   memory (`--n-cpu-moe 10`); in October, with the whole model on the card, it took 1.1 s. Gemma 4 12B (91.2, 1.03 s)
+   matched Ollama's, and both Ternary Bonsai 27B builds (2: 88.7, 2.5: 87.7, about 1.15 s, a 6.7 GB download) landed
+   just above Gemma 4 E4B: Bonsai 2.5 is no improvement for cleanup. Start the server with
+   `TS_KV_INITIAL_TOKENS=2048`.
+4. **No new Ollama model beat the Gemma 4 picks.** MiMo v2.6 9B (86.7) came closest, below Gemma 4 E4B (88.5) at a
+   larger download. Nemotron 3.5 Bolt E4B (86.1), Bonsai 2 9B (79.0), Granite 4.2 8B (77.3) and gpt-oss 20B (76.9, and
+   1.9 s typically) ranked below them; Granite 4.2 3B (69.7) and LFM3 1.7B (58.0, 14 of 75 rewrites rejected) are not
    worth using for cleanup.
-4. **Foundry Local's catalog now has better models than its defaults.** Qwen3.5 9B (86.8, CUDA, 7.0 GB) and Qwen2.5 14B
-   (86.0, TensorRT-RTX, 8.8 GB) both scored above Qwen2.5 7B (80.3) at about 1 s typically. Foundry Local crashed once
-   loading the Qwen2.5 14B build right after Phi-4 Mini and loaded it on the next try. Qwen3 14B (81.5) brought nothing.
+5. **Foundry Local's catalog now has better models than its defaults.** Qwen3.5 9B (86.9, CUDA, 7.0 GB) and Qwen2.5 14B
+   (86.0, TensorRT-RTX, 8.8 GB) both scored above Qwen2.5 7B (81.3) at about 1 s typically. Foundry Local crashed once
+   loading the Qwen2.5 14B build right after Phi-4 Mini and loaded it on the next try. Qwen3 14B (81.2) brought nothing.
 
 ## What to use
 
 | If you want | Use | Quality | Typical, GPU | Typical, CPU only (October) | Download | GPU memory (October) |
 |---|---|---:|---:|---:|---:|---:|
-| **Cloud-level quality on a 16 GB GPU** | **Gemma 4 26B-A4B** (`UD-IQ3_S`) in LM Studio (16K), or `gemma4:26b-a4b-iq3s` in Ollama (32K) | **93.5 / 93.6** | **0.72 s** / 1.09 s | n/a | 11.3 GB / 11.8 GB | 11.9 GB |
-| **Best dense model on a 16 GB GPU** | **Gemma 4 12B**: `gemma4:12b` in Ollama (32K context) | **90.9** | 1.04 s | n/a | 8.0 GB | 8.5 GB |
-| The best quality under 4 GB VRAM | Gemma 4 E4B: `gemma4:e4b`, or `gemma4:e4b-it-qat` for a 6.1 GB download | 88.0 | 1.03 s | 4.6 s | 9.6 GB | 3.0 GB |
-| **The best balance** | **Gemma 4 E2B**: `google/gemma-4-e2b` in LM Studio, `gemma4:e2b` in Ollama | 79.0 / 79.1 | **0.30 s** / 0.95 s | 2.4 s (LM Studio), 3.3 s (Ollama) | 4.1 GB (LM Studio), 7.2 GB (Ollama) | 1.6 GB |
-| The smallest download that does the job | IBM Granite 4 3B: `granite4:3b` | 78.3 | 0.86 s | 3.9 s | 2.1 GB | 2.3 GB |
-| The best writing on the CPU alone | Qwen3 4B Instruct 2507: `qwen3:4b-instruct` | 80.8 | 0.32 s | 5.0 s | 2.5 GB | 3.0 GB |
-| **Copilot+ PC with an NPU** (Qualcomm Hexagon, Intel AI Boost, AMD XDNA) | Foundry Local: **Phi-4 Mini** (`phi-4-mini`, selected automatically on first setup when no 8 GB+ NVIDIA RTX card is present) or **Qwen2.5 1.5B** | 75.6 (Phi-4 Mini), 67.6 (Qwen2.5 1.5B), GPU builds | NPU not measured | 6.7 s | 3.7 GB / 1.5 GB | NPU shared |
-| Nothing else to install | Foundry Local: **Qwen2.5 1.5B** (the default), or **Qwen2.5 7B** with an NVIDIA RTX card of 8 GB or more | 67.6; 7B: 80.3 | 0.29 s; 7B: 0.55 s | 6.7 s | 1.3 GB; 7B: 4.7 GB | n/a |
-| The best Foundry Local model on a 12 GB+ NVIDIA card | Foundry Local: **Qwen3.5 9B** (`qwen3.5-9b`), not offered in Settings yet | 86.8 | 0.98 s | n/a | 7.0 GB | n/a |
-| The same 26B-A4B without Ollama or LM Studio (October) | Gemma 4 26B-A4B (`UD-IQ3_S`) in TensorSharp (16K context) | 93.7 | 1.1 s | n/a | 11.3 GB | n/a |
+| **Cloud-level quality on a 16 GB GPU** | **Gemma 4 26B-A4B** (`UD-IQ3_S`) in LM Studio (16K), or `gemma4:26b-a4b-iq3s` in Ollama (32K) | **93.8 / 93.7** | **0.72 s** / 1.09 s | n/a | 11.3 GB / 11.8 GB | 11.9 GB |
+| **Best dense model on a 16 GB GPU** | **Gemma 4 12B**: `gemma4:12b` in Ollama (32K context) | **91.5** | 1.04 s | n/a | 8.0 GB | 8.5 GB |
+| The best quality under 4 GB VRAM | Gemma 4 E4B: `gemma4:e4b`, or `gemma4:e4b-it-qat` for a 6.1 GB download | 88.5 | 1.03 s | 4.6 s | 9.6 GB | 3.0 GB |
+| **The best balance** | **Gemma 4 E2B**: `google/gemma-4-e2b` in LM Studio, `gemma4:e2b` in Ollama | 79.8 / 80.1 | **0.30 s** / 0.95 s | 2.4 s (LM Studio), 3.3 s (Ollama) | 4.1 GB (LM Studio), 7.2 GB (Ollama) | 1.6 GB |
+| The smallest download that does the job | IBM Granite 4 3B: `granite4:3b` | 78.6 | 0.86 s | 3.9 s | 2.1 GB | 2.3 GB |
+| The best writing on the CPU alone | Qwen3 4B Instruct 2507: `qwen3:4b-instruct` | 80.3 | 0.32 s | 5.0 s | 2.5 GB | 3.0 GB |
+| **Copilot+ PC with an NPU** (Qualcomm Hexagon, Intel AI Boost, AMD XDNA) | Foundry Local: **Phi-4 Mini** (`phi-4-mini`, selected automatically on first setup when no 8 GB+ NVIDIA RTX card is present) or **Qwen2.5 1.5B** | 76.1 (Phi-4 Mini), 65.6 (Qwen2.5 1.5B), GPU builds | NPU not measured | 6.7 s | 3.7 GB / 1.5 GB | NPU shared |
+| Nothing else to install | Foundry Local: **Qwen2.5 1.5B** (the default), or **Qwen2.5 7B** with an NVIDIA RTX card of 8 GB or more | 65.6; 7B: 81.3 | 0.29 s; 7B: 0.55 s | 6.7 s | 1.3 GB; 7B: 4.7 GB | n/a |
+| The best Foundry Local model on a 12 GB+ NVIDIA card | Foundry Local: **Qwen3.5 9B** (`qwen3.5-9b`), not offered in Settings yet | 86.9 | 0.98 s | n/a | 7.0 GB | n/a |
+| The same 26B-A4B without Ollama or LM Studio | Gemma 4 26B-A4B (`UD-IQ3_S`) in TensorSharp 2026.12.09 (16K context, `TS_KV_INITIAL_TOKENS=2048`) | 94.6 | 1.56 s (10 expert layers on the CPU) | n/a | 11.3 GB | about 9 GB |
 
 - In Settings, choose **On this PC**, then **Ollama**, **LM Studio** or **TensorSharp**: Scribe lists the
   models you downloaded in it and uses the app's own address. Leave **Instructions** on Automatic, which
@@ -171,7 +184,9 @@ compare these scores with each other, not with the October tables below: Gemma 4
   [What changed since October](#what-changed-since-october)); if speed matters more than staying on Ollama, LM Studio
   0.4.30 now runs the same Gemma 4 models faster. After a model loads, `ollama ps` shows whether it runs on the GPU, the CPU or both; Scribe
   doesn't force either.
-- **TensorSharp** (v2026.10.11 at `http://localhost:5000/v1`, measured on `ggml_cuda`). Choose
+- **TensorSharp** (December: 2026.12.09; October: v2026.10.11; at `http://localhost:5000/v1`, measured on
+  `ggml_cuda`). Start the server with `TS_KV_INITIAL_TOKENS=2048`, and on a 16 GB card shared with the desktop
+  give the 26B-A4B `--n-cpu-moe 10` (fewer if the card is free). Choose
   **TensorSharp** under **On this PC**. Scribe turns off TensorSharp's built-in tool, skill and multi-agent
   blocks, sends `think: false` (unless you choose a thinking level under **TensorSharp settings**) and puts
   the mentioned vocabulary in the user turn, so the persistent Radix prefix cache (`prefix-cache/*.ckpt`)
@@ -376,7 +391,7 @@ quality, and **bold** rows are the picks in [What to use](#what-to-use).
   built-in word packs (1,332 terms). Each model is unloaded before the next one loads, and times exclude the
   first request after a load. **Vocab accuracy** is the share of the word pack written forms the reference
   rewrite uses that the output keeps exactly; the December run did not compute it.
-- **Runtimes:** December: Ollama 0.40.21, LM Studio 0.4.30 and Foundry Local 2.1.0. Earlier: Ollama 0.34.4 to
+- **Runtimes:** December: Ollama 0.40.21, LM Studio 0.4.30, TensorSharp 2026.12.09 (`ggml_cuda`) and Foundry Local 2.1.0. Earlier: Ollama 0.34.4 to
   0.40.7, LM Studio 0.4.25 (CUDA 12 llama.cpp runtime 2.47.0), TensorSharp v2026.10.11 (`ggml_cuda`) and Foundry Local 2.1.0 (ONNX Runtime 1.30.0).
 - **Judge:** Claude Sonnet 5.5 for the December rows, in one pool with the cloud models; Claude Opus 5.5 for the
   September and October 8 rows, and Claude Sonnet 5.5 with Claude Opus 5.5 for the October 17 to 21 rows, through the GitHub Copilot command-line tool, blind to model and runtime.

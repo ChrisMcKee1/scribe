@@ -8,20 +8,20 @@ Foundry Local, see the [Local AI Cleanup Benchmark](local-model-benchmark.md).
 
 ## TL;DR: What to Use
 
-Cleanup rows are the December 2026 measurements ([evidence](benchmarks/cleanup-models-2026-12-09.json)) unless
-marked October. Quality is a blind judge's score out of 100; differences under about 5 points are within its noise.
+Cleanup rows are the December 2026 measurements ([evidence](benchmarks/cleanup-models-2026-12-09.json)), every
+answer graded in one blind pool. Quality is a blind judge's score out of 100; differences under about 5 points are
+within its noise.
 
 | Scenario | Recommended Model | Where It Runs | Quality (/100) | Median (P50) | P95 | Why |
 |---|---|---|---:|---:|---:|---|
-| **Cloud default (best balance)** | **`gpt-6.1-terra`** | Microsoft Foundry (`DataZoneStandard`, South Central US) | **94.8** | **1.14 s** | **1.42 s** | Tied with the top score and the tightest cloud tail measured; no reasoning tokens. |
+| **Cloud default (best balance)** | **`gpt-6.1-terra`** | Microsoft Foundry (`DataZoneStandard`, South Central US) | **94.3** | **1.14 s** | **1.42 s** | Statistically tied with the top score and the tightest cloud tail measured; no reasoning tokens. |
 | **Cloud, highest score** | **`gpt-5.6-terra`** | Microsoft Foundry (`DataZoneStandard`, South Central US) | **95.5** | **1.11 s** | 6.01 s | Top score again, but 6 of 75 requests took 5.7 to 7.8 s in this run. |
-| **Cloud, highest fidelity with reasoning** | `gpt-6.1-sol` | Microsoft Foundry (`DataZoneStandard`, South Central US, `low` reasoning) | 94.8 | 2.03 s | 4.52 s | Same score as `gpt-6.1-terra` at nearly twice the latency. |
-| **Cloud through GitHub Copilot** | `gemini-4-hydrogen` | GitHub Copilot | 95.1 | 8.85 s | 14.99 s | Top-tier quality, but Copilot sessions are slow; `claude-sonnet-5.5` currently refuses Scribe's sessions (see Key Findings). |
-| **Cloud, budget (October, not remeasured)** | `gpt-5.4-mini` | Microsoft Foundry (no longer deployed on the measured resource) | 87.9 | 0.98 s | 1.30 s | October 23 figures; deploy it again to remeasure. |
-| **Local, 16 GB GPU (#1 overall)** | **Gemma 4 26B-A4B** (`UD-IQ3_S`) | LM Studio 0.4.30 (`16K` context) or Ollama 0.40.21 (`gemma4:26b-a4b-iq3s`, `32K`) | **93.5 / 93.6** | **0.72 s** / 1.09 s | **1.31 s** / 3.50 s | Cloud-tier quality at no token cost; LM Studio is now the faster runtime for it. |
-| **Local, 16 GB GPU (TensorSharp, October, not remeasured)** | Gemma 4 26B-A4B (`UD-IQ3_S`) | TensorSharp (`ggml_cuda`, `16K` context) | 93.7 | 1.09 s | 1.56 s | October 23 figures; TensorSharp was not installed for the December run. |
-| **Local, Copilot+ PC NPU** | **`phi-4-mini` / `qwen2.5-1.5b`** | Foundry Local + Windows ML (`QNN`, `OpenVINO`, `Vitis AI`) | 75.6 / 67.6 (GPU builds) | NPU not measured | n/a | Selected automatically on Copilot+ PC NPUs with automatic `-npu` to CPU fallback; the scores are their CUDA and TensorRT-RTX builds on this PC. |
-| **Local, zero external install** | **`qwen2.5-7b` / `qwen2.5-1.5b`** | Foundry Local (built in) | 80.3 / 67.6 | **0.55 s / 0.29 s** | 0.90 s / 0.66 s | Shipped defaults. `qwen3.5-9b` (86.8, 0.98 s) and `qwen2.5-14b` (86.0, 1.00 s) scored higher in Foundry Local's catalog. |
+| **Cloud, highest fidelity with reasoning** | `gpt-6.1-sol` | Microsoft Foundry (`DataZoneStandard`, South Central US, `low` reasoning) | 94.8 | 2.03 s | 4.52 s | Same tier as `gpt-6.1-terra` at nearly twice the latency. |
+| **Cloud through GitHub Copilot** | `claude-sonnet-5.5` | GitHub Copilot (with the PR #114 fix) | 94.5 | 6.46 s | 7.78 s | Fastest top-tier Copilot model; `gemini-4-hydrogen` scored 94.9 at 13.1 s. Needs PR #114 (see Key Findings). |
+| **Cloud, budget** | `gpt-5.4-mini` | Microsoft Foundry (`DataZoneStandard`, South Central US) | 87.8 | 0.85 s | 1.17 s | Fastest cloud model measured, at a visible quality cost. |
+| **Local, 16 GB GPU (#1 local)** | **Gemma 4 26B-A4B** (`UD-IQ3_S`) | LM Studio 0.4.30 (`16K` context), Ollama 0.40.21 (`gemma4:26b-a4b-iq3s`, `32K`) or TensorSharp 2026.12.09 (`16K`) | **93.8 / 93.7 / 94.6** | **0.72 s** / 1.09 s / 1.56 s | **1.31 s** / 3.50 s / 2.86 s | Cloud-tier quality at no token cost on all three runtimes; LM Studio is the fastest. |
+| **Local, Copilot+ PC NPU** | **`phi-4-mini` / `qwen2.5-1.5b`** | Foundry Local + Windows ML (`QNN`, `OpenVINO`, `Vitis AI`) | 76.1 / 65.6 (GPU builds) | NPU not measured | n/a | Selected automatically on Copilot+ PC NPUs with automatic `-npu` to CPU fallback; the scores are their CUDA and TensorRT-RTX builds on this PC. |
+| **Local, zero external install** | **`qwen2.5-7b` / `qwen2.5-1.5b`** | Foundry Local (built in) | 81.3 / 65.6 | **0.55 s / 0.29 s** | 0.90 s / 0.66 s | Shipped defaults. `qwen3.5-9b` (86.9, 0.98 s) and `qwen2.5-14b` (86.0, 1.00 s) scored higher in Foundry Local's catalog. |
 | **Speech, offline default** | **`Parakeet TDT 0.6B v3 (INT8)`** | On this PC (`sherpa-onnx` CPU) | **97.7% word cov.** | **0.12 s** (4 s clip) | **0.64 s** (23 s clip) | ~25x realtime across 25 European languages; zero network dependency. |
 | **Speech, 60-language cloud** | **`MAI-Transcribe-2`** | Microsoft Foundry (`transcriptions:transcribe` REST) | **60 languages + bias** | **0.71 s** (4 s clip) | **1.57 s** (23 s clip) | Built-in `phraseList` vocabulary biasing, `clean`/`verbatim` style, and offline Parakeet fallback. |
 
@@ -32,49 +32,45 @@ marked October. Quality is a blind judge's score out of 100; differences under a
 Every model below ran Scribe's production `TextCleanupService` (Scribe 0.5.21) across the frozen 25-case suite
 ([cases](benchmarks/gpt6-astra-2026-09-04.json)), three times each (75 timed rewrites), with Scribe's shipped writing
 style, mentioned-vocabulary selection (`VocabularyMentions`), production vocabulary admission and response guards.
-All answers, cloud and local, were graded together in identity-blind packets by Claude Sonnet 5.5 across four
-dimensions: **45% fidelity, 25% instruction adherence, 20% disfluency removal and 10% mechanics**. The September
-`gpt-5.6-terra` answers were regraded in the same pool as an anchor (94.3), so its drift from the October board shows
-the judge's spread. Cold is the first request after the model loaded or the client connected, which the medians
-exclude. Evidence: [cleanup-models-2026-12-09.json](benchmarks/cleanup-models-2026-12-09.json).
+The GitHub Copilot rows ran the build from PR #114 (Copilot sessions get no tools and only Scribe's instructions)
+with the user's own Copilot settings folder. All answers, cloud and local, were graded together in identity-blind
+packets by Claude Sonnet 5.5 across four dimensions: **45% fidelity, 25% instruction adherence, 20% disfluency
+removal and 10% mechanics**. The September `gpt-5.6-terra` answers were regraded in the same pool as an anchor (94.3),
+and the judge's calibration spread between packets averaged 7.6 points (25.1 at most) over 50 repeated items. Cold
+is the first request after the model loaded or the client connected, which the medians exclude. The three local
+Gemma 4 26B-A4B rows are included for comparison; the full local board is in the
+[Local AI Cleanup Benchmark](local-model-benchmark.md). Evidence:
+[cleanup-models-2026-12-09.json](benchmarks/cleanup-models-2026-12-09.json).
 
 | Rank | Model | Provider & SKU | Quality | 95% CI | Fid / Inst / Disf / Mech | Fallbacks | Cold | Median (P50) | P95 |
 |---:|---|---|---:|---|---:|---:|---:|---:|---:|
-| 1 | **`gpt-5.6-terra`** | Foundry (`DataZoneStandard`, South Central US) | **95.5** | 93.6 to 97.1 | 94.4 / 95.5 / 97.2 / 96.8 | 0/75 | 1,567 ms | **1,111 ms** | 6,009 ms |
-| 2 | `gemini-4-hydrogen` | GitHub Copilot | 95.1 | 92.9 to 97.1 | **95.2** / 94.6 / 95.3 / 95.7 | 0/75 | 12,544 ms | 8,846 ms | 14,992 ms |
-| 3 | **`gpt-6.1-terra`** (new) | Foundry (`DataZoneStandard`, South Central US) | **94.8** | 92.7 to 96.7 | 93.9 / 94.3 / 97.1 / 95.9 | 0/75 | 1,411 ms | **1,136 ms** | **1,417 ms** |
-| 3 | **`gpt-6.1-sol`** | Foundry (`DataZoneStandard`, South Central US, `low` reasoning) | **94.8** | 92.3 to 96.7 | 93.8 / 94.2 / 97.1 / 95.9 | 0/75 | 3,515 ms | 2,026 ms | 4,519 ms |
-| 5 | **Gemma 4 26B-A4B** (`gemma4:26b-a4b-iq3s`) | Local Ollama 0.40.21 (`RTX 5080`, `32K`, MTP) | **93.6** | 90.9 to 96.0 | 92.2 / 93.9 / 95.4 / 95.5 | 0/75 | 1,307 ms | 1,094 ms | 3,499 ms |
-| 6 | **Gemma 4 26B-A4B** (`UD-IQ3_S`) | Local LM Studio 0.4.30 (`RTX 5080`, `16K`) | **93.5** | 90.4 to 96.1 | 91.9 / 94.1 / 95.2 / 95.7 | 0/75 | 1,756 ms | **724 ms** | **1,308 ms** |
-| 7 | `gpt-6.2-sol` (new) | Foundry (`DataZoneStandard`, South Central US) | 93.3 | 91.5 to 95.0 | 91.7 / 92.8 / 96.6 / 95.3 | 0/75 | 1,827 ms | 1,284 ms | 2,841 ms |
-| 8 | `gpt-6-sol` | Foundry (`DataZoneStandard`, South Central US, `none` reasoning) | 93.1 | 91.4 to 94.8 | 91.0 / 92.7 / 96.9 / 95.9 | 0/75 | 1,301 ms | 1,170 ms | 2,791 ms |
-| 9 | `gpt-6-luna` | GitHub Copilot | 92.7 | 90.1 to 95.0 | 91.5 / 92.5 / 94.7 / 94.7 | 0/75 | 7,418 ms | 4,756 ms | 6,793 ms |
-| 10 | `claude-haiku-5.5` (new) | GitHub Copilot | 85.9 | 79.8 to 91.3 | 83.5 / 85.0 / 89.7 / 91.5 | 0/75 | 3,314 ms | 2,838 ms | 6,174 ms |
-| n/a | `claude-sonnet-5.5` | GitHub Copilot | not measured | | | every session refused | | | |
+| 1 | `gpt-5.6-terra` | Foundry (`DataZoneStandard`, South Central US) | 95.5 | 93.5 to 97.3 | 94.2 / 95.8 / 97.5 / 97.1 | 0/75 | 1,567 ms | 1,111 ms | 6,009 ms |
+| 2 | `gemini-4-hydrogen` | GitHub Copilot (PR #114 build) | 94.9 | 92.8 to 96.8 | 95.2 / 94.5 / 94.3 / 96.0 | 0/75 | 17,373 ms | 13,065 ms | 19,241 ms |
+| 3 | `gpt-6.1-sol` | Foundry (`DataZoneStandard`, `low` reasoning, South Central US) | 94.8 | 92.7 to 96.5 | 94.5 / 93.4 / 96.7 / 96.0 | 0/75 | 3,515 ms | 2,026 ms | 4,519 ms |
+| 4 | `gemma-4-26B-A4B-it-UD-IQ3_S` | Local TensorSharp 2026.12.09 (`RTX 5080`, `16K`), 10 expert layers on CPU | 94.6 | 92.4 to 96.6 | 93.6 / 94.9 / 95.9 / 95.8 | 0/75 | 3,550 ms | 1,557 ms | 2,857 ms |
+| 5 | `claude-sonnet-5.5` | GitHub Copilot (PR #114 build) | 94.5 | 91.9 to 96.8 | 94.2 / 94.4 / 94.6 / 96.0 | 0/75 | 6,817 ms | 6,461 ms | 7,783 ms |
+| 6 | `gpt-6.1-terra` | Foundry (`DataZoneStandard`, South Central US) | 94.3 | 91.7 to 96.6 | 93.2 / 93.9 / 96.6 / 95.8 | 0/75 | 1,411 ms | 1,136 ms | 1,417 ms |
+| 7 | `gpt-6-luna` | GitHub Copilot (PR #114 build) | 94.0 | 91.8 to 96.1 | 92.3 / 94.1 / 96.7 / 95.9 | 0/75 | 13,440 ms | 8,843 ms | 12,245 ms |
+| 8 | `gemma-4-26b-a4b-it@iq3_s` | Local LM Studio 0.4.30 (`RTX 5080`, `16K`) | 93.8 | 90.7 to 96.4 | 92.0 / 94.4 / 96.1 / 95.5 | 0/75 | 1,756 ms | 724 ms | 1,308 ms |
+| 9 | `gemma4:26b-a4b-iq3s` | Local Ollama 0.40.21 (`RTX 5080`, `32K`) | 93.7 | 90.6 to 96.3 | 92.0 / 94.3 / 96.0 / 95.8 | 0/75 | 1,307 ms | 1,094 ms | 3,499 ms |
+| 10 | `grok-4.7` | Foundry (`DataZoneStandard`, South Central US) | 93.5 | 89.5 to 96.6 | 95.4 / 90.8 / 92.9 / 92.7 | 4/75 | 17,460 ms | 9,094 ms | 29,628 ms |
+| 11 | `gpt-6-sol` | Foundry (`DataZoneStandard`, `none` reasoning, South Central US) | 93.1 | 91.3 to 94.8 | 90.7 / 93.2 / 96.7 / 96.1 | 0/75 | 1,301 ms | 1,170 ms | 2,791 ms |
+| 12 | `gpt-6.2-sol` | Foundry (`DataZoneStandard`, South Central US) | 92.8 | 90.9 to 94.6 | 91.1 / 91.7 / 97.0 / 94.8 | 0/75 | 1,827 ms | 1,284 ms | 2,841 ms |
+| 13 | `MAI-Thinking-1` | Foundry (`GlobalStandard`, South Central US) | 91.7 | 88.4 to 94.4 | 90.7 / 91.3 / 93.2 / 93.7 | 0/75 | 14,971 ms | 12,000 ms | 19,489 ms |
+| 14 | `grok-4-1-fast-non-reasoning` | Foundry (`DataZoneStandard`, South Central US) | 90.9 | 86.3 to 94.6 | 91.4 / 90.2 / 89.0 / 94.0 | 0/75 | 3,230 ms | 2,218 ms | 5,804 ms |
+| 15 | `Mistral-Large-3` | Foundry (`DataZoneStandard`, South Central US) | 89.7 | 85.4 to 93.5 | 87.5 / 87.9 / 94.9 / 93.1 | 0/75 | 3,023 ms | 1,362 ms | 2,472 ms |
+| 16 | `claude-haiku-5.5` | GitHub Copilot (PR #114 build) | 88.8 | 83.2 to 93.7 | 88.5 / 87.7 / 89.1 / 92.5 | 0/75 | 6,705 ms | 6,656 ms | 9,780 ms |
+| 17 | `gpt-5.4-mini` | Foundry (`DataZoneStandard`, South Central US) | 87.8 | 82.2 to 92.8 | 90.2 / 85.4 / 83.4 / 91.8 | 0/75 | 1,061 ms | 849 ms | 1,168 ms |
+| 18 | `Phi-4` | Foundry (`GlobalStandard`, South Central US) | 78.2 | 72.9 to 83.2 | 73.1 / 77.5 / 85.9 / 88.0 | 0/75 | 3,229 ms | 1,721 ms | 2,837 ms |
+| n/a | `Phi-4-mini-instruct` | Foundry (`GlobalStandard`, South Central US) | not measured | | | setup refused | | | |
 
-- **Not remeasured:** `gpt-5.4-mini`, `Mistral-Large-3`, `grok-4-1-fast-non-reasoning`, `grok-4.7`, `MAI-Thinking-1`
-  and the Phi models are no longer deployed on the measured Microsoft Foundry resource, and `gpt-6-luna` moved to
-  GitHub Copilot, where its latency includes Copilot's session overhead. Their October figures are below.
-- The full local board, including Foundry Local and the newer local candidates, is in the
-  [Local AI Cleanup Benchmark](local-model-benchmark.md).
-
-### October 2026 board (not remeasured in December)
-
-Rows from the October 23 board for models the December run did not measure again, graded in that earlier pool
-(Claude Sonnet 5.5 judge); compare them with the December rows only loosely.
-
-| Model | Provider & SKU | Quality | 95% CI | Fallbacks | Median (P50) | P95 |
-|---|---|---:|---|---:|---:|---:|
-| `claude-sonnet-5.5` | GitHub Copilot | 94.0 | 91.2 to 96.6 | 0/50 | 10,604 ms | 16,050 ms |
-| `gpt-6-luna` | Foundry (`DataZoneStandard`, South Central US) | 92.3 | 88.2 to 95.9 | 0/50 | 995 ms | 2,685 ms |
-| `MAI-Thinking-1` | Foundry (`GlobalStandard`, South Central US) | 90.7 | 87.4 to 93.6 | 0/50 | 11,944 ms | 21,065 ms |
-| `Mistral-Large-3` | Foundry (`DataZoneStandard`, South Central US) | 90.6 | 85.7 to 94.3 | 0/50 | 1,387 ms | 6,683 ms |
-| `grok-4-1-fast-non-reasoning` | Foundry (`DataZoneStandard`, South Central US) | 89.3 | 84.0 to 93.7 | 0/50 | 1,381 ms | 2,539 ms |
-| `grok-4.7` | Foundry (`DataZoneStandard`, South Central US) | 89.2 | 81.3 to 95.6 | 6/50 | 12,819 ms | 45,024 ms |
-| `gpt-5.4-mini` | Foundry (`DataZoneStandard`, South Central US) | 87.9 | 82.0 to 92.7 | 0/50 | 980 ms | 1,303 ms |
-| `Phi-4` | Foundry (`GlobalStandard`, South Central US) | 76.3 | 70.5 to 81.7 | 0/50 | 1,874 ms | 3,488 ms |
-| `nemotron-3-nano:4b` | Local Ollama 0.40.7 (`RTX 5080`, `32K`) | 71.4 | 64.3 to 78.3 | 0/50 | 321 ms | 544 ms |
-| `Phi-4-mini-instruct` | Foundry (`GlobalStandard`, South Central US) | 37.8 | 32.4 to 43.1 | 25/50 | 4,204 ms | 35,197 ms |
+- **`Phi-4-mini-instruct`** refuses the Responses API ("The requested operation is unsupported"), and Scribe's Chat
+  Completions fallback did not pass its readiness check within 120 seconds; of four direct Chat Completions requests,
+  three had their connection closed by the service after about a minute. It scored 37.8 with 25 fallbacks in October.
+- **`grok-4.7`** kept the raw text for 4 of 75 requests and had a p95 near 30 seconds.
+- **`gpt-6-luna`** is not deployed on the measured Microsoft Foundry resource, so it ran through GitHub Copilot, where
+  its latency includes Copilot's session overhead (995 ms through Foundry in October).
+- Not remeasured: `nemotron-3-nano:4b` (71.4 in October on Ollama 0.40.7), and the October CPU-only local rows.
 
 *Earlier South Central US comparison note:* `gpt-6-astra` (`DataZoneStandard`, South Central US)
 scored within 0.3 points of `gpt-5.6-terra` and `gpt-5.6-sol` across 150 samples, at a 5.53 s
@@ -84,27 +80,34 @@ median (8.52 s p95). `gpt-5.6-luna` scored within 1.4 points at a 2.59 s median.
 
 ## Key Findings
 
-1. **The top of the board is unchanged, and the new `gpt-6.1-terra` ties it with the best tail.** `gpt-5.6-terra`
-   (95.5), `gpt-6.1-terra` (94.8), `gpt-6.1-sol` (94.8) and local Gemma 4 26B-A4B (93.5 to 93.6) are statistically
-   tied. `gpt-6.1-terra` kept 95% of its 75 answers within 1.42 s, while `gpt-5.6-terra` had six answers of 5.7 to
-   7.8 s that took its p95 to 6.0 s. `gpt-6.2-sol` (93.3) is no better than `gpt-6-sol` (93.1).
-2. **Gemma 4 26B-A4B is still the best local model, and LM Studio now runs it fastest.** LM Studio 0.4.30 answered in
-   724 ms typically (1.31 s p95), against 3.76 s for LM Studio 0.4.25 in October. Ollama 0.40.21 took 1.09 s with the
-   MTP draft head and 1.23 s without it, against 0.46 s on Ollama 0.40.7 in October: 0.40.21 runs Gemma 4 through
-   `llama-server` with a `chatml` template, and the whole Gemma 4 family slowed by two to three times there, while
-   Qwen3 and Granite models kept their speed.
-3. **GitHub Copilot is the slow path, and currently a broken one for Claude Sonnet 5.5.** Every Copilot request
-   carried 111,000 to 176,000 input tokens, the Copilot runtime's own system prompt and tool definitions around
-   Scribe's instructions, against about 1,500 through Microsoft Foundry. `claude-sonnet-5.5` refused every Scribe
-   session ("static system messages and tool definitions exceed this model's context budget"), while the blind judge,
-   which removes the runtime's tools and replaces its system message, ran on the same model. On this PC the installed
-   Copilot command-line tool (1.0.124) also speaks a newer SDK protocol (4) than any published .NET SDK (3), so the
-   Copilot rows used the runtime that GitHub.Copilot.SDK 1.0.34 bundles.
+1. **The top of the board is a statistical tie of cloud and local models.** `gpt-5.6-terra` (95.5), `gemini-4-hydrogen`
+   (94.9), `gpt-6.1-sol` (94.8), Gemma 4 26B-A4B on TensorSharp (94.6), `claude-sonnet-5.5` (94.5) and `gpt-6.1-terra`
+   (94.3) all fall inside one another's intervals. `gpt-6.1-terra` kept 95% of its answers within 1.42 s, while
+   `gpt-5.6-terra` had six answers of 5.7 to 7.8 s that took its p95 to 6.0 s. `gpt-6.2-sol` (92.8) is no better than
+   `gpt-6-sol` (93.1).
+2. **Gemma 4 26B-A4B is the best local model on every runtime, and LM Studio runs it fastest.** LM Studio 0.4.30
+   answered in 724 ms typically (1.31 s p95), against 3.76 s for LM Studio 0.4.25 in October. TensorSharp 2026.12.09
+   took 1.56 s with 10 of its 30 layers' experts held in system RAM, because the desktop held 4.2 GB of the card
+   during the run (1.09 s in October with the whole model on the GPU). Ollama 0.40.21 took 1.09 s with the MTP draft
+   head and 1.23 s without it, against 0.46 s on 0.40.7 in October: 0.40.21 runs Gemma 4 through `llama-server` with a
+   `chatml` template, and the whole Gemma 4 family slowed by two to three times there.
+3. **GitHub Copilot works for every model once Scribe stops borrowing the runtime's agent setup (PR #114).** With
+   Scribe 0.5.21's agent, the Copilot runtime wrapped its own system prompt and tool definitions around Scribe's
+   instructions: 111,000 to 176,000 input tokens a request, and with the user's own Copilot settings folder every
+   model refused the session ("static system messages and tool definitions exceed this model's context budget"). The
+   first December pass therefore ran with an empty settings folder, where `claude-sonnet-5.5` still refused. With PR
+   #114 (no tools, Scribe's instructions in place of the runtime's) and the normal settings folder, all four models
+   answered every dictation, at 1,540 to 2,190 input tokens a request. Copilot remains the slow path: 6.5 to 13.1 s
+   typically, against about 1.1 s through Microsoft Foundry. On this PC the installed Copilot command-line tool
+   (1.0.124) speaks a newer SDK protocol (4) than any published .NET SDK (3), so every Copilot row used the runtime
+   GitHub.Copilot.SDK 1.0.34 bundles (1.0.112).
 4. **Reasoning models still pay a latency tax without improving dictation cleanup.** Scribe negotiates the lowest
    reasoning effort a deployment accepts (`none` for the Terra and `gpt-6-sol` deployments, `low` for `gpt-6.1-sol`);
-   `gpt-6.1-sol` scored the same as `gpt-6.1-terra` at nearly twice the median.
+   `gpt-6.1-sol` scored with `gpt-6.1-terra` at nearly twice the median, and `MAI-Thinking-1` (91.7) and `grok-4.7`
+   (93.5) took 9 to 12 s typically.
 5. **Mentioned vocabulary keeps cloud requests small.** Microsoft Foundry requests averaged about 1,500 input tokens,
-   about 1,100 of them served from its prompt cache (none for `gpt-6.2-sol`), with `store=false` on every request.
+   about 1,100 of them served from its prompt cache (none for `gpt-6.2-sol` and `Mistral-Large-3`), with `store=false`
+   on every request.
 
 ---
 
@@ -189,16 +192,16 @@ golden judge):
 dotnet run -c Release --project tools/Scribe.Evals -- --benchmark --no-local --runs 3 --no-judge --no-wav `
   --endpoint https://<resource>.cognitiveservices.azure.com/ `
   --subscription <subscription-id> --tenant <tenant-id> `
-  --cloud-models "gpt-5.6-terra,gpt-6.1-terra,gpt-6.1-sol,gpt-6.2-sol,gpt-6-sol" `
+  --cloud-models "gpt-5.6-terra,gpt-6.1-terra,gpt-6.1-sol,gpt-6.2-sol,gpt-6-sol,gpt-5.4-mini,Mistral-Large-3,grok-4-1-fast-non-reasoning,grok-4.7,MAI-Thinking-1,Phi-4" `
   --cases-from docs/benchmarks/gpt6-astra-2026-09-04.json `
   --glossary-libraries default --vocabulary mentioned --admitted --clean-timeout 0 `
   --out runs/cloud-foundry
 
 # GitHub Copilot models go in the local roster with a copilot: prefix. If the installed Copilot command-line tool
-# speaks a newer protocol than the SDK, point GITHUB_COPILOT_CLI_PATH at a runtime the SDK accepts, and set
-# COPILOT_HOME to an empty folder so no MCP servers or plugins add to each request.
+# speaks a newer protocol than the SDK, point GITHUB_COPILOT_CLI_PATH at a runtime the SDK accepts. Build from PR #114
+# or later: Scribe 0.5.21's Copilot agent only works with an empty COPILOT_HOME, and never for claude-sonnet-5.5.
 dotnet run -c Release --project tools/Scribe.Evals -- --benchmark --no-cloud --runs 3 --no-judge --no-wav `
-  --local-models "copilot:gemini-4-hydrogen,copilot:gpt-6-luna,copilot:claude-haiku-5.5" `
+  --local-models "copilot:gemini-4-hydrogen,copilot:gpt-6-luna,copilot:claude-haiku-5.5,copilot:claude-sonnet-5.5" `
   --cases-from docs/benchmarks/gpt6-astra-2026-09-04.json `
   --glossary-libraries default --vocabulary mentioned --admitted --clean-timeout 0 `
   --out runs/cloud-copilot
