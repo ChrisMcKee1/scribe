@@ -154,6 +154,73 @@ public sealed class TranscriptionModelCatalogTests
     }
 
     [Fact]
+    public void Qwen3_ASR_downloads_a_pinned_archive_and_names_its_tokenizer_folder()
+    {
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.Qwen3Asr06bId);
+
+        Assert.Equal(TranscriptionModelCatalog.Qwen3Asr06bId, model.Id);
+        Assert.Equal(TranscriptionModelArchitecture.Qwen3Asr, model.Architecture);
+        Assert.False(model.IsBundled);
+        Assert.False(model.IsCloud);
+        Assert.Equal(Uri.UriSchemeHttps, model.DownloadUri!.Scheme);
+        Assert.Equal(64, model.ArchiveSha256!.Length);
+        Assert.EndsWith(model.ArchiveDirectory + ".tar.bz2", model.DownloadUri.AbsolutePath, StringComparison.Ordinal);
+        // The vocabulary is a Hugging Face tokenizer folder; there is no tokens.txt to require.
+        Assert.DoesNotContain(ModelSet.TokensFile, model.RequiredFiles);
+        Assert.Contains(Path.Combine("tokenizer", "vocab.json"), model.RequiredFiles);
+    }
+
+    [Fact]
+    public void Qwen3_ASR_configuration_names_every_file_and_leaves_room_for_a_whole_chunk()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "scribe-qwen3-config");
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.Qwen3Asr06bId);
+        var models = ModelSet.ForDirectory(directory, model.RequiredFiles);
+        var config = new OfflineRecognizerConfig();
+        config.ModelConfig.Tokens = models.TokensPath;
+
+        TranscriptionService.ConfigureModel(ref config, model, models);
+
+        var qwen = config.ModelConfig.Qwen3Asr;
+        Assert.Equal(Path.Combine(directory, "conv_frontend.onnx"), qwen.ConvFrontend);
+        Assert.Equal(Path.Combine(directory, "encoder.int8.onnx"), qwen.Encoder);
+        Assert.Equal(Path.Combine(directory, "decoder.int8.onnx"), qwen.Decoder);
+        Assert.Equal(Path.Combine(directory, "tokenizer"), qwen.Tokenizer);
+        Assert.Equal(string.Empty, config.ModelConfig.Tokens);
+        Assert.Equal(string.Empty, config.ModelConfig.Transducer.Encoder);
+        // sherpa-onnx's 128-token default can stop inside a 30 s chunk; a cut decode would be typed as if whole.
+        Assert.True(qwen.MaxNewTokens >= 512);
+        Assert.True(qwen.MaxTotalLen > qwen.MaxNewTokens);
+        // Sampling stays at the library's near-greedy defaults, so the same audio gives the same text.
+        Assert.True(qwen.Temperature <= 1e-5f);
+    }
+
+    [Fact]
+    public void Qwen3_ASR_is_complete_only_with_its_tokenizer_folder()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"scribe-qwen3-files-{Guid.NewGuid():N}");
+        var model = TranscriptionModelCatalog.Resolve(TranscriptionModelCatalog.Qwen3Asr06bId);
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(directory, "tokenizer"));
+            foreach (var file in model.RequiredFiles)
+            {
+                File.WriteAllBytes(Path.Combine(directory, file), [0]);
+            }
+
+            var set = ModelSet.ForDirectory(directory, model.RequiredFiles);
+            Assert.True(set.AsrComplete);
+
+            File.Delete(Path.Combine(directory, "tokenizer", "merges.txt"));
+            Assert.Equal([Path.Combine("tokenizer", "merges.txt")], set.MissingAsrFiles());
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Unknown_model_falls_back_to_default()
     {
         Assert.Equal(

@@ -18,6 +18,11 @@ public sealed class TranscriptionService : ITranscriptionService
     /// </summary>
     private const int NemoFeatureDim = 128;
 
+    // 30 s of fast speech is about 120 words, under 250 tokens; 512 new tokens leaves room for punctuation and for
+    // languages that tokenize finely, and the total covers the audio frames and the prompt beside them.
+    internal const int Qwen3AsrMaxNewTokens = 512;
+    internal const int Qwen3AsrMaxTotalLen = 1536;
+
     private const int MaxAutoThreads = 8;
     private const int WarmUpSampleCount = 8_000; // 0.5 s at 16 kHz
 
@@ -181,6 +186,21 @@ public sealed class TranscriptionService : ITranscriptionService
                 Path.Combine(models.Directory, "uncached_decode.int8.onnx");
             config.ModelConfig.Moonshine.CachedDecoder =
                 Path.Combine(models.Directory, "cached_decode.int8.onnx");
+            return;
+        }
+
+        if (model.Architecture == TranscriptionModelArchitecture.Qwen3Asr)
+        {
+            config.ModelConfig.Qwen3Asr.ConvFrontend = Path.Combine(models.Directory, "conv_frontend.onnx");
+            config.ModelConfig.Qwen3Asr.Encoder = Path.Combine(models.Directory, "encoder.int8.onnx");
+            config.ModelConfig.Qwen3Asr.Decoder = Path.Combine(models.Directory, "decoder.int8.onnx");
+            config.ModelConfig.Qwen3Asr.Tokenizer = Path.Combine(models.Directory, "tokenizer");
+            // Its vocabulary is the tokenizer folder; there is no tokens.txt to name.
+            config.ModelConfig.Tokens = string.Empty;
+            // A chunk is at most 30 s (TranscriptionChunker). The 128-token default can cut a fast 30 s of speech short,
+            // which would type a partial dictation as if it were whole.
+            config.ModelConfig.Qwen3Asr.MaxTotalLen = Qwen3AsrMaxTotalLen;
+            config.ModelConfig.Qwen3Asr.MaxNewTokens = Qwen3AsrMaxNewTokens;            // Sampling stays at sherpa-onnx's own defaults (temperature 1e-6, a fixed seed), which decode greedily.
             return;
         }
 
