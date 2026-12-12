@@ -242,7 +242,7 @@ not the current macOS effort described here.
   type-forwards `AzureCliCredential` and `ClientSecretCredential` to `Azure.Core`, whose version the
   `Azure.ResourceManager` packages lift transitively.
 - **OllamaSharp (MIT) moves with the `Microsoft.Extensions.AI` set.** It is the `IChatClient` for Ollama's own API
-  (Ollama with a context size chosen, 0.5.3), and 5.4.30 depends on `Microsoft.Extensions.AI` 10.8.0, which 10.9.0 satisfies.
+  (Ollama with a context size chosen, 0.5.3), and the `Microsoft.Extensions.AI` version it depends on has to be satisfied by the set's version (both are in `Directory.Packages.props`).
   After a bump of either, check that `ChatOptions.MaxOutputTokens` still maps to `num_predict`,
   `ReasoningEffort.None` to `think: false`, and the `num_ctx` and `keep_alive` additional properties to the request,
   and that an error answer is still an `HttpRequestException` with a status code; `LocalContextServiceTests` pins the
@@ -3320,7 +3320,7 @@ never covers; note it builds SmartScreen reputation over weeks rather than grant
   updates" button using `Windows.Services.Store`. That check is gated on
   `Package.Current.SignatureKind == Store`, not merely on being packaged: the Store re-signs what it
   publishes, so a sideloaded MSIX carries our own signature and the Store has no record of it.
-  Calling those WinRT APIs is why `Scribe.App` targets `net10.0-windows10.0.19041.0`.
+  Calling those WinRT APIs is why `Scribe.App` targets a Windows-versioned framework (`net10.0-windows10.0.22000.0`).
 - `docs/microsoft-store-submission.md` is the working Partner Center checklist and contains listing
   copy, certification notes, screenshot order, and the remaining pre-submission decisions.
 
@@ -3372,10 +3372,10 @@ three. Where the real `%LOCALAPPDATA%\ScribeData` exists, both installs share it
 between channels without losing settings, dictionary, or history; a fresh Store-only install may have
 it redirected into the package instead (see AppData write virtualization below).
 
-### AppData write virtualization (this section was wrong until 0.3.11; updated for 0.3.13)
+### AppData write virtualization
 
-Earlier revisions of this file claimed `Environment.GetFolderPath(LocalApplicationData)` "is not
-virtualized for a packaged Win32 app". **That is false.** On Windows 10 1903 and later, a folder a
+`Environment.GetFolderPath(LocalApplicationData)` is virtualized for a packaged Win32 app, though it is
+easy to assume otherwise. On Windows 10 1903 and later, a folder a
 packaged app *creates* under `AppData` is redirected into
 `%LOCALAPPDATA%\Packages\<family>\LocalCache\Local\`. Reads come back through a merged view, so the
 app sees its own path and everything works, but File Explorer, running outside the container, sees
