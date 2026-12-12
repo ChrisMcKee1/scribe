@@ -4147,12 +4147,9 @@ vocabulary sent when it fits, and the dictated text first when it does not. Meas
 - John's ongoing split on this repo is: primary maintainer for the native macOS port under
   `macos/Scribe/`, secondary contributor for Windows bug fixes under `src/Scribe.*`,
   `tests/Scribe.Core.Tests/`, and related docs.
-- Commit message: what changed **and why**. Always append this trailer (per house rule):
-
-```
-  Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
-```
-
+- Commit message: what changed **and why**. Commits carry only their author's name: add no
+  `Co-authored-by` trailer and no "generated with" line for an AI assistant, in commits or in pull
+  request descriptions.
 - Run build + tests green before committing. `releases/` and `publish/` are gitignored;
   never commit build artifacts or the downloaded models.
 
