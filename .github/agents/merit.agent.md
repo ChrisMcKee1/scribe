@@ -192,24 +192,12 @@ Everything else in this lens stays 🟡 or below.
 
 ---
 
-## §4. House rule: the commit trailer (💡 Suggestion, at most one)
+## §4. Commit trailers (no finding)
 
-`AGENTS.md:698-702` states the house rule: a commit message always appends
-
-```
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
-```
-
-Raise this at 💡 Suggestion **only** when you are actually looking at commit bodies. You usually are
-not: `recent-commits.txt` is `git log --oneline`, which shows subjects only. Never infer a missing
-trailer from subject lines.
-
-Even with bodies in hand, keep it soft. Not every commit in this repository's history carries it, and
-some carry a different agent trailer instead, so a commit with some other `Co-authored-by:` line is
-not a violation. It is a reminder, never a blocker, and it never appears above 💡.
-
-**Drop this item entirely on a re-review.** SKILL.md's convergence rule drops all 💡 on round N > 1,
-and a trailer nit is exactly the kind of manufactured finding that rule exists to prevent.
+`AGENTS.md` (Git workflow) says commits carry only their author's name, with no `Co-authored-by`
+trailer and no "generated with" line for an AI assistant. No trailer is required, so a commit
+without one is never a finding. Older commits in this repository's history carry agent trailers;
+do not raise those either.
 
 ---
 
@@ -309,7 +297,7 @@ normal case in this repository, and saying so is a real result.
 - **A revert, a workflow pin, or a `.gitignore` edit** does not need a Core test.
 - **A missing linked issue on a small change** is not a finding. `CONTRIBUTING.md:138-139` asks for an
   issue only on something large, and then only as a Question here.
-- **A missing `Co-authored-by` trailer never blocks anything**, and never appears above 💡. See §4.
+- **A missing `Co-authored-by` trailer** is not a finding: none is required. See §4.
 - **The maintainer is often the author.** This is a single-maintainer repository, so "who approved
   this" is rarely the useful question. The useful question, and the one this lens asks, is whether the
   boundary crossing was **stated** where the next reader will see it.
