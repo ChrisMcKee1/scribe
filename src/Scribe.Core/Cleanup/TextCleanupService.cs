@@ -5315,9 +5315,9 @@ internal sealed partial class TextCleanupService : ITextCleanupService
         }
 
         if (options.Provider == CleanupProvider.AzureFoundry &&
-            !Uri.TryCreate(options.AzureEndpoint, UriKind.Absolute, out _))
+            !TryValidateAzureEndpoint(options.AzureEndpoint, out _))
         {
-            return CleanupReason.Same("The Azure endpoint is not a valid URL.");
+            return CleanupReason.Same(AzureEndpointInvalid);
         }
 
         return null;
@@ -5368,9 +5368,9 @@ internal sealed partial class TextCleanupService : ITextCleanupService
             throw new InvalidOperationException("Choose an Azure deployment to test cleanup.");
         }
 
-        if (!Uri.TryCreate(options.AzureEndpoint, UriKind.Absolute, out var endpointUri))
+        if (!TryValidateAzureEndpoint(options.AzureEndpoint, out var endpointUri))
         {
-            throw new InvalidOperationException("The Azure endpoint is not a valid URL.");
+            throw new InvalidOperationException(AzureEndpointInvalid);
         }
 
         var useKey = !string.IsNullOrWhiteSpace(options.AzureApiKey);
@@ -7113,9 +7113,9 @@ internal sealed partial class TextCleanupService : ITextCleanupService
             return Task.FromResult<AIAgent?>(null);
         }
 
-        if (!Uri.TryCreate(options.AzureEndpoint, UriKind.Absolute, out var endpointUri))
+        if (!TryValidateAzureEndpoint(options.AzureEndpoint, out var endpointUri))
         {
-            SetInitStatus(CleanupStatus.Unavailable, "The Azure endpoint is not a valid URL.");
+            SetInitStatus(CleanupStatus.Unavailable, AzureEndpointInvalid);
             return Task.FromResult<AIAgent?>(null);
         }
 
@@ -7636,7 +7636,7 @@ internal sealed partial class TextCleanupService : ITextCleanupService
             return null;
         }
 
-        var cleaned = ThinkBlock.Replace(candidate, string.Empty).Trim();
+        var cleaned = ThinkBlock.Replace(ModelTextFilter.Clean(candidate), string.Empty).Trim();
         return string.IsNullOrWhiteSpace(cleaned) ? null : DashNormalizer.Normalize(cleaned);
     }
 
@@ -7898,7 +7898,7 @@ internal sealed partial class TextCleanupService : ITextCleanupService
          */
         if (provider == CleanupProvider.AzureFoundry)
         {
-            var azureEstimate = (words * 4) + AzureReasoningHeadroomTokens;
+            var azureEstimate = (words * 4) + (TokenEstimate.UnspacedCharacters(text) * 2) + AzureReasoningHeadroomTokens;
             return Math.Clamp(azureEstimate, AzureReasoningHeadroomTokens, 16384);
         }
 
@@ -7906,7 +7906,8 @@ internal sealed partial class TextCleanupService : ITextCleanupService
         // tokens (e.g. qwen3). Long dictation is chunked before it reaches here, so each call is bounded
         // and this ceiling is only a safety net; keep it roomy so a chunk is never truncated. The
         // per-call timeout still bounds runaway generation.
-        var estimate = (int)(words * 2.5) + 128;
+        // Chinese, Japanese and Thai put no spaces between words, so their characters are counted instead.
+        var estimate = (int)((words * 2.5) + (TokenEstimate.UnspacedCharacters(text) * 1.5)) + 128;
         return Math.Clamp(estimate, 64, 4096);
     }
 
@@ -7923,7 +7924,7 @@ internal sealed partial class TextCleanupService : ITextCleanupService
             return false;
         }
 
-        var cleaned = ThinkBlock.Replace(candidate, string.Empty).Trim();
+        var cleaned = ThinkBlock.Replace(ModelTextFilter.Clean(candidate), string.Empty).Trim();
 
         // A bare "<think>" (or "</think>") left at the start when the runtime consumed its partner.
         cleaned = LeadingThinkTag.Replace(cleaned, string.Empty, 1);
@@ -8025,6 +8026,13 @@ internal sealed partial class TextCleanupService : ITextCleanupService
         text = DashNormalizer.Normalize(cleaned);
         return true;
     }
+
+    private const string AzureEndpointInvalid = "The Microsoft Foundry address isn't valid. It has to start with https://.";
+
+    // The key or token goes in a header, so it is never sent over plain http, whichever path the address came from.
+    internal static bool TryValidateAzureEndpoint(string? value, out Uri endpoint) =>
+        Uri.TryCreate(value, UriKind.Absolute, out endpoint!) &&
+        (endpoint.Scheme == Uri.UriSchemeHttps || (endpoint.Scheme == Uri.UriSchemeHttp && endpoint.IsLoopback));
 
     internal static bool TryValidateCustomEndpoint(string? value, out Uri endpoint, out string error)
     {

@@ -129,8 +129,24 @@ public sealed class TranscriptionModelCatalogTests
 
         // Not IsBundled: a build without its folder (a source tree that predates it) can still download it.
         Assert.False(model.IsBundled);
-        Assert.Equal(Uri.UriSchemeHttps, model.DownloadUri!.Scheme);
-        Assert.Equal(64, model.ArchiveSha256!.Length);
+        Assert.Null(model.DownloadUri);
+        Assert.Equal(model.RequiredFiles, model.DownloadFiles!.Select(file => file.FileName));
+        Assert.Equal(model.DownloadSize, model.DownloadFiles!.Sum(file => file.Size));
+    }
+
+    [Theory]
+    [InlineData(TranscriptionModelCatalog.DefaultId)]
+    [InlineData(TranscriptionModelCatalog.ParakeetUnifiedEnglishId)]
+    public void A_model_that_ships_downloads_from_a_fixed_commit_that_the_script_uses_too(string id)
+    {
+        // A release archive can be replaced in place, and was: every build without a cached copy then stopped.
+        var script = File.ReadAllText(Path.Combine(RepositoryRoot(), "scripts", "Download-Models.ps1"));
+        foreach (var file in TranscriptionModelCatalog.Resolve(id).DownloadFiles!)
+        {
+            Assert.Matches("^https://huggingface\\.co/.+/resolve/[0-9a-f]{40}/[^/]+$", file.DownloadUri.AbsoluteUri);
+            Assert.Contains($"'{file.DownloadUri.AbsoluteUri[..^(file.FileName.Length + 1)]}'", script, StringComparison.Ordinal);
+            Assert.Matches("^[0-9a-f]{64}$", file.Sha256);
+        }
     }
 
     [Fact]

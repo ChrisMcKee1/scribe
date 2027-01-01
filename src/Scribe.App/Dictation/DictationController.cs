@@ -415,9 +415,11 @@ internal sealed class DictationController : IDisposable
     }
 
     // A saved speech model takes effect without a restart. On a pool thread, because releasing the old recognizer waits for
-    // a decode in progress and ApplySettings runs on the dispatcher. It reads the newest settings rather than the ones that
-    // asked, so two quick saves end on the later choice whichever task runs last. When a loaded recognizer was released,
+    // a decode in progress and ApplySettings runs on the dispatcher. It reads the newest settings under
+    // its own lock, so two quick saves end on the later choice whichever task runs last. When a loaded recognizer was released,
     // the new one is warmed up now so the next dictation does not pay for the load; Transcribe loads it anyway if not.
+    private readonly Lock _speechModelSwitch = new();
+
     private void SwitchSpeechModel()
     {
         _ = Task.Run(() =>
@@ -429,7 +431,13 @@ internal sealed class DictationController : IDisposable
                     return;
                 }
 
-                if (_transcription.UseModel(Volatile.Read(ref _settings).TranscriptionModelId))
+                bool released;
+                lock (_speechModelSwitch)
+                {
+                    released = _transcription.UseModel(Volatile.Read(ref _settings).TranscriptionModelId);
+                }
+
+                if (released)
                 {
                     _transcription.Initialize();
                 }
@@ -1231,28 +1239,24 @@ internal sealed class DictationController : IDisposable
                 _audio.LastDeviceMuted,
                 session.StopReason);
 
-            // The shape of "I couldn't talk for more than a few seconds". If the capture is much
-            // shorter than the hold, the microphone stream ended on its own part-way through: a
-            // device the OS reconfigured mid-capture (Studio Effects engaging, a meeting app taking
-            // exclusive mode, a Bluetooth profile switch) rather than anything the user did. WASAPI
-            // reports that as a clean stop with no exception, so nothing else in the pipeline
-            // notices, and the user simply loses everything they said after it happened.
-            //
-            // The allowance covers the honest gap: the stop handshake and the final buffer flush.
-            var shortfall = heldSeconds - captured.Duration.TotalSeconds;
-            if (session.StopReason == DictationStopReason.HotkeyReleased
-                && heldSeconds > 2
-                && shortfall > 1.0)
+            // "I couldn't talk for more than a few seconds": Windows can end a stream cleanly part-way through (an effects
+            // pipeline engaging, another app taking exclusive mode, a Bluetooth profile switch), with no exception, and
+            // everything said afterwards is lost. Time the microphone spent opening is a different loss with a warning of
+            // its own, so it is left out here.
+            if (session.StopReason == DictationStopReason.HotkeyReleased &&
+                CaptureShortfall.AfterOpening(
+                    TimeSpan.FromSeconds(heldSeconds), _audio.LastOpenDuration, captured.Duration) is { } shortfall)
             {
                 _log.LogWarning(
                     "#{Id} the microphone stream ended {Shortfall:F2}s before the key was released " +
-                    "({Captured:F2}s captured of a {Held:F2}s hold on '{Device}'). Everything spoken " +
-                    "after the stream stopped was lost.",
+                    "({Captured:F2}s captured of a {Held:F2}s hold on '{Device}', which took {OpenMs} ms to open). " +
+                    "Everything spoken after the stream stopped was lost.",
                     session.Id,
-                    shortfall,
+                    shortfall.TotalSeconds,
                     captured.Duration.TotalSeconds,
                     heldSeconds,
-                    _audio.LastDeviceName ?? "unknown");
+                    _audio.LastDeviceName ?? "unknown",
+                    (long)_audio.LastOpenDuration.TotalMilliseconds);
             }
 
             if (captured.IsEmpty)

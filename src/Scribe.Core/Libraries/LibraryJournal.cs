@@ -154,8 +154,6 @@ internal sealed class LibraryJournal
         _onFailure = onFailure;
     }
 
-    public string JournalDir => _journalDir;
-
     public string WitnessPath => Path.Combine(_journalDir, WitnessFileName);
 
     // --- the witness (contract 6.9) -------------------------------------------------------------------------------

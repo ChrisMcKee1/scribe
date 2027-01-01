@@ -96,6 +96,8 @@ public sealed class OllamaModelDownloader : IDisposable
                 }
             }
 
+            // OllamaSharp ends its stream without an exception when the read is canceled.
+            timeout.Token.ThrowIfCancellationRequested();
             throw new InvalidDataException("Ollama ended the download without confirming success.");
         }
         finally

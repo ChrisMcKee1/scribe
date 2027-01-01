@@ -1,4 +1,5 @@
 ﻿using System.Globalization;
+using Scribe.Core.Diagnostics;
 using System.Runtime.ExceptionServices;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
@@ -768,7 +769,9 @@ public sealed class ScribeDatabase : IDisposable
             // recovery. Losing data is bad; failing to start at all is worse. This still counts as
             // a repair with lost settings, so the user hears about it instead of quietly finding
             // every preference reset.
-            _logger.LogError(ex, "Database salvage failed; starting fresh. The damaged file is kept alongside.");
+            _logger.LogError(
+                "Database salvage failed; starting fresh. The damaged file is kept alongside ({Failure}).",
+                FailureShape.Describe(ex));
             TryMoveDamagedAside();
             RepairedAtStartup = true;
             SettingsLostInRepair = true;
@@ -914,7 +917,9 @@ public sealed class ScribeDatabase : IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "The damaged database could not be reopened for salvage; starting fresh.");
+            _logger.LogWarning(
+                "The damaged database could not be reopened for salvage; starting fresh ({Failure}).",
+                FailureShape.Describe(ex));
         }
 
         // Judged by the document, not by the table: a recovered damaged-copy ledger, migration flag or recovery copy
@@ -1079,7 +1084,7 @@ public sealed class ScribeDatabase : IDisposable
         }
         catch (Exception ex)
         {
-            _logger.LogDebug(ex, "Table {Table} could not be salvaged.", table);
+            _logger.LogDebug("Table {Table} could not be salvaged ({Failure}).", table, FailureShape.Describe(ex));
             return 0;
         }
     }

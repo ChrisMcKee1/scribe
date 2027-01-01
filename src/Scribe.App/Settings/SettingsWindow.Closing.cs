@@ -406,31 +406,6 @@ public partial class SettingsWindow
         }
     }
 
-    private bool ValidateDraftBeforeSave()
-    {
-        ClearAllInlineValidation();
-        var settings = CaptureDraftSettings();
-        var issues = SettingsDraftValidator.Validate(new SettingsDraft(
-            settings,
-            _dictionaryLoad.IsLoaded ? DictionaryDraftRows() : [],
-            _snippetLoad.IsLoaded ? SnippetDraftRows() : [],
-            ProfileDraftRows(),
-            DurationDraftFields(),
-            AzureApiKeySelected: IsAzureApiKeySelected));
-        foreach (var warning in issues.Where(issue => issue.Severity == ValidationSeverity.Warning))
-        {
-            ShowValidationIssue(warning);
-        }
-
-        if (issues.FirstOrDefault(issue => issue.Severity == ValidationSeverity.Blocking) is { } blocking)
-        {
-            ShowValidationIssue(blocking);
-            return false;
-        }
-
-        return true;
-    }
-
     private IReadOnlyList<DurationDraftField> DurationDraftFields()
     {
         var fields = new List<DurationDraftField>();

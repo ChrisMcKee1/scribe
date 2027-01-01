@@ -52,6 +52,11 @@ public static class TranscriptionModelCatalog
     private const string ParakeetBaseUrl =
         "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78/";
 
+    // The sherpa-onnx maintainer's own copy of the release archive, at the commit with the files this app ships: upstream
+    // replaced the archive itself with a re-export on 2026-12-25.
+    private const string ParakeetUnifiedBaseUrl =
+        "https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/resolve/8c3a10fb13408c7a7054f6898958bf1c64a8d6c7/";
+
     private static readonly string[] TransducerFiles =
         ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"];
 
@@ -110,7 +115,7 @@ public static class TranscriptionModelCatalog
         // against it on 2026-11-01 (AsrCheck and the scenario suite): more English words right, less punctuation, a
         // decode within a few percent. English only, under the NVIDIA Open Model License rather than CC-BY-4.0, whose
         // agreement and Notice ship beside it (src/Scribe.App/ModelLicenses). It ships with the app in its own folder,
-        // which scripts/Model-Manifest.ps1 lists; the archive is the fallback for a build without it.
+        // which scripts/Model-Manifest.ps1 lists; the download is the fallback for a build without it.
         new(
             ParakeetUnifiedEnglishId,
             "Parakeet Unified 0.6B (English)",
@@ -119,9 +124,25 @@ public static class TranscriptionModelCatalog
             663_043_117,
             TranscriptionModelArchitecture.NemoTransducer,
             TransducerFiles,
-            new Uri("https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming.tar.bz2"),
-            "99f63605b3a85a54c250c0869670a687b7d6598a47bf2421515e1f839a76e150",
-            "sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming",
+            DownloadFiles:
+            [
+                UnifiedFile(
+                    "encoder.int8.onnx",
+                    654_040_552,
+                    "6716910b7a0833997fec7a410494c995d70124001a0e9b66d6370d6aced577e0"),
+                UnifiedFile(
+                    "decoder.int8.onnx",
+                    7_257_753,
+                    "a5e223392c90e75f8144cdb5eb95af7625db389e39edef2bd1a9c872b3298fe6"),
+                UnifiedFile(
+                    "joiner.int8.onnx",
+                    1_735_860,
+                    "869f43f7d24595c55581ad3bf249a935fb8a71389fbdaa7504b9f46f93140f8a"),
+                UnifiedFile(
+                    "tokens.txt",
+                    8_952,
+                    "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff"),
+            ],
             BundledDirectory: ParakeetUnifiedEnglishId),
         // Moonshine v2 replaced v1 with the move to sherpa-onnx 2.x, whose #3976 fixed its decoder mask. Measured on
         // 2026-12-09 through AsrCheck on 2.0.3: every fixture, length (5 s to 90 s) and noise or reverb case decodes, as
@@ -210,4 +231,7 @@ public static class TranscriptionModelCatalog
 
     private static TranscriptionModelFile File(string name, long size, string sha256) =>
         new(name, new Uri(ParakeetBaseUrl + name), size, sha256);
+
+    private static TranscriptionModelFile UnifiedFile(string name, long size, string sha256) =>
+        new(name, new Uri(ParakeetUnifiedBaseUrl + name), size, sha256);
 }

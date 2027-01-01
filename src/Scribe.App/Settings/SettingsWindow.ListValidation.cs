@@ -8,60 +8,6 @@ namespace Scribe.App.Settings;
 
 public partial class SettingsWindow
 {
-    private bool ValidateSnippetAndProfileDraft()
-    {
-        ClearSnippetValidation();
-        ClearProfileValidation();
-
-        var issues = SettingsDraftValidator.Validate(new SettingsDraft(
-            AppSettings.CreateDefault(),
-            SnippetRows: SnippetDraftRows(),
-            ProfileRows: ProfileDraftRows()));
-        var issue = issues.FirstOrDefault(issue => issue.Severity == ValidationSeverity.Blocking);
-        if (issue is null)
-        {
-            return true;
-        }
-
-        if (issue.Page == SettingsPage.VoiceSnippets)
-        {
-            ShowPage(SettingsPage.VoiceSnippets);
-            if (issue.RowKey is not null && _snippetRows.FirstOrDefault(row => row.RowKey == issue.RowKey) is { } snippet)
-            {
-                SnippetList.SelectedItem = snippet;
-                SnippetList.ScrollIntoView(snippet);
-            }
-
-            var target = issue.Code == ValidationCode.SnippetTextEmpty ? SnippetTemplateBox : SnippetPhraseBox;
-            var panel = issue.Code == ValidationCode.SnippetTextEmpty ? SnippetTemplateValidation : SnippetPhraseValidation;
-            var text = issue.Code == ValidationCode.SnippetTextEmpty ? SnippetTemplateValidationText : SnippetPhraseValidationText;
-            var icon = issue.Code == ValidationCode.SnippetTextEmpty ? SnippetTemplateValidationIcon : SnippetPhraseValidationIcon;
-            ShowValidation(panel, text, icon, target, issue.Message);
-            target.Focus();
-            return false;
-        }
-
-        if (issue.Page == SettingsPage.AppProfiles)
-        {
-            ShowPage(SettingsPage.AppProfiles);
-            if (issue.RowKey is not null && _profileRows.FirstOrDefault(row => row.RowKey == issue.RowKey) is { } profile)
-            {
-                ProfileList.SelectedItem = profile;
-                ProfileList.ScrollIntoView(profile);
-            }
-
-            var appsIssue = issue.Code == ValidationCode.ProfileAppsEmpty;
-            var target = appsIssue ? (Control)ProfileAddAppButton : ProfileNameBox;
-            var panel = appsIssue ? ProfileAppsValidation : ProfileNameValidation;
-            var text = appsIssue ? ProfileAppsValidationText : ProfileNameValidationText;
-            var icon = appsIssue ? ProfileAppsValidationIcon : ProfileNameValidationIcon;
-            ShowValidation(panel, text, icon, target, issue.Message);
-            target.Focus();
-            return false;
-        }
-
-        return true;
-    }
 
     private void ShowValidation(FrameworkElement panel, TextBlock text, Wpf.Ui.Controls.SymbolIcon icon, Control field, string message)
     {

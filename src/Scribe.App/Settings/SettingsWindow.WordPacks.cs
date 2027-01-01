@@ -588,33 +588,6 @@ public partial class SettingsWindow
         menu.Items.Add(item);
     }
 
-    private void LibraryTermDeleteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedLibraryId is null || _wordPackWorkspace is null ||
-            sender is not FrameworkElement { DataContext: LibraryTermRow row })
-        {
-            return;
-        }
-
-        if (!_wordPackWorkspace.CanEditContent(_selectedLibraryId))
-        {
-            ShowInfo("This word pack can't be edited right now.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
-            return;
-        }
-
-        try
-        {
-            _wordPackWorkspace.DeleteTerm(_selectedLibraryId, row.RowId);
-            RefreshTermRows(_selectedLibraryId);
-            RefreshWordPackList(_selectedLibraryId);
-            RefreshDictionaryStatus();
-        }
-        catch (InvalidOperationException)
-        {
-            ShowInfo("This word can be turned off or restored, but not deleted.", Wpf.Ui.Controls.InfoBarSeverity.Warning);
-        }
-    }
-
     private void LibraryTermMoreButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedLibraryId is null || _wordPackWorkspace is null ||
@@ -1946,6 +1919,7 @@ private bool CanDeleteWordPackTerm(LibraryTermRow row)
     {
         var dialog = new OpenFileDialog
         {
+            RestoreDirectory = true,
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
             DefaultExt = ".csv",
         };
@@ -2094,6 +2068,7 @@ private bool CanDeleteWordPackTerm(LibraryTermRow row)
 
         var dialog = new SaveFileDialog
         {
+            RestoreDirectory = true,
             FileName = library.Id + ".csv",
             Title = "Export word pack",
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",

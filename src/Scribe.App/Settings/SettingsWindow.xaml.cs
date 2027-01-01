@@ -214,7 +214,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     private string? _azureStatusMessage;
     private AzureAiSetupState? _azureModelListing;
     private bool _showAzureSpeechCredentials;
-    private AzureVerificationOutcome _servicePrincipalOutcome = AzureVerificationOutcome.NotRun;
     private AzureSignInStatus _azureSignInStatus = new(false, null);
     private AzureFoundryDeployment? _selectedAzureDeployment;
     private CancellationTokenSource? _cleanupConnectionTestCts;
@@ -2366,11 +2365,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
             : HotkeyCapture.Describe(_pendingDictationOnlyBinding);
     }
 
-    private static bool SamePhysicalBinding(HotkeyBinding left, HotkeyBinding right) =>
-        left.VirtualKey == right.VirtualKey &&
-        left.SecondaryVirtualKey == right.SecondaryVirtualKey &&
-        left.Modifiers == right.Modifiers;
-
     // --- Threads -------------------------------------------------------------------------
 
     private void TranscriptionModelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -2521,19 +2515,34 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         try
         {
             await _transcriptionModelInstaller.InstallAsync(model, progress);
+            if (_closed)
+            {
+                return;
+            }
+
             ShowInfo($"{model.DisplayName} is downloaded. Save, and your next dictation uses it.");
-            LoadTranscriptionModelChoices(model.Id);
+
+            // The list refreshes around whatever is selected now, which may no longer be the model that was downloading.
+            LoadTranscriptionModelChoices((TranscriptionModelCombo.SelectedItem as TranscriptionModelChoice)?.Id ?? model.Id);
         }
         catch (Exception ex)
         {
             _log.LogWarning("Could not download the speech model ({Failure}).", FailureShape.Describe(ex));
+            if (_closed)
+            {
+                return;
+            }
+
             ShowThemedMessage("Couldn't download the speech model", UserFacingError.Describe("download the speech model", UserFacingErrorDestination.InternetService, ex).Message);
         }
         finally
         {
             _transcriptionModelOp = false;
-            TranscriptionModelProgress.Visibility = Visibility.Collapsed;
-            UpdateTranscriptionModelUi();
+            if (!_closed)
+            {
+                TranscriptionModelProgress.Visibility = Visibility.Collapsed;
+                UpdateTranscriptionModelUi();
+            }
         }
     }
 
@@ -3005,16 +3014,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         }
     }
 
-    private void UpdateFoundryLoadedText(string? loadedAlias, string? deviceLabel = null)
-    {
-        var modelName = DisplayNameForFoundryAlias(string.IsNullOrWhiteSpace(loadedAlias) ? SelectedFoundryModelAlias : loadedAlias);
-        var stage = string.IsNullOrWhiteSpace(loadedAlias)
-            ? FoundryLocalSetupStage.CachedUnloaded
-            : FoundryLocalSetupStage.Loaded;
-        var setup = FoundryLocalSetup.Describe(stage, modelName, ModelSizeForAlias(SelectedFoundryModelAlias));
-        FoundryStatusRow.Show(new AiCleanupStatusRow(setup.Kind, setup.Text, setup.ActionText is null ? null : new(setup.ActionText == "Load" ? AiCleanupActionId.Load : AiCleanupActionId.Unload, setup.ActionText, setup.ActionText != FoundryLocalSetup.FreeMemoryAction || setup.CanUnload)));
-    }
-
     private async Task LoadFoundryModelAsync()
     {
         var alias = SelectedFoundryModelAlias;
@@ -3478,15 +3477,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     private void AzureAuthRadio_Checked(object sender, RoutedEventArgs e) =>
         AzureAuthModeChanged();
 
-    private void AzureUseApiKeyButton_Click(object sender, RoutedEventArgs e)
-    {
-        AzureApiKeyRadio.IsChecked = true;
-        _azureManualConfiguration = true;
-        ApplyAzureSettingsAccess();
-        UpdateAzureProjectApiKeyHint();
-        AzureEndpointBox.Focus();
-    }
-
     private AzureSettingsAccess.State CurrentAzureSettingsAccess =>
         AzureSettingsAccess.Resolve(
             _azureCliInstalled,
@@ -3619,7 +3609,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         ++_azureDeploymentLoadVersion;
         _azureModelListing = null;
         _azureSignInStatus = new AzureSignInStatus(false, null);
-        _servicePrincipalOutcome = AzureVerificationOutcome.NotRun;
         _azureAutoListed = false;
         AzureCredentialInvalidation.Invalidate();
         ApplyAzureSettingsAccess();
@@ -3646,12 +3635,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         // busy state, which the retired verification no longer can, so Verify is usable again at once.
         var verifying = _azureSignInAttempts.IsBusy;
         _azureSignInAttempts.Retire();
-
-        // The row reads the typed outcome, which belongs to the details it was reached for.
-        if (_servicePrincipalOutcome.Kind is AzureVerificationOutcomeKind.Succeeded or AzureVerificationOutcomeKind.Failed)
-        {
-            _servicePrincipalOutcome = AzureVerificationOutcome.ChangedSince;
-        }
 
         if ((_azureSignInStatus.IsSignedIn || verifying) && SelectedAzureAuthMode == AzureAuthMode.ServicePrincipal)
         {
@@ -3682,11 +3665,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
 
     private void GitHubSourceButton_Click(object sender, RoutedEventArgs e) =>
         OpenExternalLink(RepositoryUrl, "Could not open the Scribe source code.");
-
-    private void AboutOpenStore_Click(object sender, RoutedEventArgs e) =>
-        // The protocol form lands in the Store app; OpenExternalLink surfaces the failure if the
-        // Store has been removed, in which case the copyable web link beside it still works.
-        OpenExternalLink(ScribeLinks.StoreProtocol, "Could not open the Microsoft Store.");
 
     private void AboutCopyStoreLink_Click(object sender, RoutedEventArgs e) =>
         CopyPathToClipboard(ScribeLinks.StoreWeb, "Store link");
@@ -3748,6 +3726,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
 
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
+            RestoreDirectory = true,
             Title = "Save Scribe diagnostics",
             Filter = "Zip archive (*.zip)|*.zip",
             DefaultExt = ".zip",
@@ -3802,6 +3781,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
 
             var dialog = new Microsoft.Win32.SaveFileDialog
             {
+                RestoreDirectory = true,
                 Title = "Save Scribe diagnostics",
                 Filter = "Zip archive (*.zip)|*.zip",
                 DefaultExt = ".zip",
@@ -3926,7 +3906,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         {
             // Passed as a single argument rather than a command line, so a path containing spaces,
             // quotes or commas cannot be re-parsed into extra Explorer arguments.
-            var startInfo = new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true };
+            var startInfo = new System.Diagnostics.ProcessStartInfo(SystemExecutables.Explorer) { UseShellExecute = true };
             startInfo.ArgumentList.Add(folder);
             System.Diagnostics.Process.Start(startInfo);
         }
@@ -3948,97 +3928,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         {
             TryLog(ex, failureMessage);
             ShowInfo(failureMessage, Wpf.Ui.Controls.InfoBarSeverity.Error);
-        }
-    }
-
-    /// <summary>
-    /// Verifies the entered app registration by requesting a real ARM token with it, so the UI
-    /// reports whether that identity actually works rather than merely whether it looks well formed.
-    /// </summary>
-    // Only asks for the endpoint and deployment when they are actually missing. Telling someone to
-    // enter values already sitting in the boxes below reads as though the save did not take.
-    private string DescribeServicePrincipalReady(AzureSignInStatus status)
-    {
-        var identity = DescribeAzureIdentity(status);
-        var configured = !string.IsNullOrWhiteSpace(AzureEndpointBox?.Text)
-            && !string.IsNullOrWhiteSpace(AzureDeploymentBox?.Text);
-        return configured
-            ? $"{identity} Check Cleanup status below for model availability."
-            : $"{identity} Enter the endpoint and deployment name for your model.";
-    }
-
-    private async Task VerifyServicePrincipalAsync(bool automatic = false)
-    {
-        if (_azureSignInAttempts.IsBusy)
-        {
-            return;
-        }
-
-        var principal = CurrentServicePrincipal;
-        if (principal is null)
-        {
-            return;
-        }
-
-        // Guard the completion the same way the CLI probe does. Without this, editing a field or
-        // switching modes mid-verification would let the old identity's result land on the new one.
-        var operationVersion = _azureSignInAttempts.Begin();
-        ApplyAzureSettingsAccess();
-        _azureStatusMessage = automatic
-            ? "Checking the saved service principal…"
-            : "Verifying the service principal…";
-        try
-        {
-            // An explicit press means "try again", so drop the cached credential. An automatic
-            // check reuses it, which is the whole point of the cache and keeps opening Settings
-            // from costing a token request when cleanup already holds a valid one.
-            if (!automatic)
-            {
-                AzureCredentialInvalidation.Invalidate();
-            }
-
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, _azureSignInAttempts.CancellationOf(operationVersion));
-            var status = await _azureDiscovery.GetSignInStatusAsync(
-                principal.TenantId, null, linked.Token, principal);
-            if (!_azureSignInAttempts.IsCurrent(operationVersion))
-            {
-                return;
-            }
-
-            _azureSignInStatus = status;
-            _servicePrincipalOutcome = status.IsSignedIn
-                ? AzureVerificationOutcome.Succeeded(DescribeServicePrincipalReady(status))
-                : AzureVerificationOutcome.Failed(status.FailureReason ?? AzureSignInDiagnostics.Generic);
-            _azureStatusMessage = _servicePrincipalOutcome.SafeMessage;
-        }
-        catch (OperationCanceledException)
-        {
-            if (_azureSignInAttempts.IsCurrent(operationVersion))
-            {
-                _servicePrincipalOutcome = AzureVerificationOutcome.Failed("Verifying the service principal timed out. Please try again.");
-                _azureSignInStatus = new AzureSignInStatus(false, null);
-                _azureStatusMessage = _servicePrincipalOutcome.SafeMessage;
-            }
-        }
-        catch (Exception ex)
-        {
-            // The exception is logged, never shown: an Entra failure can echo request details, and
-            // this path handles a secret.
-            TryLog(ex, "Could not verify the Azure service principal.");
-            if (_azureSignInAttempts.IsCurrent(operationVersion))
-            {
-                _servicePrincipalOutcome = AzureVerificationOutcome.Failed("The service principal could not be verified. Check the details and try again.");
-                _azureSignInStatus = new AzureSignInStatus(false, null);
-                _azureStatusMessage = _servicePrincipalOutcome.SafeMessage;
-            }
-        }
-        finally
-        {
-            if (_azureSignInAttempts.Finish(operationVersion))
-            {
-                ApplyAzureSettingsAccess();
-            }
         }
     }
 
@@ -5921,14 +5810,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     private static string? NullIfBlank(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    /// <summary>
-    /// Reads a NumberBox into an int setting: a cleared box keeps the previously saved value
-    /// (0 is a deliberate "off/forever" choice, so it must never be the accident of an empty
-    /// field), and anything typed past the range is clamped rather than rejected.
-    /// </summary>
-    private static int ClampNumberBox(double? value, int fallback, int max) =>
-        value is null ? Math.Clamp(fallback, 0, max) : Math.Clamp((int)Math.Round(value.Value), 0, max);
-
     private async void CloseButton_Click(object sender, RoutedEventArgs e) => await RequestCloseAsync(CloseTrigger.CancelButton);
 
     // These records back ComboBoxes that use DisplayMemberPath, which sets what is drawn but not
@@ -5942,11 +5823,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     private sealed record NewlineChoice(NewlineInjectionMode Mode, string Label)
-    {
-        public override string ToString() => Label;
-    }
-
-    private sealed record ProviderChoice(CleanupProvider Provider, string Label)
     {
         public override string ToString() => Label;
     }

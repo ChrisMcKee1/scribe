@@ -52,7 +52,6 @@ public sealed record AiCleanupStatusRow(
     public string? ActionText => Primary?.Text;
     public bool ActionEnabled => Primary?.IsEnabled ?? false;
     public string? SecondaryActionText => Secondary?.Text;
-    public bool SecondaryActionEnabled => Secondary?.IsEnabled ?? false;
 }
 
 public enum AzureVerificationOutcomeKind
@@ -415,25 +414,6 @@ public static class AiCleanupPageState
         CleanupStatus.Unavailable => UnavailableLine,
         _ => "On, but not set up yet. Until it's ready, Scribe types what it hears.",
     };
-
-    private static AiCleanupPageDescription DescribeRemote(
-        CleanupStatus status,
-        string? safeReason,
-        string notCheckedStatus,
-        string? action)
-    {
-        return status switch
-        {
-            CleanupStatus.Ready => new(true, "On. AI cleanup is ready.", null, new(AiCleanupStatusKind.Success, "Connected.", action is null ? null : ActionFor(action))),
-            CleanupStatus.Initializing or CleanupStatus.Downloading => new(true, "On. Getting ready...", null, new(AiCleanupStatusKind.Busy, "Checking...")),
-            CleanupStatus.Unavailable => new(
-                true,
-                string.IsNullOrWhiteSpace(safeReason) ? UnavailableLine : UnavailableBecause(safeReason),
-                null,
-                new(AiCleanupStatusKind.Error, safeReason ?? "AI cleanup isn't working.", action is null ? null : ActionFor(action))),
-            _ => new(true, notCheckedStatus, null, new(AiCleanupStatusKind.Info, "Not checked yet.", action is null ? null : ActionFor(action))),
-        };
-    }
 
     private static AiCleanupStatusRow DraftStatusRow(CleanupProvider provider) => DraftStatusRow(provider, null, null, null, null);
 

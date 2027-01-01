@@ -76,3 +76,6 @@ tools/Scribe.StyleEval/
 # Claude Code agent worktrees: each is a full clone of this repository. Two of them are 4,568 files
 # that  would otherwise stage as embedded submodules. Local scratch, never committed.
 .claude/worktrees/
+
+# Exported by Settings > Diagnostics: logs and device names, never for the repository.
+scribe-diagnostics-*.zip

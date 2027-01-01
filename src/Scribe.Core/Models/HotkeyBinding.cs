@@ -48,8 +48,6 @@ public sealed record HotkeyBinding(
     public static HotkeyBinding Legacy { get; } =
         new(VkRightControl, KeyModifiers.None, HotkeyMode.Hold, Suppress: true, "Right Ctrl");
 
-    public bool HasModifiers => Modifiers != KeyModifiers.None;
-
     /// <summary>True when the binding requires two physical non-generic key identities.</summary>
     public bool IsPhysicalChord => SecondaryVirtualKey is not null;
 

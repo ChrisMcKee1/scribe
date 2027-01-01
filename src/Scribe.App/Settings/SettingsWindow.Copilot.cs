@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using System.Windows;
+using Scribe.Core.Infrastructure;
 using Scribe.Core.Cleanup;
 using Scribe.Core.Diagnostics;
 using Scribe.Core.Settings;
@@ -92,8 +93,6 @@ public partial class SettingsWindow
             },
             TaskScheduler.Default);
     }
-
-    private void CopilotRecheckButton_Click(object sender, RoutedEventArgs e) => RefreshCopilotCliStatus(runVersionProbe: true);
 
     /// <summary>
     /// Hands the install to WinGet, in a terminal the user can see.
@@ -235,8 +234,10 @@ public partial class SettingsWindow
         {
             // cmd /k rather than /c: the window stays open so the user can read the result and answer
             // any prompt, which is the entire reason for showing a terminal instead of hiding one.
-            _ = Process.Start(new ProcessStartInfo("cmd.exe", $"/k {command}")
+            _ = Process.Start(new ProcessStartInfo(SystemExecutables.CommandPrompt, $"/k {command}")
             {
+                // cmd looks a command up in its own folder first, so it starts in one only the user writes to.
+                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
                 UseShellExecute = true,
             });
             return true;

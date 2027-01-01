@@ -28,11 +28,14 @@ public sealed class LogPrivacyGuardTests
     private static readonly string[] GuardedFolders =
     [
         Path.Combine("src", "Scribe.App"),
+        Path.Combine("src", "Scribe.Core", "Audio"),
         Path.Combine("src", "Scribe.Core", "Cleanup"),
         Path.Combine("src", "Scribe.Core", "Diagnostics"),
         Path.Combine("src", "Scribe.Core", "Feedback"),
+        Path.Combine("src", "Scribe.Core", "Hotkeys"),
         Path.Combine("src", "Scribe.Core", "Libraries"),
         Path.Combine("src", "Scribe.Core", "Settings"),
+        Path.Combine("src", "Scribe.Core", "Transcription"),
         Path.Combine("src", "Scribe.Core", "Vocabulary"),
     ];
 
@@ -41,7 +44,6 @@ public sealed class LogPrivacyGuardTests
     [
         Path.Combine("src", "Scribe.Core", "PostProcessing", "AiDictionarySuggester.cs"),
         Path.Combine("src", "Scribe.Core", "PostProcessing", "TextPostProcessor.cs"),
-        Path.Combine("src", "Scribe.Core", "Transcription", "TranscriptionModelInstaller.cs"),
     ];
 
     // Every file of the library service family (contract 3.1.7): it handles library names, ids and terms.

@@ -43,6 +43,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
     // under _sync before its stream starts and dropped by Cleanup; the capture thread only stamps it (Volatile.Read, then
     // CaptureTiming.MarkPacket). With it off the record is never made, and nothing is timed or logged for it.
     private readonly bool _captureTimingDiagnostics;
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(3);
     private CaptureTiming? _timing;
 
     // The listeners for InputDevicesChanged, kept here so the watcher knows whether anything is listening.
@@ -121,6 +122,8 @@ public sealed class AudioCaptureService : IAudioCaptureService
 
     public bool LastDeviceMuted { get; private set; }
 
+    public TimeSpan LastOpenDuration { get; private set; }
+
     public bool LastRequestedDeviceUnavailable { get; private set; }
 
     public bool LastCaptureWasSilent => _capturePeak < SilentCapturePeak;
@@ -180,7 +183,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
 
     public bool Start(string? deviceId = null, long owner = 0)
     {
-        var requested = _captureTimingDiagnostics ? Stopwatch.GetTimestamp() : 0;
+        var requested = Stopwatch.GetTimestamp();
         lock (_sync)
         {
             // Checked under the lock disposal waits for, so a Start that gets the lock once disposal began never reaches
@@ -259,6 +262,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
                     timing.StartReturned = Stopwatch.GetTimestamp();
                 }
 
+                LastOpenDuration = Stopwatch.GetElapsedTime(requested);
                 _captureOwner = owner;
                 IsCapturing = true;
                 return true;
@@ -334,6 +338,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
         }
 
         var quiesced = false;
+        var hung = false;
         try
         {
             if (!stopAlreadyRequested)
@@ -341,8 +346,9 @@ public sealed class AudioCaptureService : IAudioCaptureService
                 capture?.StopRecording();
             }
 
-            if (stopped is not null && !stopped.Wait(TimeSpan.FromSeconds(3)))
+            if (stopped is not null && !stopped.Wait(StopTimeout))
             {
+                hung = true;
                 throw new TimeoutException("The microphone did not stop within three seconds.");
             }
 
@@ -355,7 +361,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
 
             if (_captureError is not null)
             {
-                _logger.LogError(_captureError, "Capture stopped due to an error.");
+                _logger.LogError("Capture stopped due to an error ({Failure}).", FailureShape.Describe(_captureError));
             }
 
             if (raw is null || format is null || raw.Length == 0)
@@ -395,7 +401,14 @@ public sealed class AudioCaptureService : IAudioCaptureService
         }
         finally
         {
-            Cleanup(capture, raw, stopped, retainBuffer: quiesced);
+            if (hung)
+            {
+                AbandonHungCapture(capture);
+            }
+            else
+            {
+                Cleanup(capture, raw, stopped, retainBuffer: quiesced);
+            }
         }
     }
 
@@ -575,7 +588,10 @@ public sealed class AudioCaptureService : IAudioCaptureService
         _stopped?.Set();
         if (e.Exception is not null)
         {
-            _logger.LogError(e.Exception, "The capture stream on '{Device}' faulted.", LastDeviceName ?? "unknown");
+            _logger.LogError(
+                "The capture stream on '{Device}' faulted ({Failure}).",
+                LastDeviceName ?? "unknown",
+                FailureShape.Describe(e.Exception));
             CaptureFaulted?.Invoke(this, e.Exception);
             return;
         }
@@ -609,7 +625,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
         {
             // Diagnostics never break a dictation: a capture the analyzer cannot describe is still
             // a capture the user wants transcribed.
-            logger?.LogDebug(ex, "Could not analyze the capture signal.");
+            logger?.LogDebug("Could not analyze the capture signal ({Failure}).", FailureShape.Describe(ex));
             return new CaptureSignalReport(format.Channels, format.SampleRate, 0, 0, 0, 0, 0, []);
         }
     }
@@ -698,7 +714,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
         catch (Exception ex)
         {
             // Some drivers expose no endpoint-volume interface; treat as not muted.
-            _logger.LogDebug(ex, "Could not read the endpoint mute state.");
+            _logger.LogDebug("Could not read the endpoint mute state ({Failure}).", FailureShape.Describe(ex));
             return false;
         }
     }
@@ -1015,6 +1031,38 @@ public sealed class AudioCaptureService : IAudioCaptureService
     private static Func<ICaptureDevices, InputDeviceWatcher> WatchWindowsEndpoints(ILogger logger) =>
         devices => new InputDeviceWatcher(WasapiEndpointNotifications.Register, devices.GetInputDevices, logger);
 
+    // The driver did not end its stream in time. Disposing the capture joins its thread with no bound, and on this path that
+    // would leave dictation stuck on "processing" until Scribe restarted, so the join happens on a thread of its own. The
+    // buffer and the stop event stay with the capture, whose thread may still be using them.
+    private void AbandonHungCapture(IWaveIn? capture)
+    {
+        var device = _device;
+        if (capture is not null)
+        {
+            capture.DataAvailable -= OnDataAvailable;
+            capture.RecordingStopped -= OnRecordingStopped;
+        }
+
+        ForgetCapture();
+        _logger.LogWarning("The microphone driver did not stop its stream; that recording was abandoned.");
+        new Thread(() =>
+        {
+            try
+            {
+                capture?.Dispose();
+                device?.Dispose();
+            }
+            catch (Exception ex)
+            {
+                TryLog(log => log.LogDebug("Releasing an abandoned capture failed ({Failure}).", FailureShape.Describe(ex)));
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Scribe abandoned capture",
+        }.Start();
+    }
+
     private void Cleanup(
         IWaveIn? capture,
         CaptureRecording? raw,
@@ -1039,7 +1087,11 @@ public sealed class AudioCaptureService : IAudioCaptureService
 
         stopped?.Dispose();
         _device?.Dispose();
+        ForgetCapture();
+    }
 
+    private void ForgetCapture()
+    {
         lock (_sync)
         {
             _capture = null;
@@ -1125,7 +1177,8 @@ public sealed class AudioCaptureService : IAudioCaptureService
             }
             catch (Exception ex)
             {
-                TryLog(log => log.LogWarning(ex, "Error while stopping capture during dispose."));
+                TryLog(log => log.LogWarning(
+                    "Error while stopping capture during dispose ({Failure}).", FailureShape.Describe(ex)));
             }
         }
 
@@ -1136,7 +1189,8 @@ public sealed class AudioCaptureService : IAudioCaptureService
         }
         catch (Exception ex)
         {
-            TryLog(log => log.LogWarning(ex, "Releasing the audio device enumerator failed."));
+            TryLog(log => log.LogWarning(
+                "Releasing the audio device enumerator failed ({Failure}).", FailureShape.Describe(ex)));
         }
     }
 

@@ -38,6 +38,25 @@ public static class TokenEstimate
     /// <summary>The estimated tokens of vocabulary text: one glossary line, or the glossary's header.</summary>
     public static int Vocabulary(ReadOnlySpan<char> text) => Estimate(text, VocabularyCharsPerToken);
 
+    /// <summary>
+    /// Characters of scripts written without spaces between words (Chinese characters, kana, Thai), which a word count
+    /// sees as one word however long the text is.
+    /// </summary>
+    public static int UnspacedCharacters(ReadOnlySpan<char> text)
+    {
+        var count = 0;
+        foreach (var ch in text)
+        {
+            if (ch is (>= '\u0E00' and <= '\u0E7F') or (>= '\u3040' and <= '\u30FF') or
+                (>= '\u3400' and <= '\u4DBF') or (>= '\u4E00' and <= '\u9FFF') or (>= '\uF900' and <= '\uFAFF'))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
     private static int Estimate(ReadOnlySpan<char> text, double charsPerToken)
     {
         var ascii = 0;

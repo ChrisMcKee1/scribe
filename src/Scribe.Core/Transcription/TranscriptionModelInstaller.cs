@@ -16,6 +16,14 @@ public interface ITranscriptionModelInstaller
 public sealed class TranscriptionModelInstaller(AppPaths paths, ModelLocator locator)
     : ITranscriptionModelInstaller
 {
+    // A download that stops sending must not hold the gate, and so every later download, for good.
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
+
+    // Older than any download in progress, here or in another copy of Scribe sharing the folder.
+    private static readonly TimeSpan AbandonedAfter = TimeSpan.FromDays(1);
+
+    private const string StagingPrefix = ".install-";
+
     private readonly SemaphoreSlim _installGate = new(1, 1);
 
     public bool IsInstalled(TranscriptionModel model) => locator.Resolve(model).AsrComplete;
@@ -35,10 +43,19 @@ public sealed class TranscriptionModelInstaller(AppPaths paths, ModelLocator loc
             throw new InvalidOperationException("This speech model does not have a downloadable package.");
         }
 
+        var alreadyInstalled = IsInstalled(model);
         await _installGate.WaitAsync(cancellationToken).ConfigureAwait(false);
-        var stagingRoot = Path.Combine(paths.ModelsDir, $".install-{Guid.NewGuid():N}");
+        var stagingRoot = Path.Combine(paths.ModelsDir, $"{StagingPrefix}{Guid.NewGuid():N}");
         try
         {
+            // The download this one waited for may have been for the same model, which could be loaded by now.
+            if (!alreadyInstalled && IsInstalled(model))
+            {
+                progress?.Report(1);
+                return;
+            }
+
+            DeleteAbandonedStaging(paths.ModelsDir, DateTime.UtcNow);
             Directory.CreateDirectory(stagingRoot);
             string extracted;
             if (hasDirectFiles)
@@ -100,6 +117,25 @@ public sealed class TranscriptionModelInstaller(AppPaths paths, ModelLocator loc
         }
     }
 
+    /// <summary>Deletes what a download left behind when Scribe was closed or crashed in the middle of it.</summary>
+    internal static void DeleteAbandonedStaging(string modelsDirectory, DateTime utcNow)
+    {
+        try
+        {
+            foreach (var folder in new DirectoryInfo(modelsDirectory).EnumerateDirectories(StagingPrefix + "*"))
+            {
+                if (utcNow - folder.LastWriteTimeUtc > AbandonedAfter)
+                {
+                    folder.Delete(recursive: true);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Leftovers only cost disk space; the next download tries again.
+        }
+    }
+
     private static async Task DownloadFilesAsync(
         IReadOnlyList<TranscriptionModelFile> files,
         string destination,
@@ -130,6 +166,28 @@ public sealed class TranscriptionModelInstaller(AppPaths paths, ModelLocator loc
         CancellationToken cancellationToken)
     {
         using var client = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        using var stall = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        stall.CancelAfter(StallTimeout);
+        try
+        {
+            await CopyAsync(client, downloadUri, destination, expectedSize, progress, stall).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("The model download stopped sending data.");
+        }
+    }
+
+    // Every read that returns data puts the stall deadline off again.
+    private static async Task CopyAsync(
+        HttpClient client,
+        Uri downloadUri,
+        string destination,
+        long? expectedSize,
+        Action<double>? progress,
+        CancellationTokenSource stall)
+    {
+        var cancellationToken = stall.Token;
         using var response = await client.GetAsync(
             downloadUri,
             HttpCompletionOption.ResponseHeadersRead,
@@ -145,6 +203,7 @@ public sealed class TranscriptionModelInstaller(AppPaths paths, ModelLocator loc
         int read;
         while ((read = await input.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
         {
+            stall.CancelAfter(StallTimeout);
             await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
             total += read;
             if (expectedLength > 0)
@@ -179,8 +238,9 @@ public sealed class TranscriptionModelInstaller(AppPaths paths, ModelLocator loc
         string destination,
         CancellationToken cancellationToken)
     {
-        var startInfo = new ProcessStartInfo("tar.exe")
+        var startInfo = new ProcessStartInfo(SystemExecutables.Tar)
         {
+            WorkingDirectory = Environment.SystemDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardError = true,

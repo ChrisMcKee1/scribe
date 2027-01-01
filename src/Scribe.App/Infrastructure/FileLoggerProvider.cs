@@ -64,9 +64,6 @@ internal sealed class FileLoggerProvider : ILoggerProvider
         return (status.Healthy, status.Path, status.Reason);
     }
 
-    /// <summary>The daily file this provider is currently writing to; empty when logging is dead.</summary>
-    public string CurrentFilePath => _file.Status.Path;
-
     /// <summary>
     /// Waits, up to <paramref name="timeout"/>, until every line logged so far is on disk. Returns false
     /// if the bound ran out first. Never throws.

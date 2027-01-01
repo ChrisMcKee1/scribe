@@ -1,3 +1,4 @@
+using Scribe.Core.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Scribe.Core.Persistence;
 
@@ -61,7 +62,9 @@ public static class SeedVocabularyRetirement
         {
             // Tidying the dictionary is never worth failing startup over. Leaving the flag unset
             // means the next launch retries, which is the right behaviour for a failed migration.
-            log?.LogWarning(ex, "Could not retire the outdated seed dictionary entries.");
+            log?.LogWarning(
+                "Could not retire the outdated seed dictionary entries ({Failure}).",
+                FailureShape.Describe(ex));
             return 0;
         }
     }

@@ -650,17 +650,6 @@ public sealed class LibraryWorkspace
             : _state.WithoutLib(id));
     }
 
-    /// <summary>Dismisses the one-time notice listing the custom libraries kept on for AI cleanup at the upgrade.</summary>
-    public void DismissAiUpgradeNotice()
-    {
-        if (IsReadOnly || _state.Local.Notice.IsEmpty)
-        {
-            return;
-        }
-
-        Change(_state with { Local = _state.Local with { Notice = _state.Local.Notice.Clear() } });
-    }
-
     /// <summary>
     /// Keeps the rows the user authored in a built-in that no longer ships as a new custom library (based on the retired
     /// id, on when the retired built-in was on, AI permission through Decision 2 from the permission the retired

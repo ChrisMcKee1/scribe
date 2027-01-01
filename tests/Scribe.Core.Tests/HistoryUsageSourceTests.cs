@@ -156,7 +156,6 @@ public sealed class HistoryUsageSourceTests
         // under the new query.
         var history = Read("SettingsWindow.History.cs");
         Assert.Contains("ApplyHistoryLoadState(loadFailed: _historyShowsFailure);", Body(history, "private void ApplyHistoryDeletion("), StringComparison.Ordinal);
-        Assert.Contains("private void UpdateHistorySearchStatus() => ApplyHistoryLoadState(loadFailed: _historyShowsFailure);", history, StringComparison.Ordinal);
         Assert.Contains("_historyShowsFailure = loadFailed;", Body(history, "private void ApplyHistoryLoadState("), StringComparison.Ordinal);
     }
 

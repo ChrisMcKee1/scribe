@@ -56,18 +56,12 @@ internal sealed class TrayIconHost : IDisposable
 
     public event Action? QuitRequested;
     public event Action? SettingsRequested;
-#pragma warning disable CS0067
-    public event Action? LearnFromHistoryRequested;
     public event Action? AddToDictionaryRequested;
     public event Action? CopyLastDictationRequested;
     public event Action<string>? CopyRecentDictationRequested;
     public event Action<Guid, string>? CopyRecentDictationByIdRequested;
     public Func<IReadOnlyList<string>>? RecentDictationsProvider { get; set; }
     public Func<IReadOnlyList<LastTranscriptStore.RetainedTranscript>>? RecentTranscriptProvider { get; set; }
-    public event Action? WelcomeRequested;
-    public event Action? OpenStoreRequested;
-    public event Action? ShareAppRequested;
-#pragma warning restore CS0067
     public event Action<bool>? PauseToggled;
     public event Action<bool>? AiCleanupToggled;
     public event Action<bool>? PlainTextOnceToggled;
@@ -748,9 +742,14 @@ internal sealed class TrayIconHost : IDisposable
 
     private sealed class RelayCommand(Action execute) : ICommand
     {
-        public event EventHandler? CanExecuteChanged;
+        // Always executable, so there is never a change to report.
+        public event EventHandler? CanExecuteChanged
+        {
+            add { }
+            remove { }
+        }
+
         public bool CanExecute(object? parameter) => true;
         public void Execute(object? parameter) => execute();
-        public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
     }
 }

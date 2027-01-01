@@ -26,13 +26,11 @@ public sealed class SettingsWindowConnectionSourceTests
     }
 
     [Fact]
-    public void Both_save_validation_paths_keep_the_explicit_API_key_choice_and_show_its_refusal()
+    public void Save_validation_keeps_the_explicit_API_key_choice_and_shows_its_refusal()
     {
         var source = File.ReadAllText(FindRepoFile("src", "Scribe.App", "Settings", "SettingsWindow.Closing.cs"));
         var preflight = Slice(source, "private async Task<SavePreflightInput?> PrepareSavePreflightAsync()", "private ");
-        var direct = Slice(source, "private bool ValidateDraftBeforeSave()", "private IReadOnlyList<DurationDraftField>");
         Assert.Contains("AzureApiKeySelected: IsAzureApiKeySelected", preflight, StringComparison.Ordinal);
-        Assert.Contains("AzureApiKeySelected: IsAzureApiKeySelected", direct, StringComparison.Ordinal);
         Assert.Contains("case ValidationCode.ApiKeyEmpty:", source, StringComparison.Ordinal);
         Assert.Contains("RevealAzureSpeechCredentials(nameof(AzureApiKeyBox))", source, StringComparison.Ordinal);
     }

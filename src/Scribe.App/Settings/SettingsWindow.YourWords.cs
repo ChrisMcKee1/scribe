@@ -1248,6 +1248,7 @@ public partial class SettingsWindow
     {
         var dialog = new SaveFileDialog
         {
+            RestoreDirectory = true,
             FileName = "scribe-dictionary-template.csv",
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
             DefaultExt = ".csv",
@@ -1278,6 +1279,7 @@ public partial class SettingsWindow
 
         var dialog = new SaveFileDialog
         {
+            RestoreDirectory = true,
             FileName = "scribe-dictionary.csv",
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
             DefaultExt = ".csv",
@@ -1308,6 +1310,7 @@ public partial class SettingsWindow
 
         var dialog = new OpenFileDialog
         {
+            RestoreDirectory = true,
             Filter = "CSV files (*.csv)|*.csv|All files (*.*)|*.*",
             DefaultExt = ".csv",
         };

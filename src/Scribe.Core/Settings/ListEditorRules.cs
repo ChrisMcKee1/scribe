@@ -209,9 +209,6 @@ public static class ProfileListText
 
     public static string FriendlyApps(string? apps) =>
         string.Join(", ", ProfileAppChips.FromProgramNames(apps).Select(chip => chip.DisplayName));
-
-    private static IEnumerable<string> SplitApps(string? apps) =>
-        (apps ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 }
 
 public sealed record ProfileAppChip(string GroupKey, string DisplayName, IReadOnlyList<string> ProgramNames, string RemoveName)
@@ -419,7 +416,6 @@ public static class ProfileRules
 {
     public const string AiCleanupNotice = "Writing styles are used only when AI cleanup is on.";
     public const string AiCleanupAction = "Go to AI cleanup";
-    public const string FirstMatchHint = "When an app matches more than one profile, Scribe uses the one higher in the list.";
 
     public static ProfileRulesState Describe(bool aiCleanupEnabled, int profileCount) =>
         new(!aiCleanupEnabled, aiCleanupEnabled ? null : AiCleanupNotice, aiCleanupEnabled ? null : AiCleanupAction, profileCount >= 2);
