@@ -72,9 +72,6 @@ internal sealed class DictationController : IDisposable
     // everything captured still transcribes.
     private readonly DictationLifecycle<CaptureContext> _lifecycle;
 
-    // The startup snapshot of the performance flags; ForcedIdleGc brings back 0.5.0's Forced idle collection.
-    private readonly PerfFlags _perfFlags;
-
     // Replaced wholesale by ApplySettings and only ever read as a snapshot, so a volatile reference is enough.
     private AppSettings _settings = AppSettings.CreateDefault();
     private bool _prepared;
@@ -105,7 +102,6 @@ internal sealed class DictationController : IDisposable
         LastTranscriptStore lastTranscript,
         ISettingsRepository settingsRepository,
         ILogger<DictationController> log,
-        PerfFlags? perfFlags = null,
         PlainTextOnce? plainTextOnce = null)
     {
         _hotkeys = hotkeys;
@@ -122,7 +118,6 @@ internal sealed class DictationController : IDisposable
         _plainTextOnce = plainTextOnce ?? new PlainTextOnce();
         _settingsRepository = settingsRepository;
         _log = log;
-        _perfFlags = perfFlags ?? PerfFlags.None;
         _lifecycle = new DictationLifecycle<CaptureContext>(
             () => ReleaseIdleModels(IdleReleaseTrigger.IdleDeadline),
             OnDurationLimitReached,
@@ -307,9 +302,8 @@ internal sealed class DictationController : IDisposable
     /// every claimed release, with or without resident models, and before the compaction so that collection
     /// returns them too. The compaction and the announcement are skipped when a recording began after the
     /// claim; what remains is activity that begins after the last check, before or while the collection itself runs,
-    /// which that collection briefly pauses like every other managed thread. The collection's mode is
-    /// <see cref="IdleCollection"/>'s: Aggressive, or 0.5.0's Forced under <see cref="PerfFlags.ForcedIdleGc"/>; either way it is
-    /// the one collection of this release, at this point only.
+    /// which that collection briefly pauses like every other managed thread. <see cref="IdleCollection"/>'s is the one
+    /// collection of this release, at this point only.
     /// </remarks>
     /// <param name="trigger">What asked for the release: the idle countdown, or a pause made while nothing recorded.</param>
     private void ReleaseIdleModels(IdleReleaseTrigger trigger)
@@ -325,7 +319,7 @@ internal sealed class DictationController : IDisposable
                     _transcription.Unload();
                     _vad.Unload();
                 },
-                compact: () => collected = IdleCollection.Compact(_perfFlags),
+                compact: () => collected = IdleCollection.Compact(),
                 announce: () =>
                 {
                     try
@@ -362,14 +356,13 @@ internal sealed class DictationController : IDisposable
             }
 
             // Whenever the collection ran, the released and the raced release alike: its pause is what a raced release is
-            // about. Numbers and enum names only.
+            // about. Numbers and the trigger's name only.
             if (collected is { } collection)
             {
                 TryLog(log => log.LogInformation(
-                    "Idle release collection ({Trigger}, {Mode}): GC committed {CommittedBeforeMB:F1} -> " +
+                    "Idle release collection ({Trigger}): GC committed {CommittedBeforeMB:F1} -> " +
                     "{CommittedAfterMB:F1} MB, heap {HeapMB:F1} MB, pause {PauseMs:F1} ms, call {ElapsedMs:F1} ms.",
                     trigger,
-                    collection.Mode,
                     collection.CommittedBeforeBytes / 1048576.0,
                     collection.CommittedAfterBytes / 1048576.0,
                     collection.HeapAfterBytes / 1048576.0,

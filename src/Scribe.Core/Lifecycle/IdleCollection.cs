@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Runtime;
-using Scribe.Core.Diagnostics;
 
 namespace Scribe.Core.Lifecycle;
 
@@ -14,25 +13,13 @@ public enum IdleReleaseTrigger
     PauseRequest,
 }
 
-/// <summary>The mode of the idle release's collection, logged by name.</summary>
-public enum IdleCollectionMode
-{
-    /// <summary><see cref="GCCollectionMode.Forced"/>, the collection 0.5.0 made, brought back by <see cref="PerfFlags.ForcedIdleGc"/>.</summary>
-    Forced,
-
-    /// <summary><see cref="GCCollectionMode.Aggressive"/>, the default from 0.5.1.</summary>
-    Aggressive,
-}
-
 /// <summary>What one idle release collection did, in numbers only.</summary>
-/// <param name="Mode">The collection mode used.</param>
 /// <param name="CommittedBeforeBytes">GC-committed bytes as of the collection before this one.</param>
 /// <param name="CommittedAfterBytes">GC-committed bytes after this collection.</param>
 /// <param name="HeapAfterBytes">The managed heap after this collection.</param>
 /// <param name="Pause">The GC pause time this collection added.</param>
 /// <param name="Elapsed">Wall time of the collection call.</param>
 public readonly record struct IdleCollectionResult(
-    IdleCollectionMode Mode,
     long CommittedBeforeBytes,
     long CommittedAfterBytes,
     long HeapAfterBytes,
@@ -68,28 +55,21 @@ internal interface IIdleCollector
 /// much memory as possible" (Learn): 0.5.0's Forced collection compacts but can leave most of the emptied regions committed
 /// (the installed app held 263.9 MB committed for a 44.6 MB heap at idle), and Aggressive returns them at the cost of a
 /// longer pause (about 18 against 7 ms in the platform pair's surrogate, 22 to 35 against 6 to 17 ms in earlier ones). The
-/// maintainer approved it as the new default; <see cref="PerfFlags.ForcedIdleGc"/> brings back the Forced collection for
-/// one release, for comparison, and changes nothing else.
+/// maintainer approved it as the default.
 /// </summary>
 /// <remarks>
 /// The trigger, the claim and the call site are the release's own: no second collection, no timer, no process-wide GC
 /// setting. The runtime accepts Aggressive only for the oldest generation, blocking and compacting (it throws
-/// <see cref="ArgumentException"/> otherwise), which is the call made here. Like the Forced collection, it suspends every
+/// <see cref="ArgumentException"/> otherwise), which is the call made here. Like any blocking collection, it suspends every
 /// managed thread while it runs, the hook threads included; a recording that starts after the release's last check can
 /// still meet it (see <see cref="IdleModelRelease"/>).
 /// </remarks>
 public static class IdleCollection
 {
-    /// <summary>Runs the collection in the mode <paramref name="flags"/> selects.</summary>
-    public static IdleCollectionResult Compact(PerfFlags flags) => Compact(flags, SystemIdleCollector.Instance);
+    /// <summary>Runs the collection.</summary>
+    public static IdleCollectionResult Compact() => Compact(SystemIdleCollector.Instance);
 
-    internal static IdleCollectionResult Compact(PerfFlags flags, IIdleCollector collector)
-    {
-        ArgumentNullException.ThrowIfNull(flags);
-        return Compact(aggressive: !flags.IsOn(PerfFlags.ForcedIdleGc), collector);
-    }
-
-    internal static IdleCollectionResult Compact(bool aggressive, IIdleCollector collector)
+    internal static IdleCollectionResult Compact(IIdleCollector collector)
     {
         ArgumentNullException.ThrowIfNull(collector);
 
@@ -98,19 +78,11 @@ public static class IdleCollection
         var started = collector.Timestamp();
 
         collector.CompactLargeObjectHeapOnce();
-        if (aggressive)
-        {
-            collector.Collect(collector.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-        }
-        else
-        {
-            collector.Collect(2, GCCollectionMode.Forced, blocking: true, compacting: true);
-        }
+        collector.Collect(collector.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
 
         var elapsed = collector.ElapsedSince(started);
         var (committedAfter, heapAfter) = collector.Memory();
         return new IdleCollectionResult(
-            aggressive ? IdleCollectionMode.Aggressive : IdleCollectionMode.Forced,
             committedBefore,
             committedAfter,
             heapAfter,

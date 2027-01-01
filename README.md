@@ -241,8 +241,7 @@ the text is typed. You choose where it runs:
     groups different spoken forms of the same exact spelling on one line, without removing any selected
     spelling or spoken form. The saved context size, Never retention, dictionary entries and word packs
     are unchanged. It remains opt-in: a 25-case local comparison found repeatable rewriting and vocabulary
-    regressions despite smaller prompts. `UnboundedLocalPreparation` restores the previous preparation
-    vocabulary budget for comparison; it does not change actual dictation requests.
+    regressions despite smaller prompts.
 - **Microsoft Foundry,** with your Azure CLI sign-in or an app registration. [Set up a Foundry
   resource](docs/foundry-setup.md) or [use a service principal](docs/service-principal-setup.md). Scribe asks
   the model not to spend time reasoning, which cleans a dictation faster at the same quality. Turning

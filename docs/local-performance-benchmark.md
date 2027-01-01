@@ -35,7 +35,7 @@ End to end:
   and final text are identical in all 59 scenarios that produce text, and the pipeline allocates 269.4 MB
   against 361.8 MB (-25.5%).
 - **Idle release** (`--idle-release`, six fresh processes each): 0.5.1's Aggressive collection leaves
-  54.1 MiB private bytes against 212.6 MiB for 0.5.0's Forced collection (`ForcedIdleGc`), for a longer
+  54.1 MiB private bytes against 212.6 MiB for 0.5.0's Forced collection, for a longer
   one-off pause, 18.9 ms against 6.6 ms, taken while nobody dictates.
 
 The same sitting also ran 0.5.1 on the .NET 11 release candidate (runtime 11.0.0-rc.1). Allocations were
@@ -115,13 +115,13 @@ to use BenchmarkDotNet's default job, and report Mean, Error, StdDev and Allocat
 dotnet run --project tools/Scribe.Benchmarks/Scribe.Benchmarks.csproj -c Release -- --scribe-default-job --filter "*CaptureAssemblyBenchmarks*" --artifacts artifacts/performance/capture
 ```
 
-The end-to-end figures come from the soak, the idle release check (once as shipped, once with
-`ForcedIdleGc`, 0.5.0's collection) and the scenario suite:
+The end-to-end figures come from the soak, the idle release check and the scenario suite. The idle
+release check also ran with 0.5.0's Forced collection, which a performance flag brought back up to 0.6.0;
+comparing the two again takes a build of 0.6.0 or earlier:
 
 ```powershell
 dotnet run -c Release --project tools/Scribe.Benchmarks -- --soak --cycles 100
 dotnet run -c Release --project tools/Scribe.Benchmarks -- --idle-release
-dotnet run -c Release --project tools/Scribe.Benchmarks -- --idle-release --flags ForcedIdleGc
 dotnet run --project tools/Scribe.AsrCheck -c Release -- --scenarios
 ```
 

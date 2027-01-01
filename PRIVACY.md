@@ -307,8 +307,7 @@ It carries none of your vocabulary, unless "Send your whole vocabulary when it
 fits" is on for that app, when it also carries as much of your vocabulary as
 fits. Preparation carries only a starting part of the vocabulary, at most
 4,096 estimated vocabulary tokens; the actual dictation keeps its full selected
-vocabulary in the original format. UnboundedLocalPreparation restores the
-previous preparation budget for comparison. With the optional experimental
+vocabulary in the original format. With the optional experimental
 CompactLocalGlossary performance flag, repeated written spellings can share a
 line with all their selected spoken forms instead. These choices change no
 saved context, retention choice, dictionary entry or word pack.

@@ -590,8 +590,8 @@ turned on per process with the `SCRIBE_PERF_FLAGS` environment variable (names s
 spaces, any case), read once at startup and registered in `AddScribeCore`. Off is the old path, so an install without
 the variable runs what the previous release ran; a default flips only in a later release, on field evidence. A change
 the maintainer approved as the new default ships on instead, and its flag, named for the old behaviour, brings the old
-path back for one release, for comparison (`ForcedIdleGc`: 0.5.0's Forced idle collection); remove the name after that
-release. Add the name to `PerfFlags`' known list and a constant, take `PerfFlags` from the container, and test both paths. A
+path back for one release, for comparison; remove the name, and the old path with it, after that release (none is left:
+the last three went after 0.6.0). Add the name to `PerfFlags`' known list and a constant, take `PerfFlags` from the container, and test both paths. A
 name lands with the code that reads it and goes with it: `PerfFlagsTests` fails for a known name that nothing in `src` reads.
 The app reads the flags once, at the top of `StartAsync`, because the log writer and the data layer's warm-up start
 before the host exists, and hands the container that same instance in place of `AddScribeCore`'s registration, so every
@@ -680,9 +680,8 @@ reduce the native runtime's allocation for that context or cure a crashed model 
 The preparation budget is independent of that experiment. From 0.5.7, the readying request with whole vocabulary
 selected carries only a leading run up to `ContextBudget.MaxPreparationVocabularyTokens` (4,096 estimated tokens,
 header included), in the original format by default. Actual dictations keep the same selected vocabulary and
-original request text. The maintainer approved this default after the quality gate rejected compact formatting;
-`PerfFlags.UnboundedLocalPreparation` restores 0.5.6's preparation budget for comparison. The flag does not change
-context allocation or retention. `BoundedLocalPreparationTests` checks both routes and flag states, exact actual
+original request text. The maintainer approved this default after the quality gate rejected compact formatting.
+It does not change context allocation or retention. `BoundedLocalPreparationTests` checks both routes, exact actual
 glossary text, prefix bounds and Never.
 
 `KeepIdleCleanupConnections` (off by default) keeps a remote cleanup's connection between dictations. Every OpenAI
@@ -1061,7 +1060,7 @@ matter are intermittent and hardware‑specific.
   counted and given no time. Off, the transport path is untouched. The line is written in the attempt's finally behind a
   non-throwing boundary: a logger that fails at `IsEnabled` or while writing changes nothing the caller gets
   (`CleanupAttemptLogResilienceTests`). With Microsoft Foundry's prompt cache off, a response that reports cached
-  input tokens logs a Warning with the count, since that deployment may not honor the setting. The idle release logs `Idle release collection (Trigger, Mode): GC
+  input tokens logs a Warning with the count, since that deployment may not honor the setting. The idle release logs `Idle release collection (Trigger): GC
   committed N -> N MB, heap N MB, pause N ms, call N ms.` whenever its collection ran, a raced release included, and
   the release line says whether the idle countdown or a pause asked for it.
 - **Capture timing is a flag, and never on the start line** (`PerfFlags.CaptureTimingDiagnostics`, off by
@@ -1298,14 +1297,13 @@ change the sums and needs a decision (and probably a flag) of its own.
   which the controller asks after every release; the controller runs it then, with the countdown off too; so is a
   deadline that fell due while a dictation was finishing. AI cleanup's release runs first after the claim (`afterClaim`,
   with the claim's `IdleReleaseTicket`, which `IsCurrent` checks), before the speech models unload.
-- **The idle release makes one collection, Aggressive from 0.5.1; `PerfFlags.ForcedIdleGc` brings back 0.5.0's Forced
-  one for this release.** `DictationController.ReleaseIdleModels` runs on the idle countdown
+- **The idle release makes one collection, Aggressive since 0.5.1.** `DictationController.ReleaseIdleModels` runs on the idle countdown
   (`ReleaseModelsAfterIdleMinutes`) and on a pause made while nothing records (`IdleReleaseRequests.OnPauseChange`), even
   with the countdown off. `RunIdleRelease` refuses it while a dictation records, processes or finishes, while another
   release runs and once closing; `IdleModelRelease` unloads, releases the capture service's retained buffers and scratch
   pool (`ReleaseRetainedBuffers`), re-checks the claim, and only then calls `IdleCollection.Compact`:
   `GCCollectionMode.Aggressive` (decommit as much as possible; the maintainer approved it as the default after the
-  Forced collection left 263.9 MB committed for a 44.6 MB heap at idle), or Forced under the flag. The collection runs
+  Forced collection left 263.9 MB committed for a 44.6 MB heap at idle). The collection runs
   outside the lifecycle's gate, so a recording that starts after the last check meets it, and like any blocking
   collection it suspends the hook threads; Aggressive's pause is longer (about 18 against 7 ms in the platform pair's
   surrogate). Never add a second collection, a timer or a process-wide GC setting, and never collect in a unit test:
@@ -3125,11 +3123,11 @@ builds the `TokenCredential`; everything else goes through it.
   `az account get-access-token` on every call (Azure.Identity's token-cache table lists it without caching support), and
   the cleanup clients authenticate through System.ClientModel's `BearerTokenPolicy`, which asks the credential on every
   request and every retry (1.15.0, and 1.16.0 unchanged; unlike Azure.Core's caching `BearerTokenAuthenticationPolicy`,
-  which Settings' ARM discovery uses). So with Azure CLI sign-in every cleanup request starts an `az` process and waits
-  for the CLI gate below; the cleanup log's attempt line reports that gate wait and the token call, numbers only.
-- **The Azure CLI access token is kept in memory for cleanup, on by default since 0.5.2** (the maintainer approved it
-  after measuring 1.2 to 7 s of `az` per request); `PerfFlags.CliTokenEveryRequest`, named for the old behaviour, brings
-  back one `az` process per request for this release, then goes. `AzureCredentialFactory.Create(request, cacheCliTokens)`
+  which Settings' ARM discovery uses). So with Azure CLI sign-in every cleanup request would start an `az` process and
+  wait for the CLI gate below without the token cache of the next rule; the cleanup log's attempt line reports that gate
+  wait and the token call, numbers only.
+- **The Azure CLI access token is kept in memory for cleanup, since 0.5.2** (the maintainer approved it
+  after measuring 1.2 to 7 s of `az` per request). `AzureCredentialFactory.Create(request, cacheCliTokens)`
   wraps an Azure CLI credential in `CachingCliTokenCredential`
   for the two serving clients (Responses and the Chat Completions fallback); Settings discovery and Test connection keep
   `Create(request)`, the uncached instance, and a service principal is never wrapped. A token is served from memory until

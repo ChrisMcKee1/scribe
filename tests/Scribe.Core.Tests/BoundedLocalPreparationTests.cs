@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.Json;
 using Scribe.Core.Cleanup;
-using Scribe.Core.Diagnostics;
 using Scribe.Core.Libraries;
 using Scribe.Core.Models;
 
@@ -20,30 +19,23 @@ public sealed class BoundedLocalPreparationTests
     {
         var vocabulary = new CleanupVocabulary(Entries(), AiVocabularyScope.None);
         var budget = ContextBudget.ReadyingVocabularyTokens(context, "Rewrite the dictation.");
-        var legacy = vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, true, null, budget, int.MaxValue)!;
-        var prepared = vocabulary.GlossaryFor(
-            CleanupVocabularyMode.Mentioned, true, null, budget, int.MaxValue, compactAliases: false)!;
-        var actual = vocabulary.GlossaryFor(
-            CleanupVocabularyMode.Mentioned, true, "ship it today", budget, int.MaxValue, compactAliases: false)!;
-        var originalActual = vocabulary.GlossaryFor(
-            CleanupVocabularyMode.Mentioned, true, "ship it today", budget, int.MaxValue)!;
+        var prepared = vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, true, null, budget, int.MaxValue)!;
+        var actual = vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, true, "ship it today", budget, int.MaxValue)!;
+
+        // What a dictation carries, worked out from the budget alone: the leading run of the whole list that fits it.
+        var fitted = CleanupPrompt.RenderGlossary(CleanupPrompt.TakeWhileFits(
+            vocabulary.Lines, (long)budget - CleanupPrompt.GlossaryHeaderTokens, int.MaxValue));
 
         Assert.True(TokenEstimate.Vocabulary(prepared) <= Math.Min(budget, ContextBudget.MaxPreparationVocabularyTokens));
-        Assert.StartsWith(prepared, legacy, StringComparison.Ordinal);
         Assert.StartsWith(prepared, actual, StringComparison.Ordinal);
-        Assert.Equal(originalActual, actual);
+        Assert.Equal(fitted, actual);
         Assert.DoesNotContain(" <- ", actual, StringComparison.Ordinal);
-        Assert.Equal(legacy, vocabulary.GlossaryFor(
-            CleanupVocabularyMode.Mentioned, true, null, budget, int.MaxValue, compactAliases: false, boundedPreparation: false));
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task Both_Ollama_routes_use_the_bounded_original_prefix_by_default_and_the_flag_restores_old_preparation(
-        bool native, bool unbounded)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Both_Ollama_routes_use_the_bounded_original_prefix(bool native)
     {
         var requests = new List<JsonElement>();
         var http = new ScriptedHttpHandler(async (request, ct) =>
@@ -58,8 +50,7 @@ public sealed class BoundedLocalPreparationTests
                     """{"model":"gemma4:12b","message":{"role":"assistant","content":"So we ship on Friday."},"done":true,"done_reason":"stop","eval_count":7}""")
                 : ScriptedHttpHandler.ChatCompletion("So we ship on Friday.");
         });
-        await using var harness = new CleanupHarness(
-            http: http, perfFlags: unbounded ? PerfFlags.Parse(PerfFlags.UnboundedLocalPreparation) : PerfFlags.None);
+        await using var harness = new CleanupHarness(http: http);
         var options = CleanupHarness.Custom(LocalAiServer.OllamaAddress, Model) with
         {
             LocalContextTokens = native ? 131072 : null,
@@ -97,15 +88,8 @@ public sealed class BoundedLocalPreparationTests
         Assert.Equal(expected, SystemMessage(actual)[(instructions.Length + 2)..]);
         Assert.DoesNotContain(" <- ", SystemMessage(actual), StringComparison.Ordinal);
         Assert.StartsWith(SystemMessage(prepared), SystemMessage(actual), StringComparison.Ordinal);
-        if (unbounded)
-        {
-            Assert.Equal(expected, preparedGlossary);
-        }
-        else
-        {
-            Assert.True(TokenEstimate.Vocabulary(preparedGlossary) <= ContextBudget.MaxPreparationVocabularyTokens);
-            Assert.True(preparedGlossary.Length < expected.Length);
-        }
+        Assert.True(TokenEstimate.Vocabulary(preparedGlossary) <= ContextBudget.MaxPreparationVocabularyTokens);
+        Assert.True(preparedGlossary.Length < expected.Length);
         Assert.All(sent, body =>
         {
             Assert.Equal("-1m", body.GetProperty("keep_alive").GetString());
@@ -121,10 +105,9 @@ public sealed class BoundedLocalPreparationTests
     public void With_no_whole_vocabulary_preparation_carries_none_and_tiny_vocabularies_are_unchanged()
     {
         var vocabulary = new CleanupVocabulary([DictionaryEntry.New("cube control", "kubectl")], AiVocabularyScope.None);
-        Assert.Null(vocabulary.GlossaryFor(
-            CleanupVocabularyMode.Mentioned, false, null, 131072, 80, compactAliases: false));
-        Assert.Equal(vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, true, null, 131072, int.MaxValue),
-            vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, true, null, 131072, int.MaxValue, compactAliases: false));
+        Assert.Null(vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, false, null, 131072, 80));
+        Assert.Equal(CleanupPrompt.RenderGlossary(vocabulary.Lines),
+            vocabulary.GlossaryFor(CleanupVocabularyMode.Mentioned, true, null, 131072, int.MaxValue));
     }
 
     private static List<DictionaryEntry> Entries() => Enumerable.Range(0, 800)

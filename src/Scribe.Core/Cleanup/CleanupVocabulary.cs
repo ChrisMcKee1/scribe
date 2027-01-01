@@ -100,21 +100,18 @@ public sealed class CleanupVocabulary
     /// <param name="mode">How much of the vocabulary the request may carry at most.</param>
     /// <param name="everything">
     /// Whether the whole vocabulary goes when it fits (Send your whole vocabulary when it fits). Without a dictation, as a
-    /// readying request has, it is the leading run of the whole vocabulary that fits; with it, nothing.
+    /// readying request has, it is the leading run of the whole vocabulary that fits, at most
+    /// <see cref="ContextBudget.MaxPreparationVocabularyTokens"/> of it; off, nothing.
     /// </param>
     /// <param name="dictation">The text the request carries, which the mentioned terms are picked by; null for a readying request.</param>
     /// <param name="maxTerms">The most terms the request may carry, whatever fits.</param>
+    /// <param name="compactAliases">
+    /// Experimental lossless grouping of the same selection. A readying request carries only a bounded leading run of the
+    /// groups; a dictation keeps every selected form.
+    /// </param>
     public string? GlossaryFor(
-        CleanupVocabularyMode mode, bool everything, string? dictation, int tokenBudget, int maxTerms) =>
-        GlossaryFor(mode, everything, dictation, tokenBudget, maxTerms, compactAliases: false, boundedPreparation: false);
-
-    /// <summary>
-    /// The same selection with experimental lossless grouping. A readying request carries only a bounded leading run
-    /// of those groups; a dictation keeps every selected form.
-    /// </summary>
-    internal string? GlossaryFor(
         CleanupVocabularyMode mode, bool everything, string? dictation, int tokenBudget, int maxTerms,
-        bool compactAliases, bool boundedPreparation = true)
+        bool compactAliases = false)
     {
         if (mode == CleanupVocabularyMode.None || GlossaryEntries.Count == 0)
         {
@@ -149,7 +146,7 @@ public sealed class CleanupVocabulary
                 ? LazyInitializer.EnsureInitialized(ref _compactLines, () => CleanupPrompt.CompactGlossaryLines(all))
                 : CleanupPrompt.CompactGlossaryLines(lines);
             var compactFormat = !ReferenceEquals(compact, lines);
-            if (boundedPreparation && string.IsNullOrWhiteSpace(dictation))
+            if (string.IsNullOrWhiteSpace(dictation))
             {
                 compact = CleanupPrompt.TakeWhileFits(
                     compact,
@@ -164,7 +161,7 @@ public sealed class CleanupVocabulary
                 : CleanupPrompt.RenderGlossary(compact, compactFormat);
         }
 
-        if (boundedPreparation && string.IsNullOrWhiteSpace(dictation))
+        if (string.IsNullOrWhiteSpace(dictation))
         {
             var prefix = CleanupPrompt.TakeWhileFits(
                 lines,

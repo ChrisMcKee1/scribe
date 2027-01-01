@@ -48,7 +48,7 @@ wrong review happens here.
 a `TokenCredential`. `Create(AzureCredentialRequest, bool cacheCliTokens = false)` is the only entry
 point, returning `ClientSecretCredential` for service principal mode and
 `SerializedAzureCliCredential(new AzureCliCredential(options))` (wrapped in `CachingCliTokenCredential`
-for cleanup's two serving clients unless `PerfFlags.CliTokenEveryRequest` is set; Settings ARM discovery
+for cleanup's two serving clients; Settings ARM discovery
 and Test connection call uncached `Create(request)`) for CLI mode. Both `TextCleanupService` (Responses
 and Chat Completions fallback, normalized to `/openai/v1/`) and `AzureFoundryDiscovery` go through it.
 

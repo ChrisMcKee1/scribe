@@ -1748,7 +1748,7 @@ internal sealed partial class TextCleanupService
      * a dictation, the room its plan left (PlanLocalRequestLocked); for a readying request, the room beside a typical
      * dictation (ContextBudget.ReadyingVocabularyTokens); with the short instructions and without SendWholeVocabulary, also
      * no more than MaxGlossaryTermsLocal terms, as before. A readying request carries the leading run of the whole vocabulary
-     * that fits when SendWholeVocabulary is on, and nothing otherwise. Any other model keeps the budgets every release had:
+     * that fits, at most MaxPreparationVocabularyTokens of it, when SendWholeVocabulary is on, and nothing otherwise. Any other model keeps the budgets every release had:
      * the terms a dictation appears to mention, up to MaxGlossaryTermsCloud (MaxGlossaryTermsLocal under the short
      * instructions) and MaxGlossaryChars, and nothing in a readying request.
      */
@@ -1784,8 +1784,7 @@ internal sealed partial class TextCleanupService
             : CleanupPrompt.GlossaryTermBudget(options.PromptStyle, options.Provider, options.CustomEndpoint);
         return vocabulary.GlossaryFor(
             options.VocabularyMode, options.SendWholeVocabulary, readying ? null : dictation, budget, maxTerms,
-            compactAliases: FitsLocalContext(options) && options.SendWholeVocabulary && _perfFlags.IsOn(Diagnostics.PerfFlags.CompactLocalGlossary),
-            boundedPreparation: !_perfFlags.IsOn(Diagnostics.PerfFlags.UnboundedLocalPreparation));
+            compactAliases: FitsLocalContext(options) && options.SendWholeVocabulary && _perfFlags.IsOn(Diagnostics.PerfFlags.CompactLocalGlossary));
     }
 
     // Through Ollama's own chat API, one client per configuration over the process's shared handler.

@@ -5,8 +5,8 @@ namespace Scribe.Core.Diagnostics;
 /// environment variable, read once at startup: names separated by commas, semicolons or white space, compared without
 /// regard to case. Off is the old path, so a process without the variable runs exactly what the release before ran; a
 /// flag's default flips only in a later release, once its field evidence is in. The one exception is a change the
-/// maintainer approved as the new default: it ships on, and its flag, named for the old behaviour (<see cref="ForcedIdleGc"/>,
-/// <see cref="CliTokenEveryRequest"/>), brings the old path back for one release, for comparison.
+/// maintainer approved as the new default: it ships on, and its flag, named for the old behaviour, brings the old path back
+/// for one release, for comparison, and is then removed. No flag of that kind is left.
 /// </summary>
 /// <remarks>
 /// An environment variable, not a setting or an AppContext switch, because it reaches both installs the same way (the
@@ -31,7 +31,6 @@ public sealed class PerfFlags
         CachedRowSearchText,
         CaptureTimingDiagnostics,
         CleanupPhaseTelemetry,
-        CliTokenEveryRequest,
         CoalesceDictionaryStatus,
         CompactLocalGlossary,
         CopilotPlusNpuSpeech,
@@ -39,7 +38,6 @@ public sealed class PerfFlags
         DeduplicateOverlayMeter,
         DeferSettingsPageData,
         DictionaryDiffSave,
-        ForcedIdleGc,
         HistoryStageTiming,
         HookPriorityAboveNormal,
         HookRecoveryObservations,
@@ -61,14 +59,13 @@ public sealed class PerfFlags
         SparseUsageAggregation,
         StartupStageTiming,
         StopInactiveProgress,
-        UnboundedLocalPreparation,
         UsageTermIndex,
         VadWindowCancellation,
         WarmManagedAudioPath,
     ];
 
-    // The flags, one constant per name (0.5.1). What each changes, and the old path it keeps when off (or, for a flag named
-    // for the old behaviour, brings back when on), is on the implementation that reads it.
+    // The flags, one constant per name (0.5.1). What each changes, and the old path it keeps when off, is on the
+    // implementation that reads it.
     public const string AppendOnlyLog = nameof(AppendOnlyLog);
     public const string AsyncDeviceList = nameof(AsyncDeviceList);
     public const string BackgroundDiagnosticsExport = nameof(BackgroundDiagnosticsExport);
@@ -77,10 +74,6 @@ public sealed class PerfFlags
     public const string CachedRowSearchText = nameof(CachedRowSearchText);
     public const string CaptureTimingDiagnostics = nameof(CaptureTimingDiagnostics);
     public const string CleanupPhaseTelemetry = nameof(CleanupPhaseTelemetry);
-
-    // Named for the old behaviour (0.5.2): the Azure CLI access token cache ships on, and this brings back one az process
-    // per cleanup request for one release (CachingCliTokenCredential).
-    public const string CliTokenEveryRequest = nameof(CliTokenEveryRequest);
     public const string CoalesceDictionaryStatus = nameof(CoalesceDictionaryStatus);
     public const string CompactLocalGlossary = nameof(CompactLocalGlossary);
     public const string CopilotPlusNpuSpeech = nameof(CopilotPlusNpuSpeech);
@@ -88,7 +81,6 @@ public sealed class PerfFlags
     public const string DeduplicateOverlayMeter = nameof(DeduplicateOverlayMeter);
     public const string DeferSettingsPageData = nameof(DeferSettingsPageData);
     public const string DictionaryDiffSave = nameof(DictionaryDiffSave);
-    public const string ForcedIdleGc = nameof(ForcedIdleGc);
     public const string HistoryStageTiming = nameof(HistoryStageTiming);
     public const string HookPriorityAboveNormal = nameof(HookPriorityAboveNormal);
     public const string HookRecoveryObservations = nameof(HookRecoveryObservations);
@@ -110,7 +102,6 @@ public sealed class PerfFlags
     public const string SparseUsageAggregation = nameof(SparseUsageAggregation);
     public const string StartupStageTiming = nameof(StartupStageTiming);
     public const string StopInactiveProgress = nameof(StopInactiveProgress);
-    public const string UnboundedLocalPreparation = nameof(UnboundedLocalPreparation);
     public const string UsageTermIndex = nameof(UsageTermIndex);
     public const string VadWindowCancellation = nameof(VadWindowCancellation);
     public const string WarmManagedAudioPath = nameof(WarmManagedAudioPath);
