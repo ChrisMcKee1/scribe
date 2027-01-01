@@ -571,7 +571,7 @@ internal sealed partial class TextCleanupService : ITextCleanupService
     internal Action<OpenAIClientOptions>? OpenAIClientOptionsOverride { get; set; }
 
     // Test-only: the network under the vocabulary hand-off handler, in place of the network handler every client
-    // shares in production (VocabularyHandOffHandler.SharedTransportFor), so the canary tests run the production
+    // shares in production (VocabularyHandOffHandler.SharedTransport), so the canary tests run the production
     // transport, admission point included, end to end.
     internal HttpMessageHandler? InnerHttpHandlerForTesting { get; set; }
 
@@ -5589,14 +5589,13 @@ internal sealed partial class TextCleanupService : ITextCleanupService
         OpenAIClientOptionsOverride?.Invoke(options);
     }
 
-    // PerfFlags.KeepIdleCleanupConnections chooses the shared transport whose connections outlast .NET's one-minute idle
-    // default, so a dictation after a pause reuses the connection instead of paying a new one and its TLS handshake.
+    // The shared transport's connections outlast .NET's one-minute idle default, so a dictation after a pause reuses
+    // the connection instead of paying a new one and its TLS handshake.
     internal HttpClientPipelineTransport HandOffTransport()
     {
         if (InnerHttpHandlerForTesting is not { } network)
         {
-            return VocabularyHandOffHandler.SharedTransportFor(
-                keepIdleConnections: _perfFlags.IsOn(Diagnostics.PerfFlags.KeepIdleCleanupConnections));
+            return VocabularyHandOffHandler.SharedTransport;
         }
 
         lock (_gate)

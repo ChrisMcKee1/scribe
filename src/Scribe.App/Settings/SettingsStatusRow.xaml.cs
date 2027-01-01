@@ -51,7 +51,7 @@ public partial class SettingsStatusRow : UserControl
     }
 
     /// <summary>
-    /// StopInactiveProgress: from now on the busy spinner animates only while it is shown. <see cref="Show"/> is unchanged;
+    /// From now on the busy spinner animates only while it is shown. <see cref="Show"/> is unchanged;
     /// the spinner's visibility stays the busy state, and the animation follows whether the spinner is actually on screen.
     /// </summary>
     internal void UseBusyAnimationLifecycle() => _busyAnimation ??= new BusyRingAnimation(BusyRing);

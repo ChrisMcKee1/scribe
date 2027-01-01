@@ -1,10 +1,9 @@
 using System.Windows.Controls;
-using Scribe.Core.Diagnostics;
 
 namespace Scribe.App.Settings;
 
-// StopInactiveProgress: the window's busy indicators animate only while they are shown (see BusyRingAnimation and
-// BusyBarAnimation). Off, they keep WPF-UI's and WPF's own behaviour exactly: nothing here attaches.
+// The window's busy indicators animate only while they are shown (see BusyRingAnimation and BusyBarAnimation): left to
+// WPF-UI and WPF, a hidden one keeps the UI thread rendering for as long as the process runs.
 public partial class SettingsWindow
 {
     private readonly List<BusyBarAnimation> _busyBars = [];
@@ -16,11 +15,6 @@ public partial class SettingsWindow
 
     private void InitializeBusyAnimations()
     {
-        if (!_perfFlags.IsOn(PerfFlags.StopInactiveProgress))
-        {
-            return;
-        }
-
         foreach (var row in BusyStatusRows)
         {
             row.UseBusyAnimationLifecycle();

@@ -118,8 +118,7 @@ public partial class SettingsWindow
                             [.. vocabulary.AiScope.PermittedLibraryIds],
                             request.Value.Days,
                             now,
-                            request.Cancellation,
-                            _perfFlags);
+                            request.Cancellation);
                     },
                     request.Cancellation);
             }

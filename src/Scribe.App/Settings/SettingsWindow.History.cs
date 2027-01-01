@@ -495,9 +495,8 @@ public partial class SettingsWindow
         RefreshHistoryEmptyTextFromCommitted();
         RefreshUsageInsightAvailability();
 
-        // With DeferSettingsPageData off this refreshes the speed figures on every committed change, as 0.5.0 did; with it
-        // on, not before the Diagnostics page has asked for them, since its first visit reads them fresh.
-        if (!_perfFlags.IsOn(PerfFlags.DeferSettingsPageData) || _diagnosticsDataRequested)
+        // Not before the Diagnostics page has asked for the speed figures, since its first visit reads them fresh.
+        if (_diagnosticsDataRequested)
         {
             LoadPerformanceStats();
         }

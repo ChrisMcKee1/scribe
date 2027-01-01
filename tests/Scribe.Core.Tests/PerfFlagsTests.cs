@@ -40,24 +40,24 @@ public sealed class PerfFlagsTests
     [InlineData("SnapshotInjectionLayout")]
     [InlineData("VadWindowCancellation")]
     [InlineData("WarmManagedAudioPath")]
+    // The changes the maintainer turned on for everyone after 0.6.0; each is the only path now.
+    [InlineData("BatchCleanupSelectionCounts")]
+    [InlineData("BoundedDiagnosticsReads")]
+    [InlineData("CoalesceDictionaryStatus")]
+    [InlineData("DataLayerWarmUp")]
+    [InlineData("DeferSettingsPageData")]
+    [InlineData("KeepIdleCleanupConnections")]
+    [InlineData("LightTraceBridge")]
+    [InlineData("SkipVelopackWhenPackaged")]
+    [InlineData("SparseUsageAggregation")]
+    [InlineData("StopInactiveProgress")]
+    [InlineData("UsageTermIndex")]
     public void Retired_names_are_not_registered(string name)
     {
         var flags = PerfFlags.Parse(name);
         Assert.DoesNotContain(name, PerfFlags.Known);
         Assert.False(flags.IsOn(name));
         Assert.Equal(1, flags.UnknownCount);
-    }
-
-    [Fact]
-    public void The_cleanup_connection_flag_is_known_and_off_unless_named()
-    {
-        Assert.Contains(PerfFlags.KeepIdleCleanupConnections, PerfFlags.Known);
-        Assert.False(PerfFlags.None.IsOn(PerfFlags.KeepIdleCleanupConnections));
-        Assert.False(PerfFlags.Parse("CleanupPhaseTelemetry").IsOn(PerfFlags.KeepIdleCleanupConnections));
-
-        var on = PerfFlags.Parse("keepidlecleanupconnections");
-        Assert.True(on.IsOn(PerfFlags.KeepIdleCleanupConnections));
-        Assert.Equal("flags=KeepIdleCleanupConnections", on.Describe());
     }
 
     [Theory]

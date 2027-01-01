@@ -7,7 +7,7 @@ using Scribe.Core.Diagnostics;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// DATA-O-03 (<see cref="PerfFlags.LightTraceBridge"/>): without anything configuring OpenTelemetry, a plain listener
+/// DATA-O-03: without anything configuring OpenTelemetry, a plain listener
 /// bridges the spans to the log instead of the SDK. These tests hold it to the real SDK (OpenTelemetry 1.18.0, its default
 /// sampler) scenario by scenario: whether an activity exists, <see cref="Activity.Current"/> before, during and after, its
 /// ids, trace state, requested data and recorded flag, how many lines are written and what they say, with a second
@@ -149,7 +149,7 @@ public sealed class TraceLogBridgeTests
         var registration = Source("src", "Scribe.App", "Infrastructure", "TelemetryRegistration.cs");
         var entry = Between(registration, "public static IServiceCollection AddScribeTelemetry(", "[MethodImpl(MethodImplOptions.NoInlining)]");
         Assert.Contains(
-            "if (flags?.IsOn(PerfFlags.LightTraceBridge) == true && !OpenTelemetryConfigured(configuration))", entry, StringComparison.Ordinal);
+            "if (!OpenTelemetryConfigured(configuration))", entry, StringComparison.Ordinal);
         Assert.Contains("services.AddHostedService<TraceLogListener>();", entry, StringComparison.Ordinal);
         Assert.Contains("return AddOpenTelemetrySdk(services);", entry, StringComparison.Ordinal);
         foreach (var sdkOnly in new[] { "AddOpenTelemetry(", "WithTracing", "AddOtlpExporter", "LogTraceProcessor(", "ConfigureResource" })
@@ -167,7 +167,7 @@ public sealed class TraceLogBridgeTests
         Assert.Contains("loggerFactory.CreateLogger(TraceLogBridge.Category)", processor, StringComparison.Ordinal);
 
         var app = Source("src", "Scribe.App", "App.xaml.cs");
-        Assert.Contains("builder.Services.AddScribeTelemetry(perfFlags, builder.Configuration);", app, StringComparison.Ordinal);
+        Assert.Contains("builder.Services.AddScribeTelemetry(builder.Configuration);", app, StringComparison.Ordinal);
     }
 
     // ---- Scenarios --------------------------------------------------------------------------------------------------

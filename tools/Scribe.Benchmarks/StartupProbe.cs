@@ -16,8 +16,8 @@ using Scribe.Core.Persistence;
 namespace Scribe.Benchmarks;
 
 /// <summary>
-/// Cold-start timings for the data rows that change startup (DATA-O-01 DataLayerWarmUp, DATA-O-03 LightTraceBridge,
-/// DATA-O-05b OverlappedIntegrityCheck), which BenchmarkDotNet's warm iterations cannot show. Each run is a fresh child
+/// Cold-start timings for what changes startup (the data layer's warm-up, the trace listener, and the flagged
+/// OverlappedIntegrityCheck), which BenchmarkDotNet's warm iterations cannot show. Each run is a fresh child
 /// process of this tool that builds and starts a host the way <c>App.StartAsync</c> does (the Core services, the
 /// telemetry registration, a cleared logger) and then makes the session banner's first settings load, the database's
 /// first use. Variants alternate run by run; the output is milliseconds only.

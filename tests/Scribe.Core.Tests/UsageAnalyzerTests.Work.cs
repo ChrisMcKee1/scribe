@@ -7,109 +7,61 @@ using static Scribe.Core.Tests.TextPostProcessorReferencePipelineTests;
 
 namespace Scribe.Core.Tests;
 
-// The usage counting flags' work (review finding LANG-IR-01): the output oracles in UsageAnalyzerTests.Equivalence.cs pass
-// with either change gone, so these count what the counting did (UsageAnalyzer.UsageWork). The first two call the core
-// overload, which returns the work; the third takes the Usage page's own route, UsageReport.Build with the flags, and
-// observes the work there (UsageAnalyzer.ObserveWork), so a hop that drops the flags fails it too (review round 2). Each
-// expected count is worked out by hand from the fixture.
+// The usage counting's work (review finding LANG-IR-01): the output oracles in UsageAnalyzerTests.Equivalence.cs pass with
+// either saving gone, so these count what the counting did (UsageAnalyzer.UsageWork). The first two call the core overload,
+// which returns the work; the third takes the Usage page's own route, UsageReport.Build, and observes the work there
+// (UsageAnalyzer.ObserveWork). Each expected count is worked out by hand from the fixture.
 public sealed partial class UsageAnalyzerTests
 {
-    private static readonly PerfFlags SparseOnly = PerfFlags.Parse(PerfFlags.SparseUsageAggregation);
-    private static readonly PerfFlags TermIndexOnly = PerfFlags.Parse(PerfFlags.UsageTermIndex);
-
     [Fact]
-    public void Sparse_aggregation_reaches_only_the_terms_a_dictation_names_and_probes_no_other_term_s_forms()
+    public void A_dictation_s_counts_reach_only_the_terms_it_names()
     {
         var (terms, texts) = SparseFixture();
-        var history = UsageEquivalenceCorpus.History(texts);
 
-        UsageAnalyzer.UsageWork Work(PerfFlags flags, out UsageAnalyzer.Snapshot snapshot)
-        {
-            snapshot = UsageAnalyzer.Compute(
-                history, terms, UsageEquivalenceCorpus.Now.AddDays(-90), UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare,
-                TimeZoneInfo.Utc, 8, int.MaxValue, flags, out var work);
-            return work;
-        }
-
-        var off = Work(PerfFlags.None, out var expected);
-        Assert.Contains(expected.Terms, term => term.Covered);
-
-        // Off: every form of every term (122 terms, 244 forms) is looked up in every dictation.
-        Assert.Equal(30 * 244L, off.DenseFormProbes);
-        Assert.Equal(0, off.OwnerVisits);
-
-        // On: no dense lookup at all; each dictation reaches its two terms, and "quux" its two owners (three dictations).
-        foreach (var flags in new[] { SparseOnly, PerfFlags.Parse($"{PerfFlags.SparseUsageAggregation},{PerfFlags.UsageTermIndex}") })
-        {
-            var on = Work(flags, out var actual);
-            UsageEquivalenceCorpus.AssertSameSnapshot(expected, actual, $"flags '{string.Join(",", flags.On)}'");
-            Assert.Equal(0, on.DenseFormProbes);
-            Assert.Equal((30 * 2) + (3 * 2), on.OwnerVisits);
-        }
-
-        // UsageTermIndex alone leaves the aggregation dense.
-        Assert.Equal(30 * 244L, Work(TermIndexOnly, out _).DenseFormProbes);
+        // Each of the 30 dictations reaches its two terms, and "quux" its two owners (three dictations): never the other 120.
+        Assert.Equal((30 * 2) + (3 * 2), Work(texts, terms).OwnerVisits);
     }
 
     [Fact]
-    public void The_term_index_runs_a_phrase_regex_only_on_the_dictations_the_search_finds_it_in()
+    public void A_phrase_regex_runs_only_on_the_dictations_the_search_finds_it_in()
     {
         var (terms, texts) = TermIndexFixture();
-        var history = UsageEquivalenceCorpus.History(texts);
-
-        UsageAnalyzer.UsageWork Work(PerfFlags flags, out UsageAnalyzer.Snapshot snapshot)
-        {
-            snapshot = UsageAnalyzer.Compute(
-                history, terms, UsageEquivalenceCorpus.Now.AddDays(-90), UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare,
-                TimeZoneInfo.Utc, 8, int.MaxValue, flags, out var work);
-            return work;
-        }
-
-        var off = Work(PerfFlags.None, out var expected);
-        Assert.Contains(expected.Terms, term => term.Covered);
-        Assert.Equal((4, 5L * 4), (off.PhraseRegexesBuilt, off.PhraseRegexRuns));
-        Assert.Equal(20L, Work(SparseOnly, out _).PhraseRegexRuns);
-
-        foreach (var flags in new[] { TermIndexOnly, PerfFlags.Parse($"{PerfFlags.UsageTermIndex},{PerfFlags.SparseUsageAggregation}") })
-        {
-            var on = Work(flags, out var actual);
-            UsageEquivalenceCorpus.AssertSameSnapshot(expected, actual, $"flags '{string.Join(",", flags.On)}'");
-            Assert.Equal(2L + 3 + 1 + 4 + 1, on.PhraseRegexRuns);
-        }
+        Assert.Equal(2L + 3 + 1 + 4 + 1, Work(texts, terms).PhraseRegexRuns);
 
         // Without the dictation that is not sound, "kube ctl" is never needed, so its regex is never built.
-        var sound = UsageEquivalenceCorpus.History([.. texts.Where(text => !text.Contains('\u212A'))]);
-        var onSound = UsageAnalyzer.Compute(
-            sound, terms, UsageEquivalenceCorpus.Now.AddDays(-90), UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare,
-            TimeZoneInfo.Utc, 8, int.MaxValue, TermIndexOnly, out var soundWork);
-        Assert.Contains(onSound.Terms, term => term.Covered);
-        Assert.Equal((3, 2L + 3 + 1 + 1), (soundWork.PhraseRegexesBuilt, soundWork.PhraseRegexRuns));
+        var sound = Work([.. texts.Where(text => !text.Contains('\u212A'))], terms);
+        Assert.Equal((3, 2L + 3 + 1 + 1), (sound.PhraseRegexesBuilt, sound.PhraseRegexRuns));
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData(PerfFlags.SparseUsageAggregation)]
-    [InlineData(PerfFlags.UsageTermIndex)]
-    [InlineData(PerfFlags.SparseUsageAggregation + "," + PerfFlags.UsageTermIndex)]
-    public void The_usage_page_s_report_does_the_counting_work_its_flags_choose(string flags)
+    [Fact]
+    public void The_usage_page_s_report_does_only_the_counting_work_it_needs()
     {
-        // The route the Usage page takes: UsageReport.Build with the process's flags, as the Settings window calls it (with
-        // the library service, a vocabulary source), then UsageReport's analyzer, then the ordinary Compute, then the core.
-        // Every hop that must hand the flags on is between the call and the counts observed here; the counts are the core
+        // The route the Usage page takes: UsageReport.Build as the Settings window calls it (with the library service, a
+        // vocabulary source), then UsageReport's analyzer, then the ordinary Compute, then the core. The counts are the core
         // tests' own.
-        var perfFlags = PerfFlags.Parse(flags);
-        var sparse = perfFlags.IsOn(PerfFlags.SparseUsageAggregation);
-        var termIndex = perfFlags.IsOn(PerfFlags.UsageTermIndex);
-
         var (sparseTerms, sparseTexts) = SparseFixture();
-        var aggregation = ThroughTheUsagePage(sparseTexts, sparseTerms, perfFlags);
-        Assert.Equal(sparse ? 0 : 30 * 244L, aggregation.DenseFormProbes);
-        Assert.Equal(sparse ? (30 * 2) + (3 * 2) : 0, aggregation.OwnerVisits);
+        Assert.Equal((30 * 2) + (3 * 2), ThroughTheUsagePage(sparseTexts, sparseTerms).OwnerVisits);
 
         var (phraseTerms, phraseTexts) = TermIndexFixture();
-        var phrases = ThroughTheUsagePage(phraseTexts, phraseTerms, perfFlags);
-        Assert.Equal(termIndex ? 2L + 3 + 1 + 4 + 1 : 5L * 4, phrases.PhraseRegexRuns);
+        var phrases = ThroughTheUsagePage(phraseTexts, phraseTerms);
+        Assert.Equal(2L + 3 + 1 + 4 + 1, phrases.PhraseRegexRuns);
         Assert.Equal(4, phrases.PhraseRegexesBuilt);
+    }
+
+    // The core overload's work for these dictations, whose snapshot must be the old code's.
+    private static UsageAnalyzer.UsageWork Work(IReadOnlyList<string> texts, IReadOnlyList<DictionaryEntry> terms)
+    {
+        var history = UsageEquivalenceCorpus.History(texts);
+        var since = UsageEquivalenceCorpus.Now.AddDays(-90);
+        var snapshot = UsageAnalyzer.Compute(
+            history, terms, since, UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare, TimeZoneInfo.Utc, 8, int.MaxValue, out var work);
+        Assert.Contains(snapshot.Terms, term => term.Covered);
+        UsageEquivalenceCorpus.AssertSameSnapshot(
+            UsageAnalyzerMemoryTests.Oracle.Compute(
+                history, terms, since, UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare, TimeZoneInfo.Utc, 8, int.MaxValue),
+            snapshot,
+            "work fixture");
+        return work;
     }
 
     // 120 terms with two single-token forms of their own ("zorblat7" spoken, "Zorblat7x" written), and two more sharing the
@@ -152,7 +104,7 @@ public sealed partial class UsageAnalyzerTests
 
     // One Usage page load of these dictations, with these terms as the saved dictionary and no word pack: the report the
     // window builds, and the work its one term count did.
-    private static UsageAnalyzer.UsageWork ThroughTheUsagePage(IReadOnlyList<string> texts, IReadOnlyList<DictionaryEntry> terms, PerfFlags flags)
+    private static UsageAnalyzer.UsageWork ThroughTheUsagePage(IReadOnlyList<string> texts, IReadOnlyList<DictionaryEntry> terms)
     {
         var observed = new List<UsageAnalyzer.UsageWork>();
         UsageReport.Result report;
@@ -160,7 +112,7 @@ public sealed partial class UsageAnalyzerTests
         {
             report = UsageReport.Build(
                 new RecentHistory(UsageEquivalenceCorpus.History(texts)), new DictionaryStub(terms), new FakeVocabularySource(LibraryVocabulary.Empty),
-                enabledLibraryIds: [], periodDays: 90, UsageEquivalenceCorpus.Now, CancellationToken.None, flags);
+                enabledLibraryIds: [], periodDays: 90, UsageEquivalenceCorpus.Now, CancellationToken.None);
         }
 
         Assert.Contains(report.Snapshot.Terms, term => term.Covered);

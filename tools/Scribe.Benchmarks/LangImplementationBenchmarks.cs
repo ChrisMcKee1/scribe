@@ -8,10 +8,9 @@ using Scribe.Core.PostProcessing;
 namespace Scribe.Benchmarks;
 
 /// <summary>
-/// One Usage page load with every word pack on (combined.md rows 2 and 8): a complete
-/// <see cref="UsageAnalyzer.Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int, PerfFlags)"/>
-/// over 5,000 synthetic histories on the new base (PD1 and PD1c included): the old counting, SparseUsageAggregation,
-/// UsageTermIndex, and both. The path-like corpus adds delimiter-rich tokens. The setup checks every arm's terms.
+/// One Usage page load with every word pack on: a complete
+/// <see cref="UsageAnalyzer.Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int)"/>
+/// over 5,000 synthetic histories. The path-like corpus adds delimiter-rich tokens.
 /// </summary>
 [MemoryDiagnoser]
 public class LangUsageSnapshotBenchmarks
@@ -19,36 +18,15 @@ public class LangUsageSnapshotBenchmarks
     private static readonly DateTimeOffset Now = new(2026, 9, 27, 12, 0, 0, TimeSpan.Zero);
     private List<HistoryEntry> _history = null!;
     private List<DictionaryEntry> _terms = null!;
-    private PerfFlags _flags = PerfFlags.None;
-
-    public enum Path
-    {
-        Old,
-        Sparse,
-        TermIndex,
-        Both,
-    }
-
-    [ParamsSource(nameof(Arms))]
-    public Path Arm { get; set; }
 
     [ParamsSource(nameof(Corpora))]
     public string Corpus { get; set; } = "all packs";
-
-    public static IEnumerable<Path> Arms => LangBenchmarkSubset.Pick(nameof(Arm), Path.Old, Path.Sparse, Path.TermIndex, Path.Both);
 
     public static IEnumerable<string> Corpora => LangBenchmarkSubset.Pick(nameof(Corpus), "all packs", "path-like");
 
     [GlobalSetup]
     public void Setup()
     {
-        _flags = Arm switch
-        {
-            Path.Sparse => PerfFlags.Parse(PerfFlags.SparseUsageAggregation),
-            Path.TermIndex => PerfFlags.Parse(PerfFlags.UsageTermIndex),
-            Path.Both => PerfFlags.Parse($"{PerfFlags.SparseUsageAggregation},{PerfFlags.UsageTermIndex}"),
-            _ => PerfFlags.None,
-        };
         _terms = BuiltInDictionaryLibraries.All.SelectMany(pack => pack.Entries).ToList();
         var random = new Random(5_000);
         string[] prose = ["the", "and", "please", "send", "review", "tomorrow", "meeting", "OpenAI", "GitHub", "K8s,", "C#;", ".NET:", "e.g."];
@@ -79,18 +57,11 @@ public class LangUsageSnapshotBenchmarks
 
             _history.Add(new HistoryEntry(i + 1, Now.AddMinutes(-random.Next(90 * 24 * 60)), string.Join(' ', words), 9_000, 300));
         }
-
-        var expected = UsageAnalyzer.Compute(_history, _terms, Now.AddDays(-90), Now, null, TimeZoneInfo.Utc, 8, int.MaxValue);
-        var actual = UsageAnalyzer.Compute(_history, _terms, Now.AddDays(-90), Now, null, TimeZoneInfo.Utc, 8, int.MaxValue, _flags);
-        if (!expected.Terms.SequenceEqual(actual.Terms))
-        {
-            throw new InvalidOperationException($"The {Arm} counting disagrees with the old counting.");
-        }
     }
 
     [Benchmark]
     public UsageAnalyzer.Snapshot Compute() =>
-        UsageAnalyzer.Compute(_history, _terms, Now.AddDays(-90), Now, null, TimeZoneInfo.Utc, 8, 16, _flags);
+        UsageAnalyzer.Compute(_history, _terms, Now.AddDays(-90), Now, null, TimeZoneInfo.Utc, 8, 16);
 }
 
 /// <summary>

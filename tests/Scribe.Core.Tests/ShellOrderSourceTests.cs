@@ -3,8 +3,8 @@ using System.Text.RegularExpressions;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// The order the shell shows a state in, and the small changes behind SkipVelopackWhenPackaged and BatchCleanupSelectionCounts: each keeps the
-/// old code for the flag off and changes only an order or a skipped repetition with it on.
+/// The order the shell shows a state in, the Velopack hook a packaged process leaves out, and the cleanup review's one count
+/// for Select everything.
 /// </summary>
 public sealed class ShellOrderSourceTests
 {
@@ -44,34 +44,27 @@ public sealed class ShellOrderSourceTests
     }
 
     [Fact]
-    public void Velopack_is_left_out_only_with_the_flag_on_and_package_identity()
+    public void Velopack_is_left_out_only_with_package_identity()
     {
         var program = Read("src", "Scribe.App", "Program.cs");
 
         Assert.Matches(
-            new Regex(@"var skipVelopack = PerfFlags\.FromEnvironment\(\)\.IsOn\(PerfFlags\.SkipVelopackWhenPackaged\) &&\s*WindowsPackageIdentity\.IsPackaged\(\);"),
-            program);
-        Assert.Matches(
-            new Regex(@"if \(!skipVelopack\)\s*\{\s*VelopackApp\.Build\(\)\s*\.OnAfterInstallFastCallback\(_ => Infrastructure\.ShellIconCache\.Refresh\(\)\)\s*\.OnAfterUpdateFastCallback\(_ => Infrastructure\.ShellIconCache\.Refresh\(\)\)\s*\.OnRestarted\(_ => Infrastructure\.ShellIconCache\.Refresh\(\)\)\s*\.Run\(\);\s*\}"),
+            new Regex(@"if \(!WindowsPackageIdentity\.IsPackaged\(\)\)\s*\{\s*VelopackApp\.Build\(\)\s*\.OnAfterInstallFastCallback\(_ => Infrastructure\.ShellIconCache\.Refresh\(\)\)\s*\.OnAfterUpdateFastCallback\(_ => Infrastructure\.ShellIconCache\.Refresh\(\)\)\s*\.OnRestarted\(_ => Infrastructure\.ShellIconCache\.Refresh\(\)\)\s*\.Run\(\);\s*\}"),
             program);
     }
 
     [Fact]
-    public void Select_everything_counts_once_only_with_the_flag_on()
+    public void Select_everything_counts_once()
     {
         var window = Read("src", "Scribe.App", "Settings", "DictionaryCleanupWindow.xaml.cs");
 
-        Assert.Contains("_batchSelectionCounts = perfFlags.IsOn(PerfFlags.BatchCleanupSelectionCounts);", window, StringComparison.Ordinal);
         Assert.Matches(
-            new Regex(@"row\.PropertyChanged \+= \(_, _\) =>\s*\{\s*if \(_batchSelectionCounts && _syncingSelectAll\)\s*\{\s*return;\s*\}\s*UpdateButtons\(\);\s*SyncSelectAll\(\);\s*\};"),
+            new Regex(@"row\.PropertyChanged \+= \(_, _\) =>\s*\{\s*(?://[^\n]*\n\s*)*if \(_syncingSelectAll\)\s*\{\s*return;\s*\}\s*UpdateButtons\(\);\s*SyncSelectAll\(\);\s*\};"),
             window);
 
         // Select everything still counts once at its end, after the guard is down.
         var selectAll = Slice(window, "private void SelectAll_Click(object sender, RoutedEventArgs e)", "private void DisableButton_Click(");
         Assert.Matches(new Regex(@"_syncingSelectAll = false;\s*UpdateButtons\(\);\s*\}"), selectAll);
-
-        var yourWords = Read("src", "Scribe.App", "Settings", "SettingsWindow.YourWords.cs");
-        Assert.Contains("DictionaryCleanupWindow.Show(this, report, _perfFlags);", yourWords, StringComparison.Ordinal);
     }
 
     private static string Read(params string[] parts) => File.ReadAllText(Path.Combine([RepositoryRoot(), .. parts]));

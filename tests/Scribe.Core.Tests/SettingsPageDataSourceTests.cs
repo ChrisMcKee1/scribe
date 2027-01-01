@@ -3,23 +3,19 @@ using System.Text.RegularExpressions;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// DeferSettingsPageData and BoundedDiagnosticsReads' wiring in the Settings window: with the flags off the constructor
-/// starts the three reads and the failures read 10,000 rows, as before; on, History and Diagnostics read when their page
-/// shows and the failures read only the page shown.
+/// When the Settings window reads its pages' data: History and Diagnostics when their page shows, never in the constructor,
+/// and the failures only the page shown.
 /// </summary>
 public sealed class SettingsPageDataSourceTests
 {
     private static string Window => Read("src", "Scribe.App", "Settings", "SettingsWindow.xaml.cs");
 
     [Fact]
-    public void The_constructor_starts_the_three_reads_only_with_the_flag_off()
+    public void The_constructor_starts_none_of_the_three_reads()
     {
         var constructor = Slice(Window, "public SettingsWindow(", "RefreshAiStatus();");
-        var reads = Slice(constructor, "if (!_perfFlags.IsOn(PerfFlags.DeferSettingsPageData))", "openStages?.Mark(\"reads\");");
 
-        Assert.Equal("LoadHistory(); LoadFailures(); LoadPerformanceStats(); }", Collapse(reads[(reads.IndexOf('{', StringComparison.Ordinal) + 1)..]));
-        Assert.Single(Regex.Matches(constructor, @"(?<![\w.])LoadFailures\(\);"));
-        Assert.Single(Regex.Matches(constructor, @"(?<![\w.])LoadPerformanceStats\(\);"));
+        Assert.DoesNotMatch(new Regex(@"(?<![\w.])(?:LoadHistory|LoadFailures|LoadPerformanceStats)\("), constructor);
     }
 
     [Fact]
@@ -30,7 +26,7 @@ public sealed class SettingsPageDataSourceTests
         Assert.Contains("if (page == SettingsPage.History)\r\n        {\r\n            LoadHistory();", showPage.ReplaceLineEndings("\r\n"), StringComparison.Ordinal);
         var diagnostics = Slice(showPage, "else if (page == SettingsPage.Diagnostics)", "else if (page == SettingsPage.Usage)");
         Assert.Equal(
-            "{ ShowCurrentCleanupProblem(); if (string.IsNullOrWhiteSpace(focusName)) { DiagnosticsScrollViewer.ScrollToTop(); } LoadFailures(); if (!_diagnosticsDataRequested && _perfFlags.IsOn(PerfFlags.DeferSettingsPageData)) { _diagnosticsDataRequested = true; LoadPerformanceStats(); } }",
+            "{ ShowCurrentCleanupProblem(); if (string.IsNullOrWhiteSpace(focusName)) { DiagnosticsScrollViewer.ScrollToTop(); } LoadFailures(); if (!_diagnosticsDataRequested) { _diagnosticsDataRequested = true; LoadPerformanceStats(); } }",
             Collapse(diagnostics[diagnostics.IndexOf('{', StringComparison.Ordinal)..]));
 
         // Before any read the page says it is loading (InitializeReadOnlySections), so a late read shows nothing untrue.
@@ -39,18 +35,14 @@ public sealed class SettingsPageDataSourceTests
     }
 
     [Fact]
-    public void The_failures_read_the_page_they_show_only_with_the_flag_on_and_the_count_comes_from_the_same_read()
+    public void The_failures_read_only_the_page_they_show_and_the_count_comes_from_the_same_read()
     {
         var load = Slice(Window, "private async void LoadFailures()", "private async void ClearFailuresButton_Click(");
 
-        Assert.Contains("if (_perfFlags.IsOn(PerfFlags.BoundedDiagnosticsReads))", load, StringComparison.Ordinal);
-        Assert.Contains("var page = await Task.Run(() => _failureLog.GetRecentPage(20, 10_000));", load, StringComparison.Ordinal);
-        Assert.Contains("failures = await Task.Run(() => _failureLog.GetRecent(10_000));", load, StringComparison.Ordinal);
-        Assert.Contains("failureCount = failures.Count;", load, StringComparison.Ordinal);
-        Assert.Contains("failureCount = page.Count;", load, StringComparison.Ordinal);
-        Assert.Contains("foreach (var failure in failures.Take(20))", load, StringComparison.Ordinal);
-        Assert.Contains("$\"Showing the 20 most recent of {failureCount:N0} failures.\"", load, StringComparison.Ordinal);
-        Assert.DoesNotMatch(new Regex(@"(?<![\w.])failures\.Count >"), load);
+        Assert.Contains("page = await Task.Run(() => _failureLog.GetRecentPage(20, 10_000));", load, StringComparison.Ordinal);
+        Assert.DoesNotContain("GetRecent(", load, StringComparison.Ordinal);
+        Assert.Contains("foreach (var failure in page.Recent)", load, StringComparison.Ordinal);
+        Assert.Contains("$\"Showing the 20 most recent of {page.Count:N0} failures.\"", load, StringComparison.Ordinal);
     }
 
     private static string Collapse(string text) => Regex.Replace(text, @"\s+", " ").Trim();

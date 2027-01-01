@@ -78,7 +78,7 @@ Every rule below came from a warning-clean defect that failed at runtime or in a
   - Give a `DataGrid` `CheckBox` column at least 54 DIP; bind `Hyperlink.NavigateUri` `x:Static` resources
     to `Uri` (not `string`, which fails in compiled BAML).
   - Join every new indeterminate `ProgressRing` or `ProgressBar` to `BusyRingAnimation` / `BusyBarAnimation`
-    (`BusyAnimationSourceTests`) under `PerfFlags.StopInactiveProgress`.
+    (`BusyAnimationSourceTests`).
   - Keep `SettingsWindow.OnPreviewKeyDown` Escape ordering and `SettingsCloseGuard.CanRunAccelerator` intact,
     and never set `AllowsTransparency="True"` on any WPF window (🟡; `overlay-process-contract` carries 🔴).
 

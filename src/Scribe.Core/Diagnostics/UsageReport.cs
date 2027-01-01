@@ -31,8 +31,8 @@ public static class UsageReport
     }
 
     /// <summary>
-    /// Computes a report's snapshot from what the report read: <see cref="UsageAnalyzer.Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int, PerfFlags)"/>
-    /// with the report's flags. A test hands in an earlier implementation, so the whole report, scope included, can be
+    /// Computes a report's snapshot from what the report read: <see cref="UsageAnalyzer.Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int)"/>.
+    /// A test hands in an earlier implementation, so the whole report, scope included, can be
     /// compared with what that implementation gives.
     /// </summary>
     internal delegate UsageAnalyzer.Snapshot SnapshotComputation(
@@ -42,9 +42,8 @@ public static class UsageReport
         DateTimeOffset nowUtc,
         Func<DictionaryEntry, bool> mayShare);
 
-    internal static SnapshotComputation Analyzer(PerfFlags? perfFlags) =>
-        (entries, knownTerms, sinceUtc, nowUtc, mayShare) =>
-            UsageAnalyzer.Compute(entries, knownTerms, sinceUtc, nowUtc, mayShare, perfFlags: perfFlags);
+    internal static readonly SnapshotComputation Analyzer = (entries, knownTerms, sinceUtc, nowUtc, mayShare) =>
+        UsageAnalyzer.Compute(entries, knownTerms, sinceUtc, nowUtc, mayShare);
 
     /// <summary>
     /// Reads retained history, the enabled dictionary and the library vocabulary dictation uses, then computes the
@@ -67,10 +66,6 @@ public static class UsageReport
     /// then says the user lets AI cleanup have it (fail closed). Dictionary labels are shareable exactly as before: when
     /// every replacement behind a label is vocabulary (<see cref="Cleanup.CleanupPrompt.IsVocabularyReplacement"/>).
     /// </para>
-    /// <para>
-    /// <paramref name="perfFlags"/> chooses which of 0.5.1's usage counting changes run; every combination gives the same
-    /// report (<see cref="UsageAnalyzer.UsageCounting"/>).
-    /// </para>
     /// </remarks>
     public static Result Build(
         IHistoryRepository history,
@@ -79,8 +74,7 @@ public static class UsageReport
         IReadOnlyCollection<string> enabledLibraryIds,
         int? periodDays,
         DateTimeOffset nowUtc,
-        CancellationToken cancellationToken = default,
-        PerfFlags? perfFlags = null)
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(history);
         ArgumentNullException.ThrowIfNull(dictionary);
@@ -88,7 +82,7 @@ public static class UsageReport
         ArgumentNullException.ThrowIfNull(enabledLibraryIds);
 
         return libraries is ILibraryVocabularySource source
-            ? Build(history.GetRecent, dictionary.GetEnabled, () => source.Current, periodDays, nowUtc, cancellationToken, Analyzer(perfFlags))
+            ? Build(history.GetRecent, dictionary.GetEnabled, () => source.Current, periodDays, nowUtc, cancellationToken, Analyzer)
             : Build(
                 history.GetRecent,
                 dictionary.GetEnabled,
@@ -96,7 +90,7 @@ public static class UsageReport
                 periodDays,
                 nowUtc,
                 cancellationToken,
-                Analyzer(perfFlags));
+                Analyzer);
     }
 
     // Release 0.4.4's path, for a service that is not a vocabulary source: every library entry counts toward coverage,
@@ -116,7 +110,7 @@ public static class UsageReport
             periodDays,
             nowUtc,
             cancellationToken,
-            compute ?? Analyzer(null));
+            compute ?? Analyzer);
 
     // The vocabulary source's path: one snapshot gives the library entries and the shareable subset.
     internal static Result Build(
@@ -138,7 +132,7 @@ public static class UsageReport
             periodDays,
             nowUtc,
             cancellationToken,
-            compute ?? Analyzer(null));
+            compute ?? Analyzer);
 
     private static Result Build(
         Func<int, IReadOnlyList<HistoryEntry>> readRecentHistory,

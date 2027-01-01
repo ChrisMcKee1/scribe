@@ -190,10 +190,7 @@ public partial class App : Application
         // DATA-O-01: compile the database's and the settings serializer's first use on a worker, against a throwaway
         // in-memory database, while the host is built; the banner's settings load below is then warm. Never awaited, and
         // it never faults.
-        if (perfFlags.IsOn(PerfFlags.DataLayerWarmUp))
-        {
-            _ = DataLayerWarmUp.Start();
-        }
+        _ = DataLayerWarmUp.Start();
 
         // Tray app: never exit just because a window closed; quit happens explicitly from the tray.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -224,7 +221,7 @@ public partial class App : Application
         // takes it through its constructor as the admission point for every outbound request.
         builder.Services.AddSingleton<VocabularyPublisher>();
 
-        builder.Services.AddScribeTelemetry(perfFlags, builder.Configuration);
+        builder.Services.AddScribeTelemetry(builder.Configuration);
         builder.Logging.ClearProviders();
         // Held in a static so Settings can report whether logging is ACTUALLY working rather
         // than displaying the folder it was asked to use. A packaged build was found writing
