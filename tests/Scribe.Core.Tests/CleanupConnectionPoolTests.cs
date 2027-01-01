@@ -11,31 +11,19 @@ using Scribe.Core.Libraries;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// PerfFlags.KeepIdleCleanupConnections: every cleanup client's shared transport keeps an idle connection for minutes
-/// instead of .NET's one, so a dictation after a pause skips a new connection and TLS handshake. Off must be exactly the
-/// handler every release before used; on, only the two pool times change, the hand-off stays just in front of the
-/// network, no redirect is followed and nothing is sent that would not have been.
+/// Every cleanup client's shared transport keeps an idle connection for minutes instead of .NET's one, so a dictation after
+/// a pause skips a new connection and TLS handshake. Only the two pool times differ from the handler the OpenAI client would
+/// use by itself: the hand-off stays just in front of the network, no redirect is followed and nothing is sent that would
+/// not have been.
 /// </summary>
 public sealed class CleanupConnectionPoolTests
 {
     private static readonly TimeSpan Bound = TimeSpan.FromSeconds(30);
 
     [Fact]
-    public void Off_the_shared_transport_sends_through_the_handler_every_release_before_used()
+    public void The_shared_transport_keeps_idle_connections_longer_and_bounds_their_lifetime()
     {
-        var network = Assert.IsType<HttpClientHandler>(VocabularyHandOffHandler.SharedNetworkFor(keepIdleConnections: false));
-
-        Assert.False(network.AllowAutoRedirect);
-        Assert.Same(network, VocabularyHandOffHandler.SharedNetworkFor(keepIdleConnections: false));
-        Assert.Same(
-            VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: false),
-            VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: false));
-    }
-
-    [Fact]
-    public void On_the_shared_transport_keeps_idle_connections_longer_and_bounds_their_lifetime()
-    {
-        var network = Assert.IsType<SocketsHttpHandler>(VocabularyHandOffHandler.SharedNetworkFor(keepIdleConnections: true));
+        var network = Assert.IsType<SocketsHttpHandler>(VocabularyHandOffHandler.SharedNetwork);
         using var dotnetDefault = new SocketsHttpHandler();
 
         Assert.False(network.AllowAutoRedirect);
@@ -45,23 +33,18 @@ public sealed class CleanupConnectionPoolTests
         Assert.NotEqual(Timeout.InfiniteTimeSpan, network.PooledConnectionLifetime);
         Assert.True(network.PooledConnectionLifetime >= network.PooledConnectionIdleTimeout);
 
-        // One of each for the process, and the two never share a pool.
-        Assert.Same(network, VocabularyHandOffHandler.SharedNetworkFor(keepIdleConnections: true));
-        Assert.Same(
-            VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: true),
-            VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: true));
-        Assert.NotSame(
-            VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: true),
-            VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: false));
+        // One for the process, so connections are pooled across reconfigurations.
+        Assert.Same(network, VocabularyHandOffHandler.SharedNetwork);
+        Assert.Same(VocabularyHandOffHandler.SharedTransport, VocabularyHandOffHandler.SharedTransport);
     }
 
     [Fact]
-    public void On_every_other_setting_is_what_the_old_handler_runs_with()
+    public void Every_other_setting_is_what_the_default_handler_runs_with()
     {
-        // HttpClientHandler runs on a SocketsHttpHandler it configures from its own properties; the flag's handler must
+        // HttpClientHandler runs on a SocketsHttpHandler it configures from its own properties; this handler must
         // reach the service the same way (same proxy, cookies, credentials, decompression, certificate checks, limits).
-        using var keeping = Assert.IsType<SocketsHttpHandler>(VocabularyHandOffHandler.CreateNetworkHandler(keepIdleConnections: true));
-        using var old = Assert.IsType<HttpClientHandler>(VocabularyHandOffHandler.CreateNetworkHandler(keepIdleConnections: false));
+        using var keeping = VocabularyHandOffHandler.CreateNetworkHandler();
+        using var old = new HttpClientHandler { AllowAutoRedirect = false };
 
         Assert.Equal(old.AllowAutoRedirect, keeping.AllowAutoRedirect);
         Assert.Equal(old.UseProxy, keeping.UseProxy);
@@ -81,24 +64,19 @@ public sealed class CleanupConnectionPoolTests
         Assert.Null(keeping.PlaintextStreamFilter);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task The_service_chooses_the_shared_transport_its_flag_names(bool on)
+    [Fact]
+    public async Task The_service_sends_through_the_shared_transport()
     {
-        var flags = on ? PerfFlags.Parse(PerfFlags.KeepIdleCleanupConnections) : PerfFlags.None;
-        await using var service = new TextCleanupService(NullLogger<TextCleanupService>.Instance, perfFlags: flags);
+        await using var service = new TextCleanupService(NullLogger<TextCleanupService>.Instance);
 
-        Assert.Same(VocabularyHandOffHandler.SharedTransportFor(keepIdleConnections: on), service.HandOffTransport());
+        Assert.Same(VocabularyHandOffHandler.SharedTransport, service.HandOffTransport());
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Either_way_the_hand_off_stays_in_front_of_the_network_no_redirect_is_followed_and_a_connection_is_reused(bool keepIdle)
+    [Fact]
+    public async Task The_hand_off_stays_in_front_of_the_network_no_redirect_is_followed_and_a_connection_is_reused()
     {
         await using var server = new LoopbackServer();
-        using var network = VocabularyHandOffHandler.CreateNetworkHandler(keepIdle);
+        using var network = VocabularyHandOffHandler.CreateNetworkHandler();
         using var transport = VocabularyHandOffHandler.CreateTransport(network);
 
         // No admission: refused before anything opens a connection.

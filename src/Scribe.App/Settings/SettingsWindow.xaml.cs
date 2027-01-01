@@ -129,7 +129,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     private readonly SettingsSectionLoad _failureLoad = new();
     private readonly SettingsSectionLoad _statsLoad = new();
 
-    // DeferSettingsPageData: whether the Diagnostics page has asked for its failures and speed figures yet.
+    // Whether the Diagnostics page has asked for its speed figures yet; its first visit reads them.
     private bool _diagnosticsDataRequested;
     private readonly PendingRowUpdates<long, AiRating> _ratingWrites = new();
 
@@ -390,15 +390,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         LoadLibrariesAsync();
         LoadSnippetsAsync();
 
-        // DeferSettingsPageData: History reads when its page shows (ShowPage always read it again then, and dropped the read
-        // made here), and the Diagnostics failures and speed figures when the Diagnostics page first shows.
-        if (!_perfFlags.IsOn(PerfFlags.DeferSettingsPageData))
-        {
-            LoadHistory();
-            LoadFailures();
-            LoadPerformanceStats();
-        }
-
+        // History, and the Diagnostics failures and speed figures, are read when their page shows (ShowPage), not here.
         openStages?.Mark("reads");
 
         // Reflect live cleanup-engine state (download progress, ready, errors) in the UI.
@@ -1040,7 +1032,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
             }
 
             LoadFailures();
-            if (!_diagnosticsDataRequested && _perfFlags.IsOn(PerfFlags.DeferSettingsPageData))
+            if (!_diagnosticsDataRequested)
             {
                 _diagnosticsDataRequested = true;
                 LoadPerformanceStats();
@@ -1958,23 +1950,11 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
             return;
         }
 
-        IReadOnlyList<CleanupFailure> failures;
-        int failureCount;
+        CleanupFailurePage page;
         try
         {
-            // BoundedDiagnosticsReads: the 20 rows shown and a count up to 10,000, instead of 10,000 rows with their
-            // samples to show 20 of them.
-            if (_perfFlags.IsOn(PerfFlags.BoundedDiagnosticsReads))
-            {
-                var page = await Task.Run(() => _failureLog.GetRecentPage(20, 10_000));
-                failures = page.Recent;
-                failureCount = page.Count;
-            }
-            else
-            {
-                failures = await Task.Run(() => _failureLog.GetRecent(10_000));
-                failureCount = failures.Count;
-            }
+            // The 20 rows shown and a count up to 10,000, never the samples of the rows it does not show.
+            page = await Task.Run(() => _failureLog.GetRecentPage(20, 10_000));
         }
         catch (Exception ex)
         {
@@ -1994,7 +1974,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         _failures.Clear();
-        foreach (var failure in failures.Take(20))
+        foreach (var failure in page.Recent)
         {
             _failures.Add(new FailureRow
             {
@@ -2006,8 +1986,8 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         SetFailuresListState(_noFailuresText, showGrid: _failures.Count > 0);
-        FailuresCountText.Text = failureCount > _failures.Count
-            ? $"Showing the 20 most recent of {failureCount:N0} failures."
+        FailuresCountText.Text = page.Count > _failures.Count
+            ? $"Showing the 20 most recent of {page.Count:N0} failures."
             : string.Empty;
         ClearFailuresButton.IsEnabled = true;
     }
@@ -4888,7 +4868,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         _infoDismissTimer?.Stop();
         CleanupWindowFit();
         CloseBusyAnimations();
-        _dictionaryStatus?.Close();
+        _dictionaryStatus.Close();
 
         // Reads still running off the UI thread finish on their own; these make sure nothing they
         // return is published to the closed window, and cancel the usage computation between steps.

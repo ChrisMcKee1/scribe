@@ -71,10 +71,6 @@ public static partial class UsageAnalyzer
     /// is vocabulary and <paramref name="mayShare"/> allows it (the usage report allows dictionary entries, and library
     /// entries only when AI cleanup may carry them, review finding A6). Null allows every term.
     /// </summary>
-    /// <param name="perfFlags">
-    /// Which of 0.5.1's counting changes run (<see cref="UsageCounting.From"/>). Null or none on is the counting 0.5.0
-    /// shipped; every combination returns the same snapshot.
-    /// </param>
     internal static Snapshot Compute(
         IEnumerable<HistoryEntry> entries,
         IEnumerable<DictionaryEntry> knownTerms,
@@ -83,13 +79,12 @@ public static partial class UsageAnalyzer
         Func<DictionaryEntry, bool>? mayShare,
         TimeZoneInfo? timeZone = null,
         int maxApps = 8,
-        int maxTerms = 16,
-        PerfFlags? perfFlags = null) =>
-        Compute(entries, knownTerms, sinceUtc, nowUtc, mayShare, timeZone, maxApps, maxTerms, perfFlags, out _);
+        int maxTerms = 16) =>
+        Compute(entries, knownTerms, sinceUtc, nowUtc, mayShare, timeZone, maxApps, maxTerms, out _);
 
     /// <summary>
-    /// Test seam: <see cref="Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int, PerfFlags)"/>
-    /// with the work its term counting did, so a test can hold each counting change to the work it avoids. The Usage page
+    /// Test seam: <see cref="Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int)"/>
+    /// with the work its term counting did, so a test can hold the counting to the work it avoids. The Usage page
     /// never calls it: its report calls the ordinary overload, which forwards here and discards the work, so the tests of
     /// that route observe it through <see cref="ObserveWork"/> instead (review finding LANG-IR-01).
     /// </summary>
@@ -102,7 +97,6 @@ public static partial class UsageAnalyzer
         TimeZoneInfo? timeZone,
         int maxApps,
         int maxTerms,
-        PerfFlags? perfFlags,
         out UsageWork work)
     {
         ArgumentNullException.ThrowIfNull(entries);
@@ -141,7 +135,7 @@ public static partial class UsageAnalyzer
             AverageWords: selected.Count == 0 ? 0 : words / (double)selected.Count,
             TopApps: apps,
             Trend: trend,
-            Terms: ExtractTerms(selected, knownTerms, maxTerms, mayShare, UsageCounting.From(perfFlags), out work),
+            Terms: ExtractTerms(selected, knownTerms, maxTerms, mayShare, out work),
             Granularity: granularity,
             LongestDictation: TimeSpan.FromMilliseconds(selected.Count == 0 ? 0 : selected.Max(entry => Math.Max(0, entry.AudioMilliseconds))));
     }
@@ -200,47 +194,19 @@ public static partial class UsageAnalyzer
     // The options of every phrase regex, the dictionary matcher's own (OrdinalPrefilter's guard is read with them).
     private const RegexOptions PhraseOptions = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
 
-    /// <summary>
-    /// Which of 0.5.1's usage counting changes run, each off by default (off is 0.5.0's counting). Read once per snapshot.
-    /// </summary>
-    /// <param name="SparseAggregation">
-    /// <see cref="PerfFlags.SparseUsageAggregation"/>: a dictation's counts reach its terms through a form-to-term index,
-    /// instead of every form of every known term being looked up in every dictation.
-    /// </param>
-    /// <param name="TermIndex">
-    /// <see cref="PerfFlags.UsageTermIndex"/>: an ASCII phrase's regex runs only on dictations where an ordinal ignore-case
-    /// search finds the phrase (<see cref="OrdinalPrefilter"/>), and is built only when it first has to run.
-    /// </param>
-    internal readonly record struct UsageCounting(bool SparseAggregation, bool TermIndex)
-    {
-        public static UsageCounting From(PerfFlags? flags) =>
-            flags is null
-                ? default
-                : new(flags.IsOn(PerfFlags.SparseUsageAggregation), flags.IsOn(PerfFlags.UsageTermIndex));
-    }
-
-    /// <summary>What one term count did: the work each of 0.5.1's usage counting changes exists to cut, for its tests.</summary>
+    /// <summary>What one term count did: the work the counting exists to keep small, for its tests.</summary>
     /// <remarks>
-    /// Counted on the shipping path whatever the flags, which is not free: with the flags off the counts are locals and this
-    /// struct, so they allocate nothing; each call does one add per known term, one check per phrase, one increment per
-    /// phrase regex run, one add per dictation the dense aggregation takes or per owner list the sparse one reaches, and one
-    /// read of the observer. With <see cref="PerfFlags.SparseUsageAggregation"/> on, its per-call index object holds one more
-    /// long.
+    /// Counted on the shipping path, which is not free: the counts are locals, this struct and one long in the per-call
+    /// index, so they allocate nothing of their own; each call does one check per phrase, one increment per phrase regex
+    /// run, one add per owner list reached, and one read of the observer.
     /// </remarks>
-    /// <param name="PhraseRegexesBuilt">Phrase regexes built: every phrase's, unless <see cref="PerfFlags.UsageTermIndex"/> is on.</param>
+    /// <param name="PhraseRegexesBuilt">Phrase regexes built: only those some dictation needed.</param>
     /// <param name="PhraseRegexRuns">
-    /// Phrase regexes run over a dictation: every phrase for every dictation, unless <see cref="PerfFlags.UsageTermIndex"/>
-    /// is on.
+    /// Phrase regexes run over a dictation: only where an ordinal ignore-case search finds the phrase, or cannot judge it
+    /// (<see cref="OrdinalPrefilter"/>).
     /// </param>
-    /// <param name="DenseFormProbes">
-    /// Form counts the dense aggregation looked up: every form of every known term for every dictation, unless
-    /// <see cref="PerfFlags.SparseUsageAggregation"/> is on.
-    /// </param>
-    /// <param name="OwnerVisits">
-    /// Terms <see cref="PerfFlags.SparseUsageAggregation"/> reached through the forms a dictation holds: each such form's
-    /// owners, per dictation.
-    /// </param>
-    internal readonly record struct UsageWork(int PhraseRegexesBuilt, long PhraseRegexRuns, long DenseFormProbes, long OwnerVisits);
+    /// <param name="OwnerVisits">Terms reached through the forms a dictation holds: each such form's owners, per dictation.</param>
+    internal readonly record struct UsageWork(int PhraseRegexesBuilt, long PhraseRegexRuns, long OwnerVisits);
 
     // ObserveWork's observer, set by a test for its own flow only: an AsyncLocal, so tests that run in parallel never see
     // each other's counts. Production never sets it.
@@ -261,7 +227,7 @@ public static partial class UsageAnalyzer
     }
 
     /// <summary>
-    /// The term list <see cref="Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int, PerfFlags)"/>
+    /// The term list <see cref="Compute(IEnumerable{HistoryEntry}, IEnumerable{DictionaryEntry}, DateTimeOffset, DateTimeOffset, Func{DictionaryEntry, bool}, TimeZoneInfo, int, int)"/>
     /// returns for entries already in its period, with the work it did (<see cref="UsageWork"/>).
     /// </summary>
     internal static IReadOnlyList<TermUsage> ExtractTermsForTesting(
@@ -269,16 +235,14 @@ public static partial class UsageAnalyzer
         IEnumerable<DictionaryEntry> knownTerms,
         int maxTerms,
         Func<DictionaryEntry, bool>? mayShare,
-        PerfFlags? perfFlags,
         out UsageWork work) =>
-        ExtractTerms(entries, knownTerms, maxTerms, mayShare, UsageCounting.From(perfFlags), out work);
+        ExtractTerms(entries, knownTerms, maxTerms, mayShare, out work);
 
     private static IReadOnlyList<TermUsage> ExtractTerms(
         IReadOnlyList<HistoryEntry> entries,
         IEnumerable<DictionaryEntry> knownTerms,
         int maxTerms,
         Func<DictionaryEntry, bool>? mayShare,
-        UsageCounting counting,
         out UsageWork work)
     {
         var known = knownTerms
@@ -317,7 +281,7 @@ public static partial class UsageAnalyzer
             }
             else
             {
-                phraseMatchers.Add(new PhraseMatcher(form, deferred: counting.TermIndex));
+                phraseMatchers.Add(new PhraseMatcher(form));
             }
         }
 
@@ -336,17 +300,10 @@ public static partial class UsageAnalyzer
         var seenNovelForms = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         // Each form's owners: a form belongs to every term that lists it, each term listing it once (its forms are distinct).
-        var sparse = counting.SparseAggregation ? new SparseTermCounts(known.ConvertAll(term => term.Forms)) : null;
+        var counts = new TermCounts(known.ConvertAll(term => term.Forms));
 
-        // The work counts (UsageWork, whose remarks give their cost) are plain sums; a dictation the dense loop aggregates
-        // adds all its probes at once.
+        // A work count (UsageWork, whose remarks give its cost): a plain sum.
         long phraseRegexRuns = 0;
-        long denseFormProbes = 0;
-        var formsPerDictation = 0;
-        foreach (var term in known)
-        {
-            formsPerDictation += term.Forms.Count;
-        }
 
         foreach (var entry in entries)
         {
@@ -380,7 +337,7 @@ public static partial class UsageAnalyzer
             }
 
             // Once per dictation: whether an ordinal search may rule an ASCII phrase out of it (OrdinalPrefilter).
-            var prefilter = counting.TermIndex && OrdinalPrefilter.IsSound(text);
+            var prefilter = OrdinalPrefilter.IsSound(text);
             foreach (var matcher in phraseMatchers)
             {
                 if (prefilter && matcher.Ascii && !OrdinalPrefilter.MayMatch(text, matcher.Text))
@@ -396,29 +353,7 @@ public static partial class UsageAnalyzer
                 }
             }
 
-            if (sparse is not null)
-            {
-                sparse.Add(formCounts, termDictations, termOccurrences);
-                continue;
-            }
-
-            denseFormProbes += formsPerDictation;
-            for (var i = 0; i < known.Count; i++)
-            {
-                // Max across forms, not the sum: pattern and replacement describe the same
-                // spoken term, so summing would double count one utterance.
-                var count = 0;
-                foreach (var form in known[i].Forms)
-                {
-                    count = Math.Max(count, formCounts.GetValueOrDefault(form));
-                }
-
-                if (count > 0)
-                {
-                    termDictations[i]++;
-                    termOccurrences[i] += count;
-                }
-            }
+            counts.Add(formCounts, termDictations, termOccurrences);
         }
 
         var phraseRegexesBuilt = 0;
@@ -430,7 +365,7 @@ public static partial class UsageAnalyzer
             }
         }
 
-        work = new UsageWork(phraseRegexesBuilt, phraseRegexRuns, denseFormProbes, sparse?.OwnerVisits ?? 0);
+        work = new UsageWork(phraseRegexesBuilt, phraseRegexRuns, counts.OwnerVisits);
         WorkObserver.Value?.Invoke(work);
 
         var results = new List<TermUsage>();
@@ -517,29 +452,16 @@ public static partial class UsageAnalyzer
         return date.AddDays(-offset);
     }
 
-    // A phrase and its regex: built at once (0.5.0), or, under UsageTermIndex, the first time a dictation needs it. An
-    // escaped literal always compiles, so building it later changes no outcome.
-    private sealed class PhraseMatcher
+    // A phrase and its regex, built the first time a dictation needs it. An escaped literal always compiles, so building it
+    // later changes no outcome.
+    private sealed class PhraseMatcher(string text)
     {
         private Regex? _pattern;
 
-        public PhraseMatcher(string text, bool deferred)
-        {
-            Text = text;
-            if (deferred)
-            {
-                Ascii = System.Text.Ascii.IsValid(text);
-            }
-            else
-            {
-                _pattern = CreatePhraseRegex(text);
-            }
-        }
+        public string Text { get; } = text;
 
-        public string Text { get; }
-
-        // Whether OrdinalPrefilter may rule the phrase out; only read under UsageTermIndex.
-        public bool Ascii { get; }
+        // Whether OrdinalPrefilter may rule the phrase out.
+        public bool Ascii { get; } = System.Text.Ascii.IsValid(text);
 
         public Regex Pattern => _pattern ??= CreatePhraseRegex(Text);
 
@@ -549,15 +471,16 @@ public static partial class UsageAnalyzer
     /// <summary>The options every phrase regex is built with, for the test that holds them to the matcher's.</summary>
     internal static RegexOptions PhraseRegexOptions => PhraseOptions;
 
-    // SparseUsageAggregation: a dictation's form counts reach the terms through each form's owners, giving every term the
-    // largest count among its forms, as the dense loop does, without visiting the terms none of its forms reached.
-    private sealed class SparseTermCounts
+    // A dictation's form counts reach the terms through each form's owners, giving every term the largest count among its
+    // forms (not their sum: a pattern and its replacement describe one spoken term, so a sum would count one utterance
+    // twice), without visiting the terms none of its forms reached.
+    private sealed class TermCounts
     {
         private readonly Dictionary<string, List<int>> _owners = new(StringComparer.OrdinalIgnoreCase);
         private readonly int[] _dictationMax;
         private readonly List<int> _touched = [];
 
-        public SparseTermCounts(IReadOnlyList<List<string>> formsByTerm)
+        public TermCounts(IReadOnlyList<List<string>> formsByTerm)
         {
             for (var i = 0; i < formsByTerm.Count; i++)
             {

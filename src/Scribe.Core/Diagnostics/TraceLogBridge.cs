@@ -4,9 +4,9 @@ using Microsoft.Extensions.Logging;
 namespace Scribe.Core.Diagnostics;
 
 /// <summary>
-/// Writes Scribe's finished spans to the file log, for both ways the app can collect them: the OpenTelemetry SDK's
-/// processor (<c>LogTraceProcessor</c>, today's path) and, with <see cref="PerfFlags.LightTraceBridge"/> and nothing
-/// configuring OpenTelemetry, a plain <see cref="ActivityListener"/> that decides exactly as the SDK would (DATA-O-03).
+/// Writes Scribe's finished spans to the file log, for both ways the app can collect them: a plain
+/// <see cref="ActivityListener"/> that decides exactly as the OpenTelemetry SDK would (DATA-O-03), and, when anything
+/// configures OpenTelemetry, the SDK's own processor (<c>LogTraceProcessor</c>).
 /// </summary>
 /// <remarks>
 /// With no OTLP endpoint the SDK's only consumer is the log bridge, yet building its TracerProvider on the UI thread at

@@ -532,7 +532,7 @@ dotnet run -c Release --project tools/Scribe.Benchmarks -- --scribe-default-job 
 dotnet run -c Release --project tools/Scribe.Benchmarks -- --soak
 # Cold starts, which BenchmarkDotNet cannot show: fresh child processes build the host App.StartAsync builds (Core
 # services, telemetry, a temp data folder, never yours) and make the banner's first settings load. warmup
-# (DataLayerWarmUp), trace (LightTraceBridge) or integrity (OverlappedIntegrityCheck, with --mb of recordings).
+# (DataLayerWarmUp), trace (the SDK against TraceLogListener) or integrity (OverlappedIntegrityCheck, with --mb of recordings).
 dotnet run -c Release --project tools/Scribe.Benchmarks -- --startup-probe warmup --runs 15 [--affinity 2]
 
 # Offline AI-cleanup quality eval (no network, no judge model)
@@ -593,7 +593,7 @@ the maintainer approved as the new default ships on instead, and its flag, named
 path back for one release, for comparison; remove the name, and the old path with it, after that release (none is left:
 the last three went after 0.6.0). Add the name to `PerfFlags`' known list and a constant, take `PerfFlags` from the container, and test both paths. A
 name lands with the code that reads it and goes with it: `PerfFlagsTests` fails for a known name that nothing in `src` reads.
-The app reads the flags once, at the top of `StartAsync`, because the log writer and the data layer's warm-up start
+The app reads the flags once, at the top of `StartAsync`, because the overlapped integrity check can start
 before the host exists, and hands the container that same instance in place of `AddScribeCore`'s registration, so every
 reader in the process sees one answer. The session
 banner's `perf:` line lists the names that are on and counts unknown ones, never echoing the value. A change proven
@@ -634,30 +634,33 @@ of the dictionary's regexes (0.05 ms on a usual dictation), fewer statements in 
 Settings window savings under a millisecond or two each, the diagnostics zip on a worker (0.15 s, on a button click) and
 a speech on the NPU switch that only wrote a log line.
 
+Eleven more became the only path in the same change, with no flag to bring the old path back: the data layer's warm-up, the
+trace listener, busy indicators that stop when hidden, the kept cleanup connections, the two usage counting changes, the
+coalesced dictionary status, one count for Select everything, the Diagnostics page's late and bounded reads, and no
+Velopack hook in a packaged process. Nine stay off, on trial or as timing: `AsyncDeviceList`, `CaptureTimingDiagnostics`,
+`CleanupPhaseTelemetry`, `HookPriorityAboveNormal`, `HookRecoveryObservations`, `InputTimings`, `OverlappedIntegrityCheck`,
+`PreciseLocalTypingSettle` and `StartupStageTiming`. (`MaiTranscribeSpeech` is the Store's feature gate, not a trial.)
+
 InjectionLab's `--strict-validation` is a tool option, not a product flag. It keeps terminal newlines, checks the typed
 Enter modifiers, and reports producer return and observed target consumption separately. Its `--target-process` option
 simulates a pacing choice, not that target's implementation. Build this tool during headless work, never run it on a
 desktop in use. The strict classifier tests have no window or clipboard; real-target validation remains a separate gate.
 
-The usage counting flags (0.5.1), each off by default, the old path kept beside it and tested against it:
+The Usage page's counting reaches a dictation's terms through a form-to-term index instead of looking every form of every
+known term up in every dictation, and runs an ASCII phrase's regex only on the dictations where an ordinal ignore-case
+search finds the phrase, building it only when it first has to run (the phrase regexes use the matcher's options for that
+reason). That search is sound only in a text without the characters the regex engine equates with ASCII that
+`OrdinalIgnoreCase` does not (U+212A KELVIN SIGN on .NET 10): `OrdinalPrefilter` reads that set from the engine at run time,
+never from a list, `OrdinalPrefilterTests` fails if a runtime changes it, and a text holding one runs every regex. The
+counting as it was in 0.5.0 stays in the tests as the oracle (`UsageAnalyzerMemoryTests.Oracle`) and decides every term
+over `UsageEquivalenceCorpus`.
 
-- `SparseUsageAggregation` and `UsageTermIndex`, independent of each other: the Usage page's counting. The first reaches
-  a dictation's terms through a form-to-term index instead of looking every form of every known term up in every
-  dictation; the second runs an ASCII phrase's regex only on the dictations where the same search finds the phrase, and
-  builds it only when it first has to run (the phrase regexes use the matcher's options for that reason). That search is
-  sound only in a text without the characters the regex engine equates with ASCII that `OrdinalIgnoreCase` does not
-  (U+212A KELVIN SIGN on .NET 10): `OrdinalPrefilter` reads that set from the engine at run time, never from a list,
-  `OrdinalPrefilterTests` fails if a runtime changes it, and a text holding one runs every regex.
-  `UsageEquivalenceCorpus` runs the old path against all four combinations.
-
-An output oracle passes with a skip gone as well as with it, so each of these flags also has a test of the work it saves,
-counted through a test seam on the route production takes and worked out by hand: the form lookups, owners reached and
-phrase regexes run by one Usage page load, `UsageReport.Build` with the flags,
-observed through `UsageAnalyzer.ObserveWork` (an AsyncLocal, so tests running in parallel never see each other's counts;
-`The_usage_page_s_report_does_the_counting_work_its_flags_choose`). Switching an optimization off in the code, or dropping
-the flags on the way to it, fails a work test. The seam runs on the shipping path whatever the flags and is not free: no
-allocation with the flags off; each page load does one add per known term, one check per phrase, one increment per phrase
-regex run, one add per dictation or owner list, and one AsyncLocal read.
+An output oracle passes with a saving gone as well as with it, so the work is tested too, counted through a test seam on
+the route production takes and worked out by hand: the owners reached and the phrase regexes built and run by one Usage
+page load, `UsageReport.Build`, observed through `UsageAnalyzer.ObserveWork` (an AsyncLocal, so tests running in parallel
+never see each other's counts; `The_usage_page_s_report_does_only_the_counting_work_it_needs`). The seam runs on the
+shipping path and is not free: each page load does one check per phrase, one increment per phrase regex run, one add per
+owner list and one AsyncLocal read.
 
 The preparation budget is always on. From 0.5.7, the readying request with whole vocabulary
 selected carries only a leading run up to `ContextBudget.MaxPreparationVocabularyTokens` (4,096 estimated tokens,
@@ -666,27 +669,27 @@ original request text. A prompt that fits a 131,072-token context can still take
 read. It does not change context allocation or retention. `BoundedLocalPreparationTests` checks both routes, exact actual
 glossary text, prefix bounds and Never.
 
-`KeepIdleCleanupConnections` (off by default) keeps a remote cleanup's connection between dictations. Every OpenAI
-client shares one transport (`VocabularyHandOffHandler.SharedTransportFor`) over `HttpClientHandler`, whose pool closes a
-connection idle for .NET's default of one minute, so a dictation after a pause paid a new connection and TLS handshake:
-in 670 Microsoft Foundry cleanups (October 26 to November 1, 2026, the attempt line), the median request took 1,258 ms
-within 60 s of the previous one and about 1,600 ms at 60 to 120 s, with the same cached tokens. With the flag the
+A remote cleanup's connection is kept between dictations. Every OpenAI client shares one transport
+(`VocabularyHandOffHandler.SharedTransport`). The client's own default, an `HttpClientHandler`, closes a connection idle
+for .NET's default of one minute, so a dictation after a pause paid a new connection and TLS handshake: in 670 Microsoft
+Foundry cleanups (October 26 to November 1, 2026, the attempt line), the median request took 1,258 ms within 60 s of the
+previous one and about 1,600 ms at 60 to 120 s, with the same cached tokens. The shared
 transport sends through a `SocketsHttpHandler` (what `HttpClientHandler` runs on, every other setting the same, redirects
 still refused) with `PooledConnectionIdleTimeout` 5 minutes and `PooledConnectionLifetime` 15 minutes
-(`KeptIdleTimeout`, `KeptConnectionLifetime`); the old handler has no lifetime bound. The hand-off stays just in front of
+(`KeptIdleTimeout`, `KeptConnectionLifetime`); the default has no lifetime bound. The hand-off stays just in front of
 the network, nothing is added to or removed from any request, `store=false` and the prompt cache options are untouched,
 and no request is sent to keep a connection open (a readying request never goes to a remote service). Measured against a
 Microsoft Foundry resource on November 1, 2026: its front end closes an idle connection itself after about 130 s, HTTP/1.1
 and HTTP/2 alike, with a FIN the pool sees (the next request opens a new connection, about 300 ms slower, and fails
 nothing), and a reused connection answered an unauthenticated request in about 80 ms against 340 to 430 ms on a new one.
-So there the flag helps only a dictation 60 to about 130 s after the previous one (about one in six of those 670); past
+So there it helps only a dictation 60 to about 130 s after the previous one (about one in six of those 670); past
 that the front end has closed the connection, and past about 30 minutes the prompt cache has expired too. It applies to
 every client of the shared transport (Foundry Local's loopback client and another AI service as well); Ollama's own API
-keeps its own handler. `CleanupConnectionPoolTests` pins both flag states: the handler and its settings, the service's
-choice, and, over a loopback server, the hand-off in front, no redirect followed and one connection reused. To judge it,
+keeps its own handler. `CleanupConnectionPoolTests` pins the handler and its settings, the service's use of it, and,
+over a loopback server, the hand-off in front, no redirect followed and one connection reused. To judge it,
 bucket the single-request attempt lines by the time since the previous attempt ended (the line's time less its request
-time, against the previous line's time) and compare the 60 to 130 s bucket's median with and without the flag; with
-`CleanupPhaseTelemetry` on as well, its `headers N ms` holds the connection setup.
+time, against the previous line's time) and compare the 60 to 130 s bucket's median with the one within 60 s; with
+`CleanupPhaseTelemetry` on, its `headers N ms` holds the connection setup.
 
 The changes proven by an oracle need no flag: the phrase regexes built without `Compiled`
 (`UsageAnalyzerTests.Cheap_path_matches_legacy_terms_for_seeded_histories`,
@@ -910,8 +913,7 @@ cause of one.**
   or an app name) are shown, a wrong-shaped value shows as `(omitted)`, and unknown tags are counted as
   `omitted_tags=N`, never rendered. Every `SetTag`/`AddTag` key must be a `ScribeTelemetry` constant
   with a policy entry; `TelemetrySourceContractTests` scans the source and fails otherwise.
-- **Spans can reach the log without the OpenTelemetry SDK** (DATA-O-03, `PerfFlags.LightTraceBridge`,
-  off by default). With the flag on and nothing configuring OpenTelemetry (no setting named `OTEL_*` in
+- **Spans reach the log without the OpenTelemetry SDK** (DATA-O-03). With nothing configuring OpenTelemetry (no setting named `OTEL_*` in
   the environment or the host's configuration, no `OTEL_DIAGNOSTICS.json` in the working or app folder),
   `AddScribeTelemetry` registers `TraceLogListener` instead of the SDK: an `ActivityListener` that
   decides exactly as OpenTelemetry 1.18.0 does with its default ParentBased(AlwaysOn) sampler
@@ -2467,9 +2469,8 @@ change the sums and needs a decision (and probably a flag) of its own.
   data was created by a newer version of Scribe. Please install the latest version." (from `StartAsync`,
   or from `AbandonStartup` if `NewerDatabaseSchemaException` surfaces anywhere else), and a data folder
   that cannot be created shows its own notice. Both then shut down cleanly.
-- **The data layer can be warmed on a worker** (DATA-O-01, `PerfFlags.DataLayerWarmUp`, off by default).
-  Right after reading the flags, `StartAsync` starts `DataLayerWarmUp` and never awaits it: the same
-  repository code runs once against a throwaway in-memory database (`ScribeDatabase.CreateInMemory`), so
+- **The data layer is warmed on a worker** (DATA-O-01). Right after reading the flags, `StartAsync` starts
+  `DataLayerWarmUp` and never awaits it: the same repository code runs once against a throwaway in-memory database (`ScribeDatabase.CreateInMemory`), so
   the banner's settings load, the database's first use on the UI thread, finds SQLite, Microsoft.Data.Sqlite
   and the settings serializer compiled. It touches no file or path, starts nothing that outlives it (no
   `HistoryRepository`), logs nothing and swallows every failure, so it can never reach `AbandonStartup`
@@ -2968,14 +2969,14 @@ Each of these compiled warning-clean and showed only at run time or in a render,
   `RefreshDictionaryStatus` and `RefreshWordPackList`. The `Header` stays the tab's plain name, because UI Automation, Find
   a setting (`SelectDictionarySearchTab`) and `SettingsSearchIndexTests` read it; the selected tab keeps WPF-UI's
   `TabViewItemForegroundSelected`, which the tab's content inherits.
-- **A busy indicator that hides keeps the UI thread working** (0.5.1, `StopInactiveProgress`, off by default). WPF keeps
+- **A busy indicator that hides keeps the UI thread working, unless its clocks are stopped.** WPF keeps
   scheduling render passes while any animation clock is running or interactively paused. WPF-UI 4.3.0's indeterminate
   ProgressRing only pauses its storyboard when it hides (and resumes it when enabled, even while hidden), and WPF's
   ProgressBar only detaches its glow animation when it hides, which leaves that clock running until a collection; a reload
   of the ring's tree adds one more running clock. After a status row's spinner or a Dictionary busy bar had been shown,
   an idle Settings window, open or closed, kept running about 64 render-priority dispatcher operations a second
   (offscreen probe, render ops counted, not presented frames; UI-thread cycles 57 to 84 megacycles a second, not converted
-  to time, against 0.1 and no render operations with the flag). With the flag, `BusyRingAnimation` and `BusyBarAnimation`
+  to time, against 0.1 and no render operations once stopped). `BusyRingAnimation` and `BusyBarAnimation`
   (`Settings\BusyAnimation.cs`) animate them only while shown: `IsVisible`, which folds in the busy state, the page, an
   ancestor, an unloaded tree and a closed window (the decision is `BusyAnimationLifecycle`, Core, tested). Hiding stops
   and removes the clocks and showing starts them again with no status update; a ring that is shown but disabled keeps
@@ -2984,12 +2985,12 @@ Each of these compiled warning-clean and showed only at run time or in a render,
   clock they stop: offscreen renders are pixel-identical to the originals in light, dark and contrast, at 100% and 225%
   text and 96 and 168 DPI. A new spinner or indeterminate bar must join them (`BusyAnimationSourceTests` fails
   otherwise), and a WPF-UI upgrade re-checks the style copy against WPF-UI's ProgressBar.xaml.
-- **The Settings window's 0.5.1 performance flags keep their own invariants** (all off by default). With
-  `CoalesceDictionaryStatus` every Your words refresh goes through `QueueDictionaryStatusRefresh` (one posted refresh per
-  burst), `RefreshDictionaryStatusForRowChange` (at once, as a row change always refreshed) or `BatchDictionaryStatus` (a
-  bulk edit: one refresh at its end, before anything selects or scrolls to a new row); a new bulk edit is a batch too.
-  With `DeferSettingsPageData` the Diagnostics failures and speed figures load when that page first
-  shows, and with `AsyncDeviceList` the microphone picker shows `MicrophoneChoices.Loading` until the list is read.
+- **The Settings window's late and coalesced reads keep their own invariants.** Every Your words refresh goes through
+  `QueueDictionaryStatusRefresh` (one posted refresh per burst), `RefreshDictionaryStatusForRowChange` (at once, as a
+  row change always refreshed) or `BatchDictionaryStatus` (a bulk edit: one refresh at its end, before anything selects
+  or scrolls to a new row); a new bulk edit is a batch too. History, the Diagnostics failures (the 20 shown and a count)
+  and the speed figures load when their page shows, never in the constructor, and with `AsyncDeviceList` (off by
+  default) the microphone picker shows `MicrophoneChoices.Loading` until the list is read.
 
 ## Azure authentication (read before touching credentials)
 

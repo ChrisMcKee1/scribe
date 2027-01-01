@@ -7,7 +7,7 @@ using Scribe.Core.Persistence;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// DATA-O-01 (<see cref="PerfFlags.DataLayerWarmUp"/>): the data layer's first use is compiled on a worker against a
+/// DATA-O-01: the data layer's first use is compiled on a worker against a
 /// throwaway in-memory database, touching no file, never faulting, and changing nothing the real database decides. The
 /// provider's one-time initialization runs once and holds a second caller until it has returned.
 /// </summary>
@@ -42,17 +42,13 @@ public sealed class DataLayerWarmUpTests
     }
 
     [Fact]
-    public void The_warm_up_is_started_only_by_its_flag_first_and_never_awaited()
+    public void The_warm_up_is_started_once_first_and_never_awaited()
     {
         var app = File.ReadAllText(Path.Combine(RepositoryRoot(), "src", "Scribe.App", "App.xaml.cs")).ReplaceLineEndings("\n");
 
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(app, "DataLayerWarmUp\\.Start\\(\\)"));
-        Assert.Contains(
-            "if (perfFlags.IsOn(PerfFlags.DataLayerWarmUp))\n        {\n            _ = DataLayerWarmUp.Start();\n        }",
-            app,
-            StringComparison.Ordinal);
         var start = app.IndexOf("_ = DataLayerWarmUp.Start();", StringComparison.Ordinal);
-        Assert.True(start < app.IndexOf("paths = AppPaths.CreateForStartup();", StringComparison.Ordinal));
+        Assert.True(start >= 0 && start < app.IndexOf("paths = AppPaths.CreateForStartup();", StringComparison.Ordinal));
         Assert.True(start < app.IndexOf("var builder = Host.CreateApplicationBuilder();", StringComparison.Ordinal));
     }
 

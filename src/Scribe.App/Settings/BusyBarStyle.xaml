@@ -1,5 +1,5 @@
 <!--
-    The busy bars' style while StopInactiveProgress is on: WPF-UI 4.3.0's ProgressBar style
+    The busy bars' style: WPF-UI 4.3.0's ProgressBar style
     (src/Wpf.Ui/Controls/ProgressBar/ProgressBar.xaml, MIT License, Copyright (C) Leszek Pomianowski and WPF UI
     Contributors), copied whole. The one change is the glow's name: ScribeBusyGlow instead of PART_GlowRect, so
     ProgressBar's own code never animates it (it detaches its glow animation when the bar hides but never stops it,

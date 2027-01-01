@@ -228,8 +228,7 @@ Flag when the diff:
 
 `ScribeTelemetry` (`src/Scribe.Core/Diagnostics/ScribeTelemetry.cs`) is the single `ActivitySource`,
 named `Scribe.Dictation`. `TelemetryRegistration.AddScribeTelemetry` bridges spans to the file log via
-`LogTraceProcessor` (or `TraceLogListener` / `TraceLogBridge` when `PerfFlags.LightTraceBridge` is on and
-no `OTEL_*` configuration is present) and adds an OTLP exporter **only** when
+`TraceLogListener` / `TraceLogBridge` (or the SDK's `LogTraceProcessor` when `OTEL_*` configuration is present) and adds an OTLP exporter **only** when
 `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 
 `LogTraceProcessor`, `TraceLogBridge`, and `TraceTagScrubProcessor` (in front of any OTLP exporter) all

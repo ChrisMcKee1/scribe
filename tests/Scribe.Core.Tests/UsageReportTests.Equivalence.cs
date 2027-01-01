@@ -7,7 +7,7 @@ using Oracle = Scribe.Core.Tests.UsageAnalyzerMemoryTests.Oracle;
 
 namespace Scribe.Core.Tests;
 
-// The report half of the usage merge gates (combined.md rows 1 and 2; sign-off SIG-LANG-01): the whole report, its
+// The report half of the usage merge gates (sign-off SIG-LANG-01): the whole report, its
 // snapshot and the scope its shareable labels bind to, is what the report gave when its snapshot came from UsageAnalyzer
 // as it was at 10c9a0b (UsageAnalyzerMemoryTests.Oracle).
 public sealed partial class UsageReportTests
@@ -37,21 +37,16 @@ public sealed partial class UsageReportTests
                         var expected = UsageReport.Build(
                             _ => history, () => dictionary, () => vocabulary, periodDays, Now, CancellationToken.None, legacy);
 
-                        // Row 1's code with no flag on, then every combination of the counting flags (rows 2, 8 and 12).
-                        foreach (var flags in UsageEquivalenceCorpus.FlagCombinations)
-                        {
-                            var actual = UsageReport.Build(
-                                _ => history, () => dictionary, () => vocabulary, periodDays, Now, CancellationToken.None,
-                                UsageReport.Analyzer(PerfFlags.Parse(flags)));
-                            var context = $"{culture} round {round} period {periodDays?.ToString() ?? "all"} flags '{flags}'";
+                        var actual = UsageReport.Build(
+                            _ => history, () => dictionary, () => vocabulary, periodDays, Now, CancellationToken.None);
+                        var context = $"{culture} round {round} period {periodDays?.ToString() ?? "all"}";
 
-                            UsageEquivalenceCorpus.AssertSameSnapshot(expected.Snapshot, actual.Snapshot, context);
-                            Assert.Equal(expected.PeriodCapped, actual.PeriodCapped);
-                            Assert.Equal(expected.LibraryScope.Generation, actual.LibraryScope.Generation);
-                            Assert.Equal(
-                                expected.LibraryScope.PermittedContent.OrderBy(pair => pair.Key, StringComparer.Ordinal),
-                                actual.LibraryScope.PermittedContent.OrderBy(pair => pair.Key, StringComparer.Ordinal));
-                        }
+                        UsageEquivalenceCorpus.AssertSameSnapshot(expected.Snapshot, actual.Snapshot, context);
+                        Assert.Equal(expected.PeriodCapped, actual.PeriodCapped);
+                        Assert.Equal(expected.LibraryScope.Generation, actual.LibraryScope.Generation);
+                        Assert.Equal(
+                            expected.LibraryScope.PermittedContent.OrderBy(pair => pair.Key, StringComparer.Ordinal),
+                            actual.LibraryScope.PermittedContent.OrderBy(pair => pair.Key, StringComparer.Ordinal));
 
                         if (round == 0 && periodDays is null)
                         {

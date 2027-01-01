@@ -3,8 +3,7 @@ using Scribe.Core.Models;
 namespace Scribe.Core.Persistence;
 
 /// <summary>
-/// Compiles the data layer's first use on a worker while startup does other work (DATA-O-01,
-/// <see cref="Diagnostics.PerfFlags.DataLayerWarmUp"/>).
+/// Compiles the data layer's first use on a worker while startup does other work (DATA-O-01).
 /// </summary>
 /// <remarks>
 /// The session banner's settings load is the first thing that opens the database, on the UI thread before the tray and the

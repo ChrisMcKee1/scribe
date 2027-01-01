@@ -3,7 +3,7 @@ using Scribe.Core.Settings;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// CoalesceDictionaryStatus: the Dictionary page's status refresh runs once per burst of row notifications and once per
+/// The Dictionary page's status refresh runs once per burst of row notifications and once per
 /// bulk edit, always after the last change, and never after the window closed.
 /// </summary>
 public sealed class StatusRefreshSchedulerTests
