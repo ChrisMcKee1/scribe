@@ -7,7 +7,7 @@ using Oracle = Scribe.Core.Tests.UsageAnalyzerMemoryTests.Oracle;
 
 namespace Scribe.Core.Tests;
 
-// The usage merge gates of the language work (combined.md rows 1, 2, 4 and 8; sign-off SIG-LANG-01). The oracle is
+// The usage merge gates of the language work (sign-off SIG-LANG-01). The oracle is
 // UsageAnalyzer as it was at 10c9a0b, verbatim (UsageAnalyzerMemoryTests.Oracle): a MatchCollection per phrase per
 // dictation, a params array per token trim, and compiled phrase regexes. It decides every term record.
 public sealed partial class UsageAnalyzerTests
@@ -15,8 +15,9 @@ public sealed partial class UsageAnalyzerTests
     [Fact]
     public void Cheap_path_matches_legacy_terms_for_seeded_histories()
     {
-        // Row 1 (no flag): Regex.Count, span trims and interpreted phrase regexes return what the old code returned, as
-        // unbounded ordered records with their sharing, for Astra's corpus under three cultures.
+        // Regex.Count, span trims, interpreted phrase regexes built only when a dictation needs them, and counts that reach a
+        // term only through its forms return what the old code returned, as unbounded ordered records with their sharing, for
+        // Astra's corpus under three cultures.
         var cases = 0;
         foreach (var culture in UsageEquivalenceCorpus.Cultures)
         {
@@ -39,36 +40,7 @@ public sealed partial class UsageAnalyzerTests
     }
 
     [Fact]
-    public void Every_counting_flag_set_matches_legacy_terms_for_seeded_histories()
-    {
-        // Rows 2 and 8: each flag, alone and together, over the same corpus and cultures, called twice (a second call
-        // must not see anything the first one left behind). The old code runs once per case; its compiled phrase regexes
-        // are what makes it slow.
-        foreach (var culture in UsageEquivalenceCorpus.Cultures)
-        {
-            UsageEquivalenceCorpus.InCulture(culture, () =>
-            {
-                foreach (var (name, terms, texts) in UsageEquivalenceCorpus.Scenarios())
-                {
-                    var history = UsageEquivalenceCorpus.History(texts);
-                    var expected = LegacyTerms(history, terms);
-                    foreach (var flags in UsageEquivalenceCorpus.FlagCombinations)
-                    {
-                        var perfFlags = PerfFlags.Parse(flags);
-                        for (var call = 0; call < 2; call++)
-                        {
-                            var actual = UsageAnalyzer.ExtractTermsForTesting(
-                                history, terms, int.MaxValue, UsageEquivalenceCorpus.MayShare, perfFlags, out _);
-                            UsageEquivalenceCorpus.AssertSameTerms(expected, actual, $"{culture} {name} flags '{flags}' call {call}");
-                        }
-                    }
-                }
-            });
-        }
-    }
-
-    [Fact]
-    public void Every_counting_flag_set_gives_the_legacy_snapshot_for_generated_histories()
+    public void The_counting_gives_the_legacy_snapshot_for_generated_histories()
     {
         // The whole snapshot (words, apps, trend, terms with sharing), bounded as the page asks for it and unbounded, over
         // every shipped row and over random slices of them.
@@ -84,13 +56,9 @@ public sealed partial class UsageAnalyzerTests
                 var expected = Oracle.Compute(
                     history, terms, since, UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare, TimeZoneInfo.Utc, 8, maxTerms);
                 Assert.Contains(expected.Terms, term => term.Covered);
-                foreach (var flags in UsageEquivalenceCorpus.FlagCombinations)
-                {
-                    var actual = UsageAnalyzer.Compute(
-                        history, terms, since, UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare, TimeZoneInfo.Utc, 8, maxTerms,
-                        PerfFlags.Parse(flags));
-                    UsageEquivalenceCorpus.AssertSameSnapshot(expected, actual, $"round {round} max {maxTerms} flags '{flags}'");
-                }
+                var actual = UsageAnalyzer.Compute(
+                    history, terms, since, UsageEquivalenceCorpus.Now, UsageEquivalenceCorpus.MayShare, TimeZoneInfo.Utc, 8, maxTerms);
+                UsageEquivalenceCorpus.AssertSameSnapshot(expected, actual, $"round {round} max {maxTerms}");
             }
         }
     }
@@ -101,7 +69,7 @@ public sealed partial class UsageAnalyzerTests
     [InlineData(64)]
     [InlineData(256)]
     [InlineData(1_024)]
-    public void Long_delimited_tokens_are_counted_as_the_old_code_counted_them_under_every_flag_set(int segments)
+    public void Long_delimited_tokens_are_counted_as_the_old_code_counted_them(int segments)
     {
         // Path-like tokens of many segments, combining marks, .NET, C#, dotted tokens, a-a inside a-a-a and supplementary
         // characters, each form its own term so every per-form count is compared.
@@ -128,57 +96,41 @@ public sealed partial class UsageAnalyzerTests
         var history = UsageEquivalenceCorpus.History(texts);
         var expected = LegacyTerms(history, terms);
         Assert.Contains(expected, term => term.Covered);
-        foreach (var flags in UsageEquivalenceCorpus.FlagCombinations)
-        {
-            var actual = UsageAnalyzer.ExtractTermsForTesting(
-                history, terms, int.MaxValue, UsageEquivalenceCorpus.MayShare, PerfFlags.Parse(flags), out _);
-            UsageEquivalenceCorpus.AssertSameTerms(expected, actual, $"{segments} segments, flags '{flags}'");
-        }
+        var actual = UsageAnalyzer.ExtractTermsForTesting(
+            history, terms, int.MaxValue, UsageEquivalenceCorpus.MayShare, out _);
+        UsageEquivalenceCorpus.AssertSameTerms(expected, actual, $"{segments} segments");
     }
 
     [Fact]
-    public void The_term_index_builds_only_the_phrase_regexes_a_dictation_may_need()
+    public void Only_the_phrase_regexes_a_dictation_may_need_are_built()
     {
-        // Row 8's operation count: every phrase regex is built on the old path, and under UsageTermIndex only those of phrases
-        // an ordinal search finds in some dictation (or that it cannot judge: non-ASCII, or a dictation holding U+212A).
+        // A phrase's regex is built only when an ordinal search finds the phrase in some dictation (or cannot judge it:
+        // non-ASCII, or a dictation holding U+212A).
         DictionaryEntry[] terms =
         [
             DictionaryEntry.New("next js", "Next.js"), DictionaryEntry.New("visual studio", "Visual Studio"),
             DictionaryEntry.New("dev ops", "DevOps"), DictionaryEntry.New("caf\u00e9 au lait", "Coffee"), DictionaryEntry.New("kube ctl", "Kubectl"),
         ];
-        int Built(string flags, params string[] texts)
+        int Built(params string[] texts)
         {
-            _ = UsageAnalyzer.ExtractTermsForTesting(UsageEquivalenceCorpus.History(texts), terms, int.MaxValue, null, PerfFlags.Parse(flags), out var work);
+            _ = UsageAnalyzer.ExtractTermsForTesting(UsageEquivalenceCorpus.History(texts), terms, int.MaxValue, null, out var work);
             return work.PhraseRegexesBuilt;
         }
 
         // Five phrases: "next js", "visual studio", "dev ops", "kube ctl" and the non-ASCII "caf\u00e9 au lait", which the search
         // never judges, so it is built whenever a dictation is counted (the written forms are single tokens).
-        Assert.Equal(5, Built(string.Empty, "we use next js"));
-        Assert.Equal(5, Built(PerfFlags.SparseUsageAggregation, "we use next js"));
-        Assert.Equal(2, Built(PerfFlags.UsageTermIndex, "we use NEXT JS"));
-        Assert.Equal(1, Built(PerfFlags.UsageTermIndex, "nothing to see"));
-        Assert.Equal(1, Built(PerfFlags.UsageTermIndex, "caf\u00e9 au lait"));
-        Assert.Equal(5, Built(PerfFlags.UsageTermIndex, "\u212Aube ctl"));
-        Assert.Equal(3, Built($"{PerfFlags.UsageTermIndex},{PerfFlags.SparseUsageAggregation}", "visual studio", "dev ops"));
-        Assert.Equal(0, Built(PerfFlags.UsageTermIndex));
+        Assert.Equal(2, Built("we use NEXT JS"));
+        Assert.Equal(1, Built("nothing to see"));
+        Assert.Equal(1, Built("caf\u00e9 au lait"));
+        Assert.Equal(5, Built("\u212Aube ctl"));
+        Assert.Equal(3, Built("visual studio", "dev ops"));
+        Assert.Equal(0, Built());
     }
 
     [Fact]
-    public void The_two_counting_flags_are_read_independently()
-    {
-        Assert.Equal(default, UsageAnalyzer.UsageCounting.From(null));
-        Assert.Equal(default, UsageAnalyzer.UsageCounting.From(PerfFlags.None));
-        Assert.Equal(new UsageAnalyzer.UsageCounting(true, false), UsageAnalyzer.UsageCounting.From(PerfFlags.Parse(PerfFlags.SparseUsageAggregation)));
-        Assert.Equal(new UsageAnalyzer.UsageCounting(false, true), UsageAnalyzer.UsageCounting.From(PerfFlags.Parse(PerfFlags.UsageTermIndex)));
-        Assert.Equal(
-            new UsageAnalyzer.UsageCounting(true, true),
-            UsageAnalyzer.UsageCounting.From(PerfFlags.Parse($"{PerfFlags.UsageTermIndex},{PerfFlags.SparseUsageAggregation}")));
-    }
-    [Fact]
     public void Phrase_regexes_use_the_matchers_options_so_the_ordinal_guard_holds_for_them()
     {
-        // UsageTermIndex's phrase prefilter rests on OrdinalPrefilter's guard, which is read with the matcher's options.
+        // The phrase prefilter rests on OrdinalPrefilter's guard, which is read with the matcher's options.
         Assert.Equal(TextPostProcessor.DictionaryMatchOptions, UsageAnalyzer.PhraseRegexOptions);
         Assert.Equal(RegexOptions.None, UsageAnalyzer.PhraseRegexOptions & RegexOptions.Compiled);
     }

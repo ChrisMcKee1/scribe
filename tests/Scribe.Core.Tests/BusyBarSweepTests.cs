@@ -3,7 +3,7 @@ using Scribe.Core.Settings;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// StopInactiveProgress keeps WPF's own sweep for the Dictionary busy bars: <see cref="BusyBarSweep"/> is
+/// Scribe keeps WPF's own sweep for the Dictionary busy bars: <see cref="BusyBarSweep"/> is
 /// <c>ProgressBar.UpdateAnimation</c>'s arithmetic (dotnet/wpf release/10.0, MIT), which reads the indicator's and glow's
 /// Width properties and the glow's current left margin. These are the values that code gives.
 /// </summary>

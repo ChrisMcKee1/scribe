@@ -3,7 +3,7 @@ using Scribe.Core.Settings;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// StopInactiveProgress: a Settings busy indicator animates only while it is shown and never after its window closed. The
+/// A Settings busy indicator animates only while it is shown and never after its window closed. The
 /// cases are the ones the round 3 sign-off (UI-S-01) asked for; "shown" is the control's effective visibility, so a page
 /// change, a collapsed ancestor and an unloaded tree all arrive as the same report.
 /// </summary>

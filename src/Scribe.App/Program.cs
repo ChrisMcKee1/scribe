@@ -20,18 +20,13 @@ internal static class Program
         // nothing; only StartupStageTiming logs them, once the host can say whether the flag is on.
         var stages = StageTimeline.Start();
 
-        // SkipVelopackWhenPackaged: a process with Windows package identity (the Store package, or a sideloaded MSIX) is
-        // never a Velopack install, so it leaves out Velopack's hook, which otherwise looks for an install and writes its own
-        // log on every start. The flags are read here too, before the host exists; the host reads the same variable, which
-        // nothing in the process changes.
-        var skipVelopack = PerfFlags.FromEnvironment().IsOn(PerfFlags.SkipVelopackWhenPackaged) &&
-            WindowsPackageIdentity.IsPackaged();
-
         // Processes Velopack lifecycle hooks and returns immediately during normal runs. Failures
         // here must never block the app from launching, so swallow and continue to the UI.
         try
         {
-            if (!skipVelopack)
+            // A process with Windows package identity (the Store package, or a sideloaded MSIX) is never a Velopack install,
+            // so it leaves out the hook, which otherwise looks for an install and writes its own log on every start.
+            if (!WindowsPackageIdentity.IsPackaged())
             {
                 VelopackApp.Build()
                     .OnAfterInstallFastCallback(_ => Infrastructure.ShellIconCache.Refresh())

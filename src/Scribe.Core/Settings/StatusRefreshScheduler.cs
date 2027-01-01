@@ -1,7 +1,7 @@
 namespace Scribe.Core.Settings;
 
 /// <summary>
-/// Coalesces a page's status refreshes (CoalesceDictionaryStatus): the Dictionary page recomputes its glossary hint,
+/// Coalesces a page's status refreshes: the Dictionary page recomputes its glossary hint,
 /// coverage badges and tab summaries from every row, so it should do that once per burst of edits, not once per
 /// notification. <see cref="Request"/> posts one refresh unless one is already waiting; <see cref="RefreshNow"/> refreshes
 /// at once, as a row being added or removed always has; inside a <see cref="Batch"/> both wait, and the outermost batch's

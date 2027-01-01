@@ -8,7 +8,7 @@ using WpfUiProgressRing = Wpf.Ui.Controls.ProgressRing;
 namespace Scribe.App.Settings;
 
 /// <summary>
-/// Stops a Settings status row's busy spinner whenever it is not shown (StopInactiveProgress). WPF-UI's indeterminate
+/// Stops a Settings status row's busy spinner whenever it is not shown. WPF-UI's indeterminate
 /// ProgressRing begins its storyboard when its arc loads and only pauses it when the ring hides, and WPF keeps scheduling a
 /// render pass every vsync for as long as a paused clock exists: that kept the UI thread working while Settings sat idle.
 /// Here the ring is indeterminate only while it is shown: hiding it (its busy state ending, its page or an ancestor
@@ -100,7 +100,7 @@ internal sealed class BusyRingAnimation
 }
 
 /// <summary>
-/// Runs a Dictionary busy bar's sweep on a clock this owns (StopInactiveProgress). WPF's ProgressBar animates its
+/// Runs a Dictionary busy bar's sweep on a clock this owns. WPF's ProgressBar animates its
 /// <c>PART_GlowRect</c> itself and, when the bar hides, only detaches that animation, which leaves its clock running, so
 /// WPF kept scheduling render passes after the busy state ended. The bar gets WPF-UI's own style with the glow renamed
 /// (BusyBarStyle.xaml), so ProgressBar's code no longer touches it, and this runs the same sweep, computed as ProgressBar

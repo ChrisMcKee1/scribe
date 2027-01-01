@@ -4,8 +4,7 @@ using System.Xml.Linq;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// StopInactiveProgress's wiring in the WPF shell, which the tests cannot load: the flag gates everything (off keeps WPF-UI's
-/// and WPF's own animations exactly), every busy indicator in Settings is covered, the window closes them, and the bar's
+/// The busy indicators' wiring in the WPF shell, which the tests cannot load: every busy indicator in Settings is covered, the window closes them, and the bar's
 /// style is WPF-UI's own with only the glow renamed. The behaviour itself is in <see cref="Scribe.Core.Settings.BusyAnimationLifecycle"/>
 /// and <see cref="Scribe.Core.Settings.BusyBarSweep"/>.
 /// </summary>
@@ -15,14 +14,8 @@ public sealed class BusyAnimationSourceTests
     private static readonly XNamespace Xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     [Fact]
-    public void Nothing_attaches_unless_the_flag_is_on_and_the_window_closes_what_it_attached()
+    public void The_animations_attach_after_the_controls_exist_and_the_window_closes_them()
     {
-        var partial = Read("src", "Scribe.App", "Settings", "SettingsWindow.BusyAnimation.cs");
-        var init = Slice(partial, "private void InitializeBusyAnimations()", "private static ProgressBar BusyBarIn(");
-        Assert.Matches(
-            new Regex(@"^\s*\{\s*if \(!_perfFlags\.IsOn\(PerfFlags\.StopInactiveProgress\)\)\s*\{\s*return;\s*\}", RegexOptions.Singleline),
-            init[init.IndexOf('{', StringComparison.Ordinal)..]);
-
         var window = Read("src", "Scribe.App", "Settings", "SettingsWindow.xaml.cs");
         var constructor = Slice(window, "public SettingsWindow(", "RefreshAiStatus();");
         Assert.Contains("_perfFlags = perfFlags ?? PerfFlags.None;", constructor, StringComparison.Ordinal);
@@ -39,7 +32,7 @@ public sealed class BusyAnimationSourceTests
     }
 
     [Fact]
-    public void Off_the_status_row_runs_exactly_the_code_it_ran_before()
+    public void The_status_row_sets_only_the_spinner_s_visibility()
     {
         var row = Read("src", "Scribe.App", "Settings", "SettingsStatusRow.xaml.cs");
         var show = Slice(row, "public void Show(AiCleanupStatusRow? row)", "internal void UseBusyAnimationLifecycle()");
@@ -76,7 +69,7 @@ public sealed class BusyAnimationSourceTests
     [Fact]
     public void Every_animated_progress_indicator_in_the_shell_is_one_the_flag_covers()
     {
-        // A new spinner or indeterminate bar anywhere in the WPF shell must join StopInactiveProgress, or it brings the idle
+        // A new spinner or indeterminate bar anywhere in the WPF shell must join the lifecycle, or it brings the idle
         // frames back once it has been shown.
         var app = Path.Combine(RepositoryRoot(), "src", "Scribe.App");
         var rings = new List<string>();

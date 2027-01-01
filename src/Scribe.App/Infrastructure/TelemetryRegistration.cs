@@ -14,22 +14,21 @@ internal static class TelemetryRegistration
 {
     /// <summary>
     /// Wires up tracing for the dictation pipeline. The <see cref="ScribeTelemetry.SourceName"/>
-    /// source is always bridged to the file log via <see cref="LogTraceProcessor"/>, so the
-    /// lifecycle is inspectable out of the box. A full OTLP exporter is added only when
-    /// <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set, so power users can stream traces to an Aspire
-    /// dashboard, Jaeger or any collector without the exporter spamming connection errors when no
-    /// backend is running. Both paths carry only the tags <see cref="TraceTagPolicy"/> allows.
+    /// source is always bridged to the file log, so the lifecycle is inspectable out of the box. A full OTLP exporter
+    /// is added only when <c>OTEL_EXPORTER_OTLP_ENDPOINT</c> is set, so power users can stream traces to an Aspire
+    /// dashboard, Jaeger or any collector without the exporter spamming connection errors when no backend is running.
+    /// Both paths carry only the tags <see cref="TraceTagPolicy"/> allows.
     /// <para>
-    /// With <see cref="PerfFlags.LightTraceBridge"/> on and nothing configuring OpenTelemetry (no <c>OTEL_</c> setting in
-    /// the environment or the host's configuration, no self-diagnostics file), the same lines come from
-    /// <see cref="TraceLogListener"/> instead, which decides as the SDK would without building it (DATA-O-03). Any such
-    /// setting keeps the SDK, so the exporter, its configuration and <see cref="TraceTagScrubProcessor"/> never change.
+    /// With nothing configuring OpenTelemetry (no <c>OTEL_</c> setting in the environment or the host's configuration, no
+    /// self-diagnostics file) the lines come from <see cref="TraceLogListener"/>, which decides as the SDK would without
+    /// building it (DATA-O-03). Any such setting brings in the SDK, whose <see cref="LogTraceProcessor"/> writes the same
+    /// lines, with the exporter, its configuration and <see cref="TraceTagScrubProcessor"/>.
     /// </para>
     /// </summary>
     public static IServiceCollection AddScribeTelemetry(
-        this IServiceCollection services, PerfFlags? flags = null, IConfiguration? configuration = null)
+        this IServiceCollection services, IConfiguration? configuration = null)
     {
-        if (flags?.IsOn(PerfFlags.LightTraceBridge) == true && !OpenTelemetryConfigured(configuration))
+        if (!OpenTelemetryConfigured(configuration))
         {
             services.AddHostedService<TraceLogListener>();
             return services;

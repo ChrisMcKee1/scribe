@@ -24,51 +24,29 @@ public sealed class PerfFlags
     private static readonly string[] KnownNames =
     [
         AsyncDeviceList,
-        BatchCleanupSelectionCounts,
-        BoundedDiagnosticsReads,
         CaptureTimingDiagnostics,
         CleanupPhaseTelemetry,
-        CoalesceDictionaryStatus,
-        DataLayerWarmUp,
-        DeferSettingsPageData,
         HookPriorityAboveNormal,
         HookRecoveryObservations,
         InputTimings,
-        KeepIdleCleanupConnections,
-        LightTraceBridge,
         MaiTranscribeSpeech,
         OverlappedIntegrityCheck,
         PreciseLocalTypingSettle,
-        SkipVelopackWhenPackaged,
-        SparseUsageAggregation,
         StartupStageTiming,
-        StopInactiveProgress,
-        UsageTermIndex,
     ];
 
     // The flags, one constant per name (0.5.1). What each changes, and the old path it keeps when off, is on the
     // implementation that reads it.
     public const string AsyncDeviceList = nameof(AsyncDeviceList);
-    public const string BatchCleanupSelectionCounts = nameof(BatchCleanupSelectionCounts);
-    public const string BoundedDiagnosticsReads = nameof(BoundedDiagnosticsReads);
     public const string CaptureTimingDiagnostics = nameof(CaptureTimingDiagnostics);
     public const string CleanupPhaseTelemetry = nameof(CleanupPhaseTelemetry);
-    public const string CoalesceDictionaryStatus = nameof(CoalesceDictionaryStatus);
-    public const string DataLayerWarmUp = nameof(DataLayerWarmUp);
-    public const string DeferSettingsPageData = nameof(DeferSettingsPageData);
     public const string HookPriorityAboveNormal = nameof(HookPriorityAboveNormal);
     public const string HookRecoveryObservations = nameof(HookRecoveryObservations);
     public const string InputTimings = nameof(InputTimings);
-    public const string KeepIdleCleanupConnections = nameof(KeepIdleCleanupConnections);
-    public const string LightTraceBridge = nameof(LightTraceBridge);
     public const string MaiTranscribeSpeech = nameof(MaiTranscribeSpeech);
     public const string OverlappedIntegrityCheck = nameof(OverlappedIntegrityCheck);
     public const string PreciseLocalTypingSettle = nameof(PreciseLocalTypingSettle);
-    public const string SkipVelopackWhenPackaged = nameof(SkipVelopackWhenPackaged);
-    public const string SparseUsageAggregation = nameof(SparseUsageAggregation);
     public const string StartupStageTiming = nameof(StartupStageTiming);
-    public const string StopInactiveProgress = nameof(StopInactiveProgress);
-    public const string UsageTermIndex = nameof(UsageTermIndex);
 
     private readonly HashSet<string> _on;
 

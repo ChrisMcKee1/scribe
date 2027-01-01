@@ -17,15 +17,6 @@ internal static class UsageEquivalenceCorpus
 
     public static readonly string[] Cultures = ["en-US", "tr-TR", "az-Latn-AZ"];
 
-    /// <summary>Every combination of the two usage flags, the empty one (the old counting) first.</summary>
-    public static readonly string[] FlagCombinations =
-    [
-        "",
-        PerfFlags.SparseUsageAggregation,
-        PerfFlags.UsageTermIndex,
-        $"{PerfFlags.SparseUsageAggregation},{PerfFlags.UsageTermIndex}",
-    ];
-
     public static IEnumerable<(string Name, DictionaryEntry[] Terms, string[] Texts)> Scenarios()
     {
         yield return ("alias-max-per-history",
@@ -85,18 +76,6 @@ internal static class UsageEquivalenceCorpus
 
     public static HistoryEntry[] History(IReadOnlyList<string> texts) =>
         [.. texts.Select((text, index) => new HistoryEntry(index + 1, Now.AddMinutes(-index), text, 9500, 300))];
-
-    /// <summary><see cref="FlagCombinations"/> as theory data.</summary>
-    public static TheoryData<string> FlagSets()
-    {
-        var data = new TheoryData<string>();
-        foreach (var flags in FlagCombinations)
-        {
-            data.Add(flags);
-        }
-
-        return data;
-    }
 
     /// <summary>Every field of two snapshots, terms with their sharing, in order.</summary>
     public static void AssertSameSnapshot(UsageAnalyzer.Snapshot expected, UsageAnalyzer.Snapshot actual, string context)

@@ -26,17 +26,13 @@ public partial class SettingsWindow
     private bool _dictionarySuggestionRunning;
     private DictionaryRow? _dictionarySelectionPendingRestore;
 
-    // CoalesceDictionaryStatus: one status refresh per burst of row notifications (typing in a cell raises two per
-    // keystroke) and one per bulk edit (an import, suggestions, a cleanup) instead of one per row. Null with the flag off,
-    // when every notification queues its own refresh and every row added or removed refreshes at once, as before.
-    private StatusRefreshScheduler? _dictionaryStatus;
+    // One status refresh per burst of row notifications (typing in a cell raises two per keystroke) and one per bulk edit
+    // (an import, suggestions, a cleanup) instead of one per row. Made by InitializeDictionaryGrid, before any row exists.
+    private StatusRefreshScheduler _dictionaryStatus = null!;
 
     private void InitializeDictionaryGrid()
     {
-        if (_perfFlags.IsOn(PerfFlags.CoalesceDictionaryStatus))
-        {
-            _dictionaryStatus = new StatusRefreshScheduler(RefreshDictionaryStatus, work => Dispatcher.BeginInvoke(work));
-        }
+        _dictionaryStatus = new StatusRefreshScheduler(RefreshDictionaryStatus, work => Dispatcher.BeginInvoke(work));
 
         _dictionaryView = CollectionViewSource.GetDefaultView(_rows);
         _dictionaryView.Filter = DictionaryFilter;
@@ -167,33 +163,14 @@ public partial class SettingsWindow
         QueueDictionaryStatusRefresh();
     }
 
-    // A row changed: refresh soon (CoalesceDictionaryStatus: once for the whole burst).
-    private void QueueDictionaryStatusRefresh()
-    {
-        if (_dictionaryStatus is { } scheduler)
-        {
-            scheduler.Request();
-            return;
-        }
+    // A row changed: refresh soon, once for the whole burst.
+    private void QueueDictionaryStatusRefresh() => _dictionaryStatus.Request();
 
-        Dispatcher.BeginInvoke(RefreshDictionaryStatus);
-    }
+    // A row was added, removed or replaced: refresh at once, or at the end of the bulk edit it belongs to.
+    private void RefreshDictionaryStatusForRowChange() => _dictionaryStatus.RefreshNow();
 
-    // A row was added, removed or replaced: refresh at once (CoalesceDictionaryStatus: at a bulk edit's end instead).
-    private void RefreshDictionaryStatusForRowChange()
-    {
-        if (_dictionaryStatus is { } scheduler)
-        {
-            scheduler.RefreshNow();
-            return;
-        }
-
-        RefreshDictionaryStatus();
-    }
-
-    // A bulk edit: with CoalesceDictionaryStatus, every refresh it asks for waits for its end, which refreshes once; null
-    // (nothing held) with the flag off.
-    private IDisposable? BatchDictionaryStatus() => _dictionaryStatus?.Batch();
+    // A bulk edit: every refresh it asks for waits for its end, which refreshes once.
+    private IDisposable BatchDictionaryStatus() => _dictionaryStatus.Batch();
 
     /// <summary>Recomputes the glossary hint, empty state and per-row word pack coverage badges together.</summary>
     private void RefreshDictionaryStatus()
@@ -1128,7 +1105,7 @@ public partial class SettingsWindow
             return;
         }
 
-        var choice = DictionaryCleanupWindow.Show(this, report, _perfFlags);
+        var choice = DictionaryCleanupWindow.Show(this, report);
         if (choice is null)
         {
             return;

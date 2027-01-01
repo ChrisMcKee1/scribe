@@ -4,7 +4,7 @@ using Scribe.Core.Persistence;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// BoundedDiagnosticsReads: the Diagnostics page reads the 20 failures it shows and a count up to 10,000 instead of 10,000
+/// The Diagnostics page reads the 20 failures it shows and a count up to 10,000 instead of 10,000
 /// failures. The page must hold exactly what the old read gave the page (its first rows, in order, and its length).
 /// </summary>
 public sealed class CleanupFailureLogPageTests

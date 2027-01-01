@@ -3,43 +3,37 @@ using System.Text.RegularExpressions;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// CoalesceDictionaryStatus's wiring on the Dictionary page: the scheduler exists only with the flag on, every refresh the
-/// page asks for goes through one of three helpers whose flag-off branch is the old call, and every bulk edit is a batch.
+/// The Dictionary page's status refreshes: every one the page asks for goes through the scheduler, by one of three helpers,
+/// and every bulk edit is a batch.
 /// </summary>
-public sealed class CoalesceDictionaryStatusSourceTests
+public sealed class DictionaryStatusSourceTests
 {
     private static string YourWords => Read("src", "Scribe.App", "Settings", "SettingsWindow.YourWords.cs");
 
     [Fact]
-    public void The_scheduler_exists_only_with_the_flag_on_and_closes_with_the_window()
+    public void The_scheduler_exists_before_any_row_and_closes_with_the_window()
     {
         var init = Slice(YourWords, "private void InitializeDictionaryGrid()", "private void SetDictionaryEditable(");
-        Assert.Contains(
-            "if (_perfFlags.IsOn(PerfFlags.CoalesceDictionaryStatus))\r\n        {\r\n            _dictionaryStatus = new StatusRefreshScheduler(RefreshDictionaryStatus, work => Dispatcher.BeginInvoke(work));",
-            init.ReplaceLineEndings("\r\n"),
+        var made = init.IndexOf(
+            "_dictionaryStatus = new StatusRefreshScheduler(RefreshDictionaryStatus, work => Dispatcher.BeginInvoke(work));",
             StringComparison.Ordinal);
+        Assert.True(made >= 0 && made < init.IndexOf("_rows.CollectionChanged +=", StringComparison.Ordinal), init);
         Assert.Single(Regex.Matches(YourWords, @"_dictionaryStatus = new StatusRefreshScheduler\("));
 
         var window = Read("src", "Scribe.App", "Settings", "SettingsWindow.xaml.cs");
         var onClosed = Slice(window, "private void OnClosed(object? sender, EventArgs e)", "// --- Themed dialogs");
-        Assert.Contains("_dictionaryStatus?.Close();", onClosed, StringComparison.Ordinal);
+        Assert.Contains("_dictionaryStatus.Close();", onClosed, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Off_every_request_is_the_old_call()
+    public void Every_request_goes_through_the_scheduler()
     {
-        var queue = Slice(YourWords, "private void QueueDictionaryStatusRefresh()", "private void RefreshDictionaryStatusForRowChange()");
-        Assert.Contains("scheduler.Request();", queue, StringComparison.Ordinal);
-        Assert.Contains("Dispatcher.BeginInvoke(RefreshDictionaryStatus);", queue, StringComparison.Ordinal);
+        Assert.Contains("private void QueueDictionaryStatusRefresh() => _dictionaryStatus.Request();", YourWords, StringComparison.Ordinal);
+        Assert.Contains("private void RefreshDictionaryStatusForRowChange() => _dictionaryStatus.RefreshNow();", YourWords, StringComparison.Ordinal);
+        Assert.Contains("private IDisposable BatchDictionaryStatus() => _dictionaryStatus.Batch();", YourWords, StringComparison.Ordinal);
 
-        var now = Slice(YourWords, "private void RefreshDictionaryStatusForRowChange()", "private IDisposable? BatchDictionaryStatus()");
-        Assert.Contains("scheduler.RefreshNow();", now, StringComparison.Ordinal);
-        Assert.Contains("RefreshDictionaryStatus();", now, StringComparison.Ordinal);
-
-        Assert.Contains("private IDisposable? BatchDictionaryStatus() => _dictionaryStatus?.Batch();", YourWords, StringComparison.Ordinal);
-
-        // The old posted refresh survives only as that fallback; the row and cell handlers go through the helper.
-        Assert.Single(Regex.Matches(YourWords, @"Dispatcher\.BeginInvoke\(RefreshDictionaryStatus\)"));
+        // No posted refresh of its own; the row and cell handlers go through the helpers.
+        Assert.DoesNotContain("Dispatcher.BeginInvoke(RefreshDictionaryStatus)", YourWords, StringComparison.Ordinal);
         Assert.Contains("DictionaryGrid.CellEditEnding += (_, _) => QueueDictionaryStatusRefresh();", YourWords, StringComparison.Ordinal);
         var rowChanged = Slice(YourWords, "private void DictionaryRow_PropertyChanged(", "private void QueueDictionaryStatusRefresh()");
         Assert.Contains("QueueDictionaryStatusRefresh();", rowChanged, StringComparison.Ordinal);
