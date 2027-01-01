@@ -163,15 +163,6 @@ public sealed class TranscriptionService : ITranscriptionService
                 options.DecodingMethod, model.DisplayName);
         }
 
-        if (InstallerFeatureGate.CanUseExperimentalCopilotPlusNpuSpeech(
-                WindowsPackageIdentity.IsPackaged(),
-                perfFlags,
-                Diagnostics.ComputeCapabilityReport.Detect()))
-        {
-            _logger.LogInformation(
-                "Experimental Copilot+ PC NPU speech flag is active; keeping CPU transducer as the verified recognizer.");
-        }
-
         var config = new OfflineRecognizerConfig();
         config.ModelConfig.Tokens = models.TokensPath;
         ConfigureModel(ref config, model, models);

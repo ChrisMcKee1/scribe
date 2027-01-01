@@ -1340,13 +1340,9 @@ public class LibrarySwitchOffCopyTests(ITestOutputHelper output)
                 wholeWord: insideWords.Contains(form.Spoken) ? random.Next(2) == 0 : random.Next(4) != 0);
     }
 
-    /// <summary>Finished text and each rule's replacements, from the real post-processor over this dictionary and these libraries.</summary>
-    // None here, the old path; a derived class runs every test with the prefilter (MatcherFlagSuites.cs).
-    protected virtual PerfFlags MatcherFlags => PerfFlags.None;
-
     private TextPostProcessor Processor(IEnumerable<DictionaryEntry> dictionary, IEnumerable<DictionaryLibrary> libraries) =>
         new(new StoredDictionary(Saves(dictionary).Entries), NullLogger<TextPostProcessor>.Instance, snippets: null,
-            libraries: new ComposedLibraries([.. libraries]), perfFlags: MatcherFlags);
+            libraries: new ComposedLibraries([.. libraries]));
 
     // Where each of these rules wrote in `text`, in the text's own coordinates. A trace sits in the finished text, which is
     // shifted from the input by the replacements before it; a spoken form matches exactly its own length, so the shift is
@@ -1532,7 +1528,7 @@ public class LibrarySwitchOffCopyTests(ITestOutputHelper output)
         }
 
         var processor = new TextPostProcessor(
-            repository, NullLogger<TextPostProcessor>.Instance, snippets: null, libraries: new ComposedLibraries([.. libraries]), perfFlags: MatcherFlags);
+            repository, NullLogger<TextPostProcessor>.Instance, snippets: null, libraries: new ComposedLibraries([.. libraries]));
         return [.. inputs.Select(processor.Process)];
     }
 
@@ -1609,7 +1605,7 @@ public class LibrarySwitchOffCopyTests(ITestOutputHelper output)
             }
 
             string[] Dictate() =>
-                [.. TwinInputs.Select(new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets: null, libraries: service, perfFlags: MatcherFlags).Process)];
+                [.. TwinInputs.Select(new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets: null, libraries: service).Process)];
 
             Save(rows);
             var before = Dictate();

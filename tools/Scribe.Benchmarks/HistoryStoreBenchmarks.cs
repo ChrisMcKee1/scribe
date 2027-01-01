@@ -7,9 +7,8 @@ using Scribe.Core.Persistence;
 namespace Scribe.Benchmarks;
 
 /// <summary>
-/// DATA-O-08 (PerfFlags.HistoryStageTiming) and DATA-A-10 against a real file: a History page read (the newest 20 entries), a
-/// text-only history write committed to disk, the same write with its stages timed, and one pooled open with its
-/// configuration batch. The same source runs on the baseline, where only today's arms exist.
+/// The history store against a real file: a History page read (the newest 20 entries), a text-only history write committed
+/// to disk, and one pooled open with its configuration batch.
 /// </summary>
 [MemoryDiagnoser]
 public class HistoryStoreBenchmarks
@@ -60,14 +59,4 @@ public class HistoryStoreBenchmarks
     {
         using var connection = _database.Open();
     }
-
-#if !SCRIBE_BASELINE
-    [Benchmark]
-    public long AddWithStagesTimed()
-    {
-        var stages = new HistoryWriteStages();
-        stages.Start();
-        return _today.Add(Entry, null, stages).Id;
-    }
-#endif
 }

@@ -42,24 +42,16 @@ internal static class LangProbe
         }
     }
 
-    // Each setup prints its own dimensions line; the Old arm is enough, since the arms share their inputs.
+    // Each setup prints its own dimensions line.
     private static void MatcherDimensions()
     {
-        foreach (var rows in LangMatcherPassBenchmarks.RowCounts)
-        {
-            foreach (var limit in LangMatcherPassBenchmarks.CharacterLimits)
-            {
-                new LangMatcherPassBenchmarks { Arm = LangMatcherPassBenchmarks.Path.Old, InputRows = rows, MaxCharacters = limit }.Setup();
-            }
-        }
-
-        var limits = typeof(LangMatcherFlagOffBenchmarks)
-            .GetProperty(nameof(LangMatcherFlagOffBenchmarks.MaxCharacters))!
+        var limits = typeof(LangMatcherBenchmarks)
+            .GetProperty(nameof(LangMatcherBenchmarks.MaxCharacters))!
             .GetCustomAttribute<ParamsAttribute>()!
             .Values;
         foreach (var limit in limits)
         {
-            new LangMatcherFlagOffBenchmarks { MaxCharacters = (int)limit! }.Setup();
+            new LangMatcherBenchmarks { MaxCharacters = (int)limit! }.Setup();
         }
     }
 

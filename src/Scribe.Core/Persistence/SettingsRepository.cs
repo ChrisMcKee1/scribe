@@ -57,17 +57,7 @@ public sealed class SettingsRepository : ISettingsRepository
     private long _aiCleanupSavedThrough;
     private long _microphoneSavedThrough;
 
-    // How a whole Save writes the dictionary and snippet rows it carries (DATA-A-03 and DATA-O-07); today's command per
-    // row unless ReuseSaveCommands or DictionaryDiffSave is on.
-    private readonly DictionaryRepository.SaveCommands _dictionarySaveCommands;
-    private readonly bool _reuseSnippetCommands;
-
-    public SettingsRepository(ScribeDatabase database, Diagnostics.PerfFlags? flags = null)
-    {
-        _database = database;
-        _dictionarySaveCommands = DictionaryRepository.SaveCommandsFor(flags);
-        _reuseSnippetCommands = flags?.IsOn(Diagnostics.PerfFlags.ReuseSaveCommands) == true;
-    }
+    public SettingsRepository(ScribeDatabase database) => _database = database;
 
     /// <summary>
     /// Test seam: runs where a whole-document save and a checked change meet, with the step's connection and
@@ -378,12 +368,12 @@ public sealed class SettingsRepository : ISettingsRepository
 
             if (dictionaryEntries is not null)
             {
-                DictionaryRepository.SaveAll(connection, transaction, dictionaryEntries, _dictionarySaveCommands);
+                DictionaryRepository.SaveAll(connection, transaction, dictionaryEntries);
             }
 
             if (snippets is not null)
             {
-                SnippetRepository.SaveAll(connection, transaction, snippets, _reuseSnippetCommands);
+                SnippetRepository.SaveAll(connection, transaction, snippets);
             }
 
             if (libraries is not null)

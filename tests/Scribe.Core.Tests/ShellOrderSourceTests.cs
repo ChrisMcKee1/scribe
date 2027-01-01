@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// The small shell changes behind PillBeforeTray, SkipVelopackWhenPackaged and BatchCleanupSelectionCounts: each keeps the
+/// The order the shell shows a state in, and the small changes behind SkipVelopackWhenPackaged and BatchCleanupSelectionCounts: each keeps the
 /// old code for the flag off and changes only an order or a skipped repetition with it on.
 /// </summary>
 public sealed class ShellOrderSourceTests
@@ -14,10 +14,9 @@ public sealed class ShellOrderSourceTests
         var app = Read("src", "Scribe.App", "App.xaml.cs");
         var render = Slice(app, "private void RenderDictationState(DictationStateChange change)", "private void UpdateTrayState(DictationState state)");
 
-        // Both views go through DictationStateViews (Core, DictationStateViewsTests), the order from the flag: each receives
+        // Both views go through DictationStateViews (Core, DictationStateViewsTests), the tray first: each receives
         // the state once, and a throw from one never keeps the other from it.
         var show = render.IndexOf("DictationStateViews.Show(", StringComparison.Ordinal);
-        var flag = render.IndexOf("pillFirst: _perfFlags.IsOn(PerfFlags.PillBeforeTray),", StringComparison.Ordinal);
         var tray = render.IndexOf("tray: () => UpdateTrayState(state),", StringComparison.Ordinal);
         var pill = render.IndexOf("pill: () =>", StringComparison.Ordinal);
         var settings = render.IndexOf("var settings = _controller?.CurrentSettings;", StringComparison.Ordinal);
@@ -27,7 +26,7 @@ public sealed class ShellOrderSourceTests
         var release = render.IndexOf("_overlay?.ReleaseWhenIdle();", StringComparison.Ordinal);
 
         Assert.True(
-            show > 0 && show < flag && flag < tray && tray < pill && pill < settings && settings < push && push < switchStart &&
+            show > 0 && show < tray && tray < pill && pill < settings && settings < push && push < switchStart &&
             switchStart < warmup && warmup < release,
             render);
         Assert.Single(Regex.Matches(render, Regex.Escape("DictationStateViews.Show(")));

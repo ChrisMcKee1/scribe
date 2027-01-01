@@ -131,7 +131,7 @@ public sealed class OllamaOwnedProcessTests
 
     private static ProcessStartInfo Info(string role, string mapping, string readyEvent)
     {
-        var info = OllamaServiceController.StartInfo(AppendOnlyLogTests.ChildExecutable());
+        var info = OllamaServiceController.StartInfo(LogAppendChild.Executable());
         info.ArgumentList.Clear();
         foreach (var argument in new[] { "ollama-fixture", role, mapping, readyEvent })
         {

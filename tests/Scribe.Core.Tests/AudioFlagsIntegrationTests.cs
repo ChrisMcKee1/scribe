@@ -15,14 +15,13 @@ using Xunit;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// AUDIO-IR-03: the three audio flags, parsed explicitly and handed to the real services, over every committed speech
+/// AUDIO-IR-03: the audio flag, parsed explicitly and handed to the real services, over every committed speech
 /// fixture, against the same services with every flag off. Each fixture goes through the dictation's stop as a 48 kHz
 /// stereo float device would deliver it: the capture service on fake endpoints (no microphone) with the real conversion,
-/// the real Silero VAD through the public token-bearing <see cref="IVadService.Trim(CapturedAudio, CancellationToken)"/>,
+/// the real Silero VAD through <see cref="IVadService.Trim(CapturedAudio)"/>,
 /// and the real recognizer. The two arms must give the same captured audio, trimmed audio, voiced time and transcript,
-/// and each flag must show that it was active: the capture timing and VAD lines only in the enabled arm, the warm-up run
-/// once there and never in the old arm, and a canceled token honoured only there. Like the other speech tests it returns
-/// early when the models are not found.
+/// and the flag must show that it was active: the capture timing and VAD lines only in the enabled arm. Like the other
+/// speech tests it returns early when the models are not found.
 /// </summary>
 public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHelper output)
 {
@@ -35,31 +34,21 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
 
     private static readonly WaveFormat DeviceFormat = WaveFormat.CreateIeeeFloatWaveFormat(48_000, 2);
 
-    private static readonly PerfFlags AudioFlags = PerfFlags.Parse(
-        $"{PerfFlags.CaptureTimingDiagnostics},{PerfFlags.VadWindowCancellation},{PerfFlags.WarmManagedAudioPath}");
+    private static readonly PerfFlags AudioFlags = PerfFlags.Parse(PerfFlags.CaptureTimingDiagnostics);
 
     [Fact]
-    public void The_audio_flags_change_nothing_a_dictation_gets_and_each_one_is_active()
+    public void The_capture_timing_flag_changes_nothing_a_dictation_gets_and_is_active()
     {
         // A data root of the test's own, so nothing reads the app's data folder; the models come from SCRIBE_MODELS_DIR.
         var locator = new ModelLocator(new AppPaths(Path.Combine(Path.GetTempPath(), "ScribeAudioFlagsTest", "no-data-root")));
         var models = locator.Resolve();
         if (!models.AsrComplete || !models.VadAvailable) return;
 
-        Assert.Equal(3, AudioFlags.On.Count);
+        Assert.Single(AudioFlags.On);
         var fixtures = Directory.GetFiles(Path.Combine(RepositoryRoot(), "tests", "fixtures", "speech"), "*.wav")
             .Order(StringComparer.Ordinal)
             .ToArray();
         Assert.NotEmpty(fixtures);
-
-        // The warm-up as the app runs it once the models are loaded: once in the enabled arm, never in the old one.
-        var warmupLog = new CapturingLogger<ManagedAudioPathWarmup>();
-        Assert.False(new ManagedAudioPathWarmup(PerfFlags.None, warmupLog).RunOnce());
-        Assert.Empty(warmupLog.Entries);
-        var warmup = new ManagedAudioPathWarmup(AudioFlags, warmupLog);
-        Assert.True(warmup.RunOnce());
-        Assert.False(warmup.RunOnce());
-        Assert.Equal("Managed audio path warmed in {ElapsedMs:F1} ms.", Assert.Single(warmupLog.Entries).Value("{OriginalFormat}"));
 
         // One recognizer for both arms: no flag reaches it, so each arm's transcript depends only on the audio it trimmed.
         using var transcription = new TranscriptionService(
@@ -71,7 +60,6 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
         {
             using var live = new CancellationTokenSource();
             var owner = 0L;
-            CapturedAudio? sample = null;
             foreach (var fixture in fixtures)
             {
                 var packets = DevicePackets(fixture);
@@ -86,7 +74,6 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
                 Assert.Equal(expected.Text, actual.Text);
                 Assert.False(string.IsNullOrWhiteSpace(actual.Text), $"{name}: nothing was recognized.");
                 output.WriteLine($"{name}: {actual.Captured.Length} samples, {actual.Trimmed.Length} trimmed, {actual.Text.Length} characters");
-                sample ??= new CapturedAudio(actual.Captured, 16_000);
             }
 
             // Capture timing: one line with audio per enabled stop, and the VAD's own line; none of either in the old arm.
@@ -95,12 +82,6 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
             Assert.Equal(fixtures.Length, flagged.VadLog.Entries.Count(entry => Template(entry) == VadTiming));
             Assert.DoesNotContain(old.CaptureLog.Entries, entry => Template(entry).StartsWith("#{Id} capture timing:", StringComparison.Ordinal));
             Assert.DoesNotContain(old.VadLog.Entries, entry => Template(entry) == VadTiming);
-
-            // Window cancellation: the enabled service honours a canceled token through the public call; the old one
-            // does not look at it and trims as before.
-            var canceled = new CancellationToken(canceled: true);
-            Assert.Throws<OperationCanceledException>(() => flagged.Vad.Trim(sample!, canceled));
-            Assert.False(old.Vad.Trim(sample!, canceled).IsEmpty);
         }
     }
 
@@ -125,7 +106,7 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
         public IVadService Vad => _vad;
 
         // The stop of one dictation as the controller runs it: the packets arrive, the release requests the stop, the
-        // processing stops the capture, trims it with its lifetime token and decodes what is left.
+        // processing stops the capture, trims it and decodes what is left.
         public Result Dictate(byte[][] packets, long owner, TranscriptionService transcription, CancellationToken token)
         {
             Assert.True(_capture.Start(owner: owner));
@@ -149,7 +130,7 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
 
             _capture.RequestStop(owner);
             var captured = _capture.Stop(owner);
-            var trimmed = Vad.Trim(captured, token);
+            var trimmed = Vad.Trim(captured);
             var speech = Vad.LastSpeechSeconds;
             var text = trimmed.IsEmpty ? string.Empty : transcription.Transcribe(trimmed, token).Text;
             return new Result(captured.Samples, trimmed.Samples, speech, text);

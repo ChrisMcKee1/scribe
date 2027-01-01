@@ -125,13 +125,11 @@ public class LangMinerBenchmarks
 
 /// <summary>
 /// The dictionary pass over every shipped word pack plus a small dictionary (1,554 input rows, which compile to 1,334
-/// rules), built without naming a flag: the workload of <c>LangMatcherPassBenchmarks</c>' Old arm, so this same file runs on
-/// the baseline (77b22af) and on the change, where MatcherPrefilter is off by default, and shows the switched-off path costs
-/// what the old one did. Each text is cut at the last space at or before <see cref="MaxCharacters"/>; the setup prints what
-/// its case compiled and cut.
+/// rules). Each text is cut at the last space at or before <see cref="MaxCharacters"/>; the setup prints what its case
+/// compiled and cut.
 /// </summary>
 [MemoryDiagnoser]
-public class LangMatcherFlagOffBenchmarks
+public class LangMatcherBenchmarks
 {
     private TextPostProcessor _processor = null!;
     private CompiledDictionaryRules _rules = null!;
@@ -158,7 +156,7 @@ public class LangMatcherFlagOffBenchmarks
         _raw = Repeat(raw, MaxCharacters);
         _cleaned = Repeat(cleaned, MaxCharacters);
         Console.WriteLine(
-            $"// {nameof(LangMatcherFlagOffBenchmarks)}: {dictionary.Length + library.Count} input rows compiled to {_rules.Count} rules; " +
+            $"// {nameof(LangMatcherBenchmarks)}: {dictionary.Length + library.Count} input rows compiled to {_rules.Count} rules; " +
             $"raw text {_raw.Length} and cleaned text {_cleaned.Length} characters (limit {MaxCharacters}).");
     }
 

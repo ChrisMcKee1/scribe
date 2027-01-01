@@ -613,75 +613,57 @@ The input experiments use that same snapshot, never per-call environment reads:
   `PresentAtRemoval`, `InvalidOrAbsent`, `OtherFailure` or `Incomplete`. The observation belongs to that installation,
   and a late teardown cannot revise an already reported incomplete result. A GC-pause interval is context, not a cause.
   No measurement, logging or allocation is added to either hook callback.
-- `ServiceLocalHookProbe` gives independent services separate watchdog identities, created before hooks exist. The
-  ordinary dictation and repair marker is unchanged; current and retired registrations of a service share its probe.
-  With it on, the probe passes another Scribe service's hook and stops only at its own service's registration. If a
-  remote client is between those services, the probe can reach it until its owning service moves ahead of that client.
-  Off retains the legacy shared probe, including its known interference between two legacy services. Mixed-mode models
-  and callback allocation tests must stay green; this does not authorize launching a second app or hook on a used desktop.
 - `HookPriorityAboveNormal` requests AboveNormal only for the hook thread before it starts. Off leaves Windows' default,
   and a refused change is logged by shape. The injector, consumer and process priorities are unchanged.
-- `DeduplicateOverlayMeter` runs only after the existing helper-health and lifetime decisions. It resets on a recording,
-  state/preview write, writer or helper replacement. An equal level becomes due again after 250 ms and is written on the
-  next meter delivery opportunity, so a broken silent pipe is not hidden indefinitely. `PillLevelMeter` is unchanged.
-- `SnapshotInjectionLayout` reads the foreground layout once for an insertion's four mapped keys, never across insertions.
-  IN1's one independently owned buffer per insertion and IN2's bounded clipboard copies remain the baseline.
 - `PreciseLocalTypingSettle` uses a private per-insertion timer for local inter-batch waits only. Remote, retry and
   clipboard waits still use the old Sleep path. Creation or waiting failure logs a shape and falls back for that insertion.
   Timer disposal cannot fail an already delivered insertion. Neither a precise timer nor a successful SendInput count is
   proof that the target consumed the text.
 
-The fresh STA thread per insertion stays required. The retired `ExactInputArray` and `ReuseInjectionWorker` names are
-not registered: IN1 already supplies the buffer optimization, and worker reuse was dropped. A stale environment value
-containing either name is counted as unknown and enables neither experiment.
+The fresh STA thread per insertion stays required, with IN1's one independently owned buffer per insertion and IN2's
+bounded clipboard copies as the baseline. A retired flag's name is not registered (`PerfFlagsTests.Retired_names_are_not_registered`
+lists them): a stale environment value containing one is counted as unknown and turns nothing on.
+
+Eighteen off-by-default flags were deleted after 0.6.0, each keeping the path every install already ran, because what it
+saved was too small to feel, its risk was larger than its gain, or its quality gate had failed. Do not add one of these
+back without new evidence: a vocabulary line per spelling for local models (repeatable quality losses in the 25-case
+comparison), the append-only shared log handshake between the two processes, a managed audio warm-up (about 10 ms, once),
+stopping a long VAD trim at shutdown, per-stage history write timing, skipping an unchanged level line to the pill, one
+keyboard layout read per insertion, a probe identity per hook service, the pill before the tray, an ordinal search ahead
+of the dictionary's regexes (0.05 ms on a usual dictation), fewer statements in a dictionary Save (2 to 5 ms), four
+Settings window savings under a millisecond or two each, the diagnostics zip on a worker (0.15 s, on a button click) and
+a speech on the NPU switch that only wrote a log line.
 
 InjectionLab's `--strict-validation` is a tool option, not a product flag. It keeps terminal newlines, checks the typed
 Enter modifiers, and reports producer return and observed target consumption separately. Its `--target-process` option
 simulates a pacing choice, not that target's implementation. Build this tool during headless work, never run it on a
 desktop in use. The strict classifier tests have no window or clipboard; real-target validation remains a separate gate.
 
-The language and matching flags (0.5.1), each off by default, the old path kept beside it and tested against it:
+The usage counting flags (0.5.1), each off by default, the old path kept beside it and tested against it:
 
-- `MatcherPrefilter`: the dictionary pass skips a rule whose ASCII spoken form an ordinal ignore-case search does not find
-  in the text, without running its regex. That is sound only in a text without the characters the regex engine equates
-  with ASCII that `OrdinalIgnoreCase` does not (U+212A KELVIN SIGN on .NET 10): `OrdinalPrefilter` reads that set from
-  the engine at run time, never from a list, `OrdinalPrefilterTests` fails if a runtime changes it, and a text holding one
-  runs every regex. The regex still decides every match (`MatcherFlagEquivalenceTests`, and every matcher suite runs under
-  both settings).
 - `SparseUsageAggregation` and `UsageTermIndex`, independent of each other: the Usage page's counting. The first reaches
   a dictation's terms through a form-to-term index instead of looking every form of every known term up in every
   dictation; the second runs an ASCII phrase's regex only on the dictations where the same search finds the phrase, and
-  builds it only when it first has to run (the phrase regexes use the matcher's options for that reason).
+  builds it only when it first has to run (the phrase regexes use the matcher's options for that reason). That search is
+  sound only in a text without the characters the regex engine equates with ASCII that `OrdinalIgnoreCase` does not
+  (U+212A KELVIN SIGN on .NET 10): `OrdinalPrefilter` reads that set from the engine at run time, never from a list,
+  `OrdinalPrefilterTests` fails if a runtime changes it, and a text holding one runs every regex.
   `UsageEquivalenceCorpus` runs the old path against all four combinations.
 
 An output oracle passes with a skip gone as well as with it, so each of these flags also has a test of the work it saves,
-counted through a test seam on the route production takes and worked out by hand: the rule regexes each pass of the
-post-processor runs (`TextPostProcessor.RegexRuns`, `The_post_processor_runs_only_the_rule_regexes_the_prefilter_cannot_rule_out`),
-and the form lookups, owners reached and phrase regexes run by one Usage page load, `UsageReport.Build` with the flags,
+counted through a test seam on the route production takes and worked out by hand: the form lookups, owners reached and
+phrase regexes run by one Usage page load, `UsageReport.Build` with the flags,
 observed through `UsageAnalyzer.ObserveWork` (an AsyncLocal, so tests running in parallel never see each other's counts;
 `The_usage_page_s_report_does_the_counting_work_its_flags_choose`). Switching an optimization off in the code, or dropping
-the flags on the way to it, fails a work test. The seams run on the shipping path whatever the flags and are not free: in
-the dictionary pass, no added per-call allocation in the measured workloads; one increment per rule run and one interlocked
-add per call. In the usage counts, no allocation with the flags off; each page load does one add per known term, one check
-per phrase, one increment per phrase regex run, one add per dictation or owner list, and one AsyncLocal read.
+the flags on the way to it, fails a work test. The seam runs on the shipping path whatever the flags and is not free: no
+allocation with the flags off; each page load does one add per known term, one check per phrase, one increment per phrase
+regex run, one add per dictation or owner list, and one AsyncLocal read.
 
-`CompactLocalGlossary` is an off-by-default local-model experiment. With a recognized local model and its
-whole-vocabulary switch on, it groups selected glossary lines by the exact normalized written spelling
-(`StringComparer.Ordinal`), retaining every normalized spoken form and keeping different written casing separate.
-It compacts only after the existing selection, so terms, precedence, permission admission and context fitting stay
-unchanged. The whole compact rendering is cached by its vocabulary content, never a
-generation number. No saved setting or `num_ctx`/`keep_alive` field changes, and unrecognized and remote servers keep
-their original glossary. `LocalGlossaryCompactionTests` pins both flag states, both Ollama routes, exact mappings,
-preparation bounds and Never. The 25-case paired local comparison found repeatable instruction/vocabulary losses,
-including LLM-as-judge and Qwen4-30B, so this representation stays opt-in. A prompt
-that fits a 131,072-token context can still take longer than preparation allows to read; compacting it does not
-reduce the native runtime's allocation for that context or cure a crashed model loader.
-
-The preparation budget is independent of that experiment. From 0.5.7, the readying request with whole vocabulary
+The preparation budget is always on. From 0.5.7, the readying request with whole vocabulary
 selected carries only a leading run up to `ContextBudget.MaxPreparationVocabularyTokens` (4,096 estimated tokens,
-header included), in the original format by default. Actual dictations keep the same selected vocabulary and
-original request text. The maintainer approved this default after the quality gate rejected compact formatting.
-It does not change context allocation or retention. `BoundedLocalPreparationTests` checks both routes, exact actual
+header included), in the same format. Actual dictations keep the same selected vocabulary and
+original request text. A prompt that fits a 131,072-token context can still take longer than preparation allows to
+read. It does not change context allocation or retention. `BoundedLocalPreparationTests` checks both routes, exact actual
 glossary text, prefix bounds and Never.
 
 `KeepIdleCleanupConnections` (off by default) keeps a remote cleanup's connection between dictations. Every OpenAI
@@ -791,8 +773,8 @@ Scribe.slnx                         solution (Core, App, Overlay, tests and the 
     Ipc/ Logging/ Interop/          named-pipe server, OverlayLog (same log file), Win32 interop
   tests/Scribe.Core.Tests/          xUnit tests for Core (Concurrency/ holds the lifecycle race harness;
                                     Libraries/Integration/ the word pack parts together, over real files)
-  tests/Scribe.LogAppendChild/      headless child writer for AppendOnlyLogTests: two of them append to one daily
-                                    log at once, through DailyLogFile and the overlay's OverlayLog
+  tests/Scribe.LogAppendChild/      headless child process the process tests start (bounded output, Ollama's server
+                                    and its children)
   tests/fixtures/speech/            TTS fixtures + scenario phrases (fixtures.json, scenario-fixtures.json)
   tests/fixtures/libraries/         built-in-precedence.json (the frozen built-in order, which the macOS port
                                     will read in stream M1), term-keys.json (the library term key's answers, for
@@ -902,49 +884,13 @@ cause of one.**
   **fully non‑throwing** end to end (`DailyLogFile`, behind `FileLoggerProvider`'s queued writer, on
   the app side; `OverlayLog` on the overlay side). A throwing logger once tore down a healthy overlay
   (see below).
-- **Both writers can append only, one mode for the pair** (DATA-O-02, `PerfFlags.AppendOnlyLog`, off by
-  default). A `FileMode.Append` stream writes at the end-of-file offset it captured when it opened, so a
-  line the other process appends between that open and the write is written over (the two-process
-  test's old-way control lost about 5% of 10,000 simultaneous lines); a handle with FILE_APPEND_DATA
-  and without FILE_WRITE_DATA (`AppendOnlyFile.Open`, which the overlay compiles in) always appends.
-  Everything else stays: one open, one write and one close per batch or line, `FileShare.ReadWrite`,
-  retry and swallow. The app decides the mode for each helper it launches
-  (`AppendOnlyLogMode.DecideForLaunch`: on only when the flag is on and the helper's own
-  `Scribe.Overlay.dll` both declares that it follows the argument, with the `Scribe.SharedLogAppendOnly`
-  assembly metadata entry the overlay build carries, and carries the app's informational version) and
-  applies it to its own writer before the helper starts. The switch retires the other way first: each
-  physical write of the app's writer is counted from before its open until after its close
-  (`BeginWrite`, two interlocked operations, no lock, no wait), and the launcher, never the writer, the
-  hook or the UI thread, waits up to 2 s for the writes of the other way to end; if one does not, the
-  app keeps its way (`WriteInProgress` in the launch line). A helper the app ended writes until it has
-  exited (a kill only starts its end), so the client keeps each one it ends (`RetiringHelpers`) until its
-  exit is seen, and the mode changes only once every one has been: the launcher waits up to 2 s, and past
-  that the app keeps its way (`PreviousHelperRunning`). The pair
-  becomes append-only only at a session's first launch: once it has run the old way (a write held the
-  switch back, a helper could not append, or the app moved the pair back) it stays so until the app
-  starts again (`StaysOldWay`). While the app appends only, a helper that does not qualify (another build,
-  no capability entry, or a payload that cannot be read) moves both back. Every launch ends in one agreed
-  way or in no launch (`SharedLogLaunch`): when the app keeps its way, a helper that can append that way
-  starts so (any helper the old way; one that declares the capability append-only), and one that cannot
-  is not started (`Refused`). The client counts a refusal as a failed launch (`LaunchOutcome.Refused`,
-  logged with its decision, no process started), so the overlay's cooldown (1 s doubling to 60 s) and its
-  one retry decide when the next launch decides again, reading the payload afresh. While a move back is
-  held the recording indicator therefore does not show: each refused attempt holds the overlay client's
-  command thread for at most 4 s (the two bounds), and once the hold ends the next attempt comes at the
-  end of the cooldown then running, at most 60 s later. The helper follows only the `--append-only-log`
-  launch argument, never its environment, and says so in its first line. With the flag off the app has
-  no mode at all and both writers open today's way. Append-only, every overlay line, however long, is one
-  encoded write; the old way, the overlay writes as before (a line of up to 1,024 characters with one strict
-  UTF-8 encode into an unbuffered stream, a longer one through a `StreamWriter`; `OverlayLogSingleEncodeTests`
-  has that path decided by the `StreamWriter` over fixed lines and a seeded corpus). Unchanged in both modes: the
-  overlay makes its logs folder only when its day changes, so a folder deleted mid-day loses its lines until the
-  next day. `AppendOnlyLogTests`
-  (two real processes through `tests/Scribe.LogAppendChild`, mixed pairs both ways, the switch while a
-  write of the other way is held open, both directions, an ended helper still running with a write in
-  flight, the same payload relaunched after a fallback, a launch refused while an ended helper runs, an
-  app write holds the move back or the payload cannot be read, each retried once the hold ends, capable
-  and legacy helper payloads of one version, renamed and replaced day files, faults) and
-  `DailyLogFileAppendOnlyTests` (every `DailyLogFileTests` case again, appended only) pin it.
+- **Two writers can still cost each other a line.** A `FileMode.Append` stream writes at the end-of-file
+  offset it captured when it opened, so a line the other process appends between that open and the write is
+  written over (about 5% of 10,000 lines written by both at once, a rate no session reaches). Both writers keep
+  that window to one unbuffered open, write and close. An overlay line of up to 1,024 characters is one strict
+  UTF-8 encode into an unbuffered stream, a longer one goes through a `StreamWriter`
+  (`OverlayLogSingleEncodeTests`). The overlay makes its logs folder only when its day changes, so a folder
+  deleted mid-day loses its lines until the next day (`SharedDailyLogTests`).
 - **Never** let a logging/diagnostics failure reach a destructive code path (e.g. a catch
   that kills a process). Route diagnostics in catch blocks through non‑throwing helpers
   (`TryLog`). When in doubt, log *more* lifecycle/state detail, not less.
@@ -1038,12 +984,7 @@ matter are intermittent and hardware‑specific.
   (RTF {Rtf:F2}, {Chunks} chunk(s), {Chars} characters); model load {LoadMs} ms, waited {WaitMs} ms for
   the engine.`, with no transcript text. Under `#<n>`, the controller logs `accepting the next dictation
   N ms after insertion` with the count of activations rejected while it processed, and the history
-  writer logs `history committed N ms after it was queued`. With `PerfFlags.HistoryStageTiming`
-  (DATA-O-08, off by default) a Debug line follows it for each write through the concrete repository:
-  `history write stages (us)` with the wait for room and in the queue, then the write's gate, open,
-  begin, blob columns, encode, blob insert (and its bytes), columns, insert, commit and close, and the
-  collections that ran meanwhile; numbers only, from one `HistoryWriteStages` per write, with no WAL
-  hook, no checkpoint and no file read. Silence auto-stop lines carry the tracker's
+  writer logs `history committed N ms after it was queued`. Silence auto-stop lines carry the tracker's
   `NoiseFloor` and `VoiceThreshold` as numbers. AI cleanup skip and failure lines carry the provider
   and status names, codes the live redaction and `TraceTagPolicy` leave visible; the reasons stay out.
   Each AI cleanup attempt logs one Debug line, `AI cleanup attempt: N request(s) in N ms, after N ms of
@@ -1093,12 +1034,7 @@ matter are intermittent and hardware‑specific.
 - **Users export logs from Settings > Diagnostics > "Save diagnostics..."** (also offered on About) (`DiagnosticsBundle`), which
   writes the retained logs, redacted as described above, plus `report.txt` (what is inside, and the
   recognized formats with their version ranges and replacement counts) to a zip wherever they choose.
-  Never add `scribe.db` to that bundle: it holds every dictation and the saved API keys. With
-  `PerfFlags.BackgroundDiagnosticsExport` (DATA-O-09, off by default) the window still shows the dialog
-  and builds the report on the dispatcher, then `DiagnosticsExport` writes the same zip through
-  `DiagnosticsBundle.Create` on a worker, one at a time (a second request is refused, never joined), and
-  logs its outcome by shape itself, so a result that lands after the window closed reaches only the log.
-  Both "Save diagnostics..." buttons stay disabled while it runs, and quit waits up to 10 s for it.
+  Never add `scribe.db` to that bundle: it holds every dictation and the saved API keys.
 
 ## What the recogniser is NOT (measured, 0.3.11)
 
@@ -1175,22 +1111,6 @@ change the sums and needs a decision (and probably a flag) of its own.
   acquiring it and between chunks. The native `Decode` cannot be interrupted, so a chunk boundary is
   the only safe place to stop, and stopping throws `OperationCanceledException`: a partial transcript
   must never be mistaken for a complete one. The controller passes its lifetime token.
-- **A long VAD trim can stop between windows, under a flag** (`PerfFlags.VadWindowCancellation`, off by default,
-  AUDIO-A-08). The controller passes its lifetime token to `IVadService.Trim(audio, token)`. With the flag on the
-  trim checks it before the gate, after acquiring it (before any load) and between 512-sample windows, and a canceled
-  trim throws `OperationCanceledException`: never a partial trim, the detector reset, `LastSpeechSeconds` unset, and
-  use and disposal still under the gate. A canceled 200 s trim on the real model threw about 10 ms after the cancel;
-  an uncanceled one measured 1.7% slower with the checks, inside the run's noise. With the flag off the token is not
-  looked at, and an `IVadService` that does not implement the overload gets `Trim(audio)` from its default.
-- **The managed audio path can be warmed once per process, under a flag** (`PerfFlags.WarmManagedAudioPath`, off by
-  default, AUDIO-O-13). The startup warm-load, once both models are loaded, calls `ManagedAudioPathWarmup.RunOnce`,
-  which converts a tenth of a second of silence (48 kHz float, one channel and two, its own recording and scratch
-  pool) and plans a silent capture just over the chunk limit. No decode (the recognizer's own warm-up decode at each
-  load is unchanged) and no VAD trim: the first trim of a fresh process measured no slower than a warm one. It touches
-  no service, never runs again (not even after an idle release reloads the models), and a failure is logged by its
-  shape and changes nothing else. Measured cold, in fresh processes: the first conversion after a launch 18.4 ms
-  without it and 8.6 ms with it, the first long capture's plan 5.6 and 4.0 ms, for about 15 ms of work on the
-  warm-load task.
 - **Long captures decode in chunks of at most 30 s** (`TranscriptionChunker`), one at a time, because
   the batch overload pads them into one encoder batch and multiplies the allocation chunking exists to
   cap. Seams are planned jointly: a dynamic program places every seam within 5 s of its even cut on the
@@ -1329,8 +1249,6 @@ change the sums and needs a decision (and probably a flag) of its own.
   gate plus its final checkpoint, and up to 10 s for a device open still in progress when the capture
   service is disposed), plus a native decode chunk or model load already running. After that open wait,
   stopping the capture it opened ends in NAudio's disposal, which joins the capture thread with no bound.
-  With `PerfFlags.BackgroundDiagnosticsExport` on, a diagnostics zip still being written adds up to 10 s,
-  before the settings-write drain.
 
 ## Hotkey hook threading (read before touching the hook)
 
@@ -1494,13 +1412,9 @@ change the sums and needs a decision (and probably a flag) of its own.
   tests `Start_sees_keys_first_again_once_moved_ahead_of_a_hook_that_keeps_them` and
   `Start_decides_each_key_once_while_a_replaced_registration_is_kept` measure the chain order and the echo on real hooks.
 - **The watchdog's probe stops at Scribe's hook.** The keyboard callback counts every event, the probe included, and then
-  with `ServiceLocalHookProbe` off swallows exactly Scribe's own marker-tagged key-up of `VK_PROBE`
-  (`KeyboardHookFilter.IsProbe`), through whichever Scribe registration it reaches first. With the flag on, it passes
-  other Scribe services and stops only at the first registration of its owning service. If a Remote Desktop client is
-  between two services, the probe can reach that client until its owning service moves ahead of it. Passed on, a remote
-  client can forward that unassigned key-up with scan code 0; the flag does not remove the existing move-ahead gap.
-  Text Scribe types and every other
-  marked event pass as before. Scribe's own keyboard input is its marker whole or exactly its low half
+  swallows exactly Scribe's own marker-tagged key-up of `VK_PROBE` (`KeyboardHookFilter.IsProbe`), through whichever
+  Scribe registration it reaches first. Passed on, a remote client can forward that unassigned key-up with scan code 0.
+  Text Scribe types and every other marked event pass as before. Scribe's own keyboard input is its marker whole or exactly its low half
   (`KeyboardHookFilter.IsScribesOwn`): Windows keeps only the low 32 bits of a mouse event's extra information (above),
   while for a keyboard event it hands the hook the whole value, measured on both CI runners by
   `Start_measures_the_marker_windows_hands_a_keyboard_hook_for_scribe_s_own_key` (run 36188289247), so the low half is
@@ -2236,19 +2150,6 @@ change the sums and needs a decision (and probably a flag) of its own.
   `GetEnabledLibraryEntries()`, which is `Current.Entries`: on defaults, what a surviving state row enables, or
   nothing. `LibrarySelectionInUseTests` pins both guarantees through the real library service and post-processor,
   and the callers by source.
-- **A Save can write its dictionary and snippet rows with fewer statements, never different ones** (off by
-  default). `PerfFlags.ReuseSaveCommands` (DATA-A-03) prepares one DELETE, INSERT and UPDATE per save (and per
-  `AddRange`, `SeedIfEmpty` and `DisableUnmodifiedEntries`) and rebinds them, same statements, order and
-  parameter types. `PerfFlags.DictionaryDiffSave` (DATA-O-07, on the same reused commands) also leaves out a
-  dictionary UPDATE only when the row it names already holds exactly what it would write: the stored bytes and
-  storage class of both texts and the stored integers of both flags, compared with what binding the entry
-  writes, so a flag stored as 2 is still rewritten as 1. Rows are compared as the save changes them (an id
-  listed twice ends with its last entry), and an id the inventory does not hold is always written, since a row
-  inserted earlier in the same save may carry it. The bytes compared are UTF-8, so the skipping applies only to a
-  database whose `PRAGMA encoding` is UTF-8; a UTF-16 database (SQLite and Scribe accept one) keeps every reused
-  UPDATE, because a UTF-16 stored text can have the very bytes another text has in UTF-8. `SaveCommandsEquivalenceTests`
-  runs twin databases each way, in all three encodings, today's path the oracle, over those counterexamples and a
-  seeded random corpus, failure codes included.
 
 ## Dictionary libraries: order and precedence (read before touching library order)
 
@@ -2707,8 +2608,7 @@ intermittently painted an opaque black box. WinUI 3 renders through DWM composit
     - A failed launch starts a cooldown of 1 s doubling to 60 s. While it runs nothing relaunches the
       helper; if a recording or processing pill must show, one retry at cooldown end replays only the
       latest state and position. A helper lost within 10 s of launching, judged by its process exit
-      time, counts as a failed launch; a successful launch resets the backoff. A launch the shared log's append mode
-      refuses (`PerfFlags.AppendOnlyLog` only; see the Logging mandate) starts no process and counts as a failed launch too.
+      time, counts as a failed launch; a successful launch resets the backoff.
     - A dictation's outcome keeps the helper while it is on screen: its command passes how long (the hold plus
       the fade out, `PillOutcome.OnScreen`), timed from when its write to the helper returns
       (`OverlayHelperLifetime.OnShown`, after an existing helper's write and a launch's alike): a write can take
@@ -3088,12 +2988,7 @@ Each of these compiled warning-clean and showed only at run time or in a render,
   `CoalesceDictionaryStatus` every Your words refresh goes through `QueueDictionaryStatusRefresh` (one posted refresh per
   burst), `RefreshDictionaryStatusForRowChange` (at once, as a row change always refreshed) or `BatchDictionaryStatus` (a
   bulk edit: one refresh at its end, before anything selects or scrolls to a new row); a new bulk edit is a batch too.
-  With `LeanFooterRefresh`, text and selection events from the controls Save never reads (the search boxes, Try
-  dictation's box, the rail, the History list, the Dictionary tabs and the usage period) schedule no dirty check, so a
-  control Save starts reading must leave that list, and a new search box should join it (`LeanFooterRefreshSourceTests`);
-  row keys are kept (`DraftRowKeyCache`) until what they are made of changes. With `IncrementalWordPackRows`, rows put in
-  by one Reset (`ReplaceableObservableCollection.ReplaceAll`) name no new items, so the footer is told to watch them
-  (`WatchRowsForFooter`). With `DeferSettingsPageData` the Diagnostics failures and speed figures load when that page first
+  With `DeferSettingsPageData` the Diagnostics failures and speed figures load when that page first
   shows, and with `AsyncDeviceList` the microphone picker shows `MicrophoneChoices.Loading` until the list is read.
 
 ## Azure authentication (read before touching credentials)

@@ -47,7 +47,7 @@ Establish all five before flagging or clearing:
   adds an in-process WPF `IOverlayController`, removes `TransparentBackdrop` (which requires a system
   `Windows.UI.Composition.Compositor` + `WindowsSystemDispatcherQueueHelper`), or adds a `ProjectReference`
   from `Scribe.Overlay` to `Scribe.Core` (linked `<Compile>` items such as `PillGeometry`, `PillTextScale`,
-  `PillLevelBars`, and `AppendOnlyFile` are the intended sharing mechanism).
+  and `PillLevelBars` are the intended sharing mechanism).
 - **Never activate the pill (`OverlayNeverActivatesTests`).** Every show, first show included, must call
   `AppWindow.Show(activateWindow: false)`, never `Window.Activate()` (which steals foreground mid-dictation),
   and assert top-most via `SetWindowPos` (never `presenter.IsAlwaysOnTop`, which breaks `WS_EX_TRANSPARENT`
@@ -105,10 +105,8 @@ is **🟡 Important**.
   1. `OverlayChildJob` (`JobObjectLimitKillOnJobClose`, handle deliberately never closed) (🔴 if closed/removed).
   2. `--parent <pid>` `StartParentWatchdog` armed on the parent process handle **before** `StartIpc` (🔴).
   3. `InitialConnectionTimeout` (12 s) in `OverlayIpcServer` (🟡).
-- **Non-throwing `TryLog` (P-4) and shared log mode:** never place a throwing log call inside a `try`
-  whose `catch` calls `KillProcess()` (the original "pill disappears" bug; 🔴). Under `PerfFlags.AppendOnlyLog`,
-  the helper obeys `--append-only-log` only after `AppendOnlyLogMode.DecideForLaunch` retires prior writes
-  and helpers.
+- **Non-throwing `TryLog` (P-4):** never place a throwing log call inside a `try`
+  whose `catch` calls `KillProcess()` (the original "pill disappears" bug; 🔴).
 
 ---
 

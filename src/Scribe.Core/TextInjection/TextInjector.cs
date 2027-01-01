@@ -40,7 +40,6 @@ public sealed class TextInjector : ITextInjector
     private readonly IInjectionPlatform _platform;
     private readonly ClipboardBorrower _clipboard;
     private readonly bool _measureInput;
-    private readonly bool _snapshotLayout;
     private readonly bool _preciseLocalSettle;
     private readonly TimeProvider _time;
 
@@ -57,7 +56,6 @@ public sealed class TextInjector : ITextInjector
         _platform = platform;
         _clipboard = new ClipboardBorrower(clipboard, platform.Sleep);
         _measureInput = (perfFlags ?? PerfFlags.None).IsOn(PerfFlags.InputTimings);
-        _snapshotLayout = (perfFlags ?? PerfFlags.None).IsOn(PerfFlags.SnapshotInjectionLayout);
         _preciseLocalSettle = (perfFlags ?? PerfFlags.None).IsOn(PerfFlags.PreciseLocalTypingSettle);
         _time = time ?? TimeProvider.System;
     }
@@ -167,7 +165,7 @@ public sealed class TextInjector : ITextInjector
         }
 
         // Read once, from the layout of the window about to receive the keys (see InjectionKeys).
-        var keys = _snapshotLayout ? _platform.SnapshotKeys() : InjectionKeys.From(_platform);
+        var keys = InjectionKeys.From(_platform);
 
         // A Remote Desktop or virtual machine client is typed into, whatever the insertion setting (review round 2, item 6):
         // its clipboard redirection uses delayed rendering ([MS-RDPECLIP]: "The data associated with the Clipboard Format is

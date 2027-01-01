@@ -56,9 +56,6 @@ public partial class App : Application
     // How long quitting waits for a tray settings change already on its way to the database.
     private static readonly TimeSpan SettingsWriteDrainTimeout = TimeSpan.FromSeconds(2);
 
-    // How long quitting waits for a diagnostics zip Settings is still writing on a worker (DATA-O-09).
-    private static readonly TimeSpan DiagnosticsExportDrainTimeout = TimeSpan.FromSeconds(10);
-
     private Mutex? _singleInstanceMutex;
     private EventWaitHandle? _showSettingsSignal;
     private MemoryMappedFile? _showSettingsPayload;
@@ -114,7 +111,6 @@ public partial class App : Application
     internal StageTimeline? StartupStages { get; set; }
 
     // The performance changes this process runs, from the host (every one off until the host has started).
-    private PerfFlags _perfFlags = PerfFlags.None;
 
     private int _settingsOpens;
 
@@ -223,10 +219,6 @@ public partial class App : Application
         builder.Services.AddSingleton<StartupRegistration>();
         builder.Services.AddSingleton<SessionDiagnostics>();
 
-        // Settings' "Save diagnostics..." writes its zip through this one owner when BackgroundDiagnosticsExport is on, so
-        // quit can wait for it (DATA-O-09).
-        builder.Services.AddSingleton<DiagnosticsExport>();
-
         // Every dictation's vocabulary is built by the publisher from the library vocabulary's source, which AddScribeCore
         // registers: the library service (DictionaryLibraryService) is the one ILibraryVocabularySource, and AI cleanup
         // takes it through its constructor as the admission point for every outbound request.
@@ -237,12 +229,7 @@ public partial class App : Application
         // Held in a static so Settings can report whether logging is ACTUALLY working rather
         // than displaying the folder it was asked to use. A packaged build was found writing
         // nothing for an entire session while the About page confidently showed a path.
-        // The append mode is shared with the overlay client, which decides it for each helper it launches (DATA-O-02). With
-        // the flag off there is none, and both writers open today's way.
-        var logAppendMode = perfFlags.IsOn(PerfFlags.AppendOnlyLog)
-            ? new AppendOnlyLogMode(requested: true, AppendOnlyLogMode.ReadVersion(typeof(App).Assembly.Location))
-            : null;
-        var logSink = new FileLoggerProvider(paths.LogsDir, appendMode: logAppendMode);
+        var logSink = new FileLoggerProvider(paths.LogsDir);
         LogSink = logSink;
 
         // A factory registration rather than AddProvider(instance): the container disposes what a
@@ -285,7 +272,6 @@ public partial class App : Application
         var services = _host.Services;
         var log = services.GetRequiredService<ILogger<App>>();
         _appLog = log;
-        _perfFlags = services.GetRequiredService<PerfFlags>();
 
         // First thing in the file, before anything can fail. A log that opens mid-story is the
         // reason a 0.3.10 report about dictation cutting out short could not be investigated at
@@ -489,9 +475,7 @@ public partial class App : Application
 
         _overlay = new OverlayProcessClient(
             services.GetRequiredService<IAudioCaptureService>(),
-            services.GetRequiredService<ILogger<OverlayProcessClient>>(),
-            services.GetRequiredService<Scribe.Core.Diagnostics.PerfFlags>(),
-            logAppendMode);
+            services.GetRequiredService<ILogger<OverlayProcessClient>>());
         _overlay.AvailabilityChanged += OnOverlayAvailabilityChanged;
 
         // State changes are raised on whichever thread made them and can arrive out of order; the relay posts each to this
@@ -575,11 +559,6 @@ public partial class App : Application
                 vad.Initialize();
                 transcription.Initialize();
                 log.LogInformation("Transcription engine warm-loaded.");
-
-                // PerfFlags.WarmManagedAudioPath (off by default, so this does nothing): once per process, the managed
-                // code the first dictation's stop compiles, after the models so it never competes with their load.
-                // Never throws.
-                services.GetRequiredService<ManagedAudioPathWarmup>().RunOnce();
             }
             catch (FileNotFoundException ex)
             {
@@ -1042,13 +1021,10 @@ public partial class App : Application
         // The tray and the overlay are independent views of the same state. A failure updating one
         // must never stop the other: when this method threw, the overlay was left showing whatever
         // it had last been told, so the pill sat on "Transcribing" while dictation kept working.
-        // DictationStateViews gives each view the change once, in order, and still gives it to the second view when the
-        // first throws. PillBeforeTray picks the order: the pill's commands first and the tray icon (a new icon and the
-        // shell's own notify calls) after them, so the pill's thread starts on them sooner; off, the tray first, as before.
-        // Either way both come before the warmup and the release below, which a throw from the pill's calls skips, as before.
+        // DictationStateViews gives each view the change once, the tray first, and still gives it to the pill when the tray
+        // throws. Both come before the warmup and the release below, which a throw from the pill's calls skips.
         var overlayEnabled = false;
         DictationStateViews.Show(
-            pillFirst: _perfFlags.IsOn(PerfFlags.PillBeforeTray),
             tray: () => UpdateTrayState(state),
             pill: () =>
             {
@@ -2048,7 +2024,6 @@ public partial class App : Application
                 openStages: openStages,
                 settingsDebt: _settingsDebt)
             {
-                DiagnosticsExport = services.GetRequiredService<DiagnosticsExport>(),
                 OllamaService = services.GetRequiredService<OllamaServiceController>(),
             };
             openStages?.Mark("ctor");
@@ -2661,19 +2636,6 @@ public partial class App : Application
             new("tray icon", () => _tray?.Dispose()),
             new("text scale", () => _textScale?.Dispose()),
             new("theme watcher", DisposeThemeWatcher),
-
-            // A diagnostics zip Settings is still writing on a worker (BackgroundDiagnosticsExport) gets a bounded time to
-            // finish and log its outcome while the logger is still up. With the flag off none can be running.
-            new("diagnostics export", () =>
-            {
-                if (_host?.Services.GetService<DiagnosticsExport>() is { } export &&
-                    !export.WaitForIdle(DiagnosticsExportDrainTimeout))
-                {
-                    _appLog?.LogWarning(
-                        "A diagnostics bundle was still being written after {Seconds} s at exit; the file may be incomplete.",
-                        DiagnosticsExportDrainTimeout.TotalSeconds);
-                }
-            }),
             new("drain settings writes", () =>
             {
                 if (_settingsWrites is { } writes && !writes.WaitForIdle(SettingsWriteDrainTimeout))

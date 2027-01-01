@@ -99,8 +99,7 @@ rubric.
   one timeline, and a plain `File.AppendAllText` throws a sharing violation.
   - Exemplars: `FileLoggerProvider` -> `BackgroundLogWriter` -> `DailyLogFile`
     (`src/Scribe.App/Infrastructure/FileLoggerProvider.cs`, `src/Scribe.Core/Diagnostics/BackgroundLogWriter.cs`,
-    `DailyLogFile.cs`) and `OverlayLog.Write` (`src/Scribe.Overlay/Logging/OverlayLog.cs`), plus
-    `AppendOnlyFile.Open` / `AppendOnlyLogMode.DecideForLaunch` under `PerfFlags.AppendOnlyLog`.
+    `DailyLogFile.cs`) and `OverlayLog.Write` (`src/Scribe.Overlay/Logging/OverlayLog.cs`).
 - **Use, on the caller side:** route any diagnostic near a destructive `catch` through a local
   non-throwing `TryLog`, and log exceptions by shape (`FailureShape.Describe` / `DescribeWithStack`,
   enforced across App and provider-facing Core by `LogPrivacyGuardTests` and `LogCallScanner`), never by
@@ -155,7 +154,7 @@ rubric.
   line through `OverlayPipeProtocol`; `OverlayIpcServer.Dispatch` (`src/Scribe.Overlay/Ipc/OverlayIpcServer.cs`)
   parses them; and `OverlayPipeProtocolTests` pins verb and outcome parity plus the by-name enum twins
   `Scribe.Core.Models.OverlayPosition` and `Scribe.Overlay.OverlayAnchor`. Pure shared calculations
-  (`PillGeometry`, `PillTextScale`, `PillLevelBars`, `AppendOnlyFile`) are compiled into `Scribe.Overlay`
+  (`PillGeometry`, `PillTextScale`, `PillLevelBars`) are compiled into `Scribe.Overlay`
   as linked `Compile` items rather than adding a `ProjectReference` to `Scribe.Core`.
 - **Also part of this shape:** `OverlayHelperLifetime` (in Core) owns keep-resident working-set trim,
   suspend, backoff, and outcome hold timing; the client replays `POSITION` and `_desired.ReplayLine`
