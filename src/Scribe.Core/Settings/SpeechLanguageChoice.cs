@@ -5,10 +5,10 @@ namespace Scribe.Core.Settings;
 /// <summary>What the Dictation page's language choice shows for the saved speech model.</summary>
 public enum SpeechLanguageMode
 {
-    /// <summary>Parakeet v3, the default: English and about 24 other European languages.</summary>
+    /// <summary>Parakeet Ultra, the default: English and about 24 other European languages.</summary>
     SeveralLanguages,
 
-    /// <summary>Parakeet Unified: English only, and the most accurate model for it.</summary>
+    /// <summary>Parakeet Unified: English only.</summary>
     EnglishOnly,
 
     /// <summary>Any other model, chosen on the Advanced page. Neither option is selected.</summary>
@@ -21,10 +21,10 @@ public enum SpeechLanguageMode
 /// neither one leaves both options clear.
 /// </summary>
 /// <remarks>
-/// Measured on 2026-12-09 (docs/model-leaderboard.md): the two tie on the committed synthetic clips (2.3% word error
-/// rate), and on recorded English speech Parakeet Unified made 1 error against Parakeet v3's 2. Parakeet Unified also
-/// writes "three thirty" as 3:30 where Parakeet v3 writes 330. Both decode at the same speed, and Parakeet Unified ships
-/// with the app, so switching needs no download.
+/// Measured on 2027-01-01 (docs/model-leaderboard.md) against Parakeet Ultra, the default: the two tie on 1,400 clips of
+/// recorded English, and Ultra gets more right with other voices in the room and punctuates more. Parakeet Unified writes
+/// "three thirty" as 3:30 where Ultra writes 3.30, and never answers in another language. It ships with the app, so
+/// switching needs no download.
 /// </remarks>
 public static class SpeechLanguageChoice
 {
@@ -38,8 +38,8 @@ public static class SpeechLanguageChoice
     public const string EnglishOnlyLabel = "English only";
 
     public const string EnglishOnlyDescription =
-        "Uses Parakeet Unified, the most accurate model for English. It gets more English words right and writes times " +
-        "like 3:30. It comes with Scribe, so there's nothing to download.";
+        "Uses Parakeet Unified, which knows only English. It's about as accurate, writes times like 3:30 and adds less " +
+        "punctuation. It comes with Scribe, so there's nothing to download.";
 
     public const string AppliesNote = "Save, and your next dictation uses it. No restart needed.";
 

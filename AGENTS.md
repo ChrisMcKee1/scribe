@@ -57,7 +57,7 @@ The default writing style ships
 editorial number/date/time/acronym + self‑correction + redundancy rules and is the
 benchmark‑validated optimum (see `docs/model-leaderboard.md`; a stricter A/B regressed it).
 
-**The model is multilingual already.** The bundled `parakeet-tdt-0.6b-v3-int8` handles ~25
+**The model is multilingual already.** The bundled `parakeet-ultra-0.6b-int8` handles ~25
 European languages out of the box. It is a **transducer** with the vocabulary baked in, so
 there is **no runtime language parameter**, so do NOT build a "language picker" setting; the
 model auto‑handles whatever is spoken. (Whisper takes a language hint; this does not.)
@@ -168,7 +168,7 @@ not the current macOS effort described here.
   architecture as the app. See
   [Overlay architecture](#overlay-architecture-read-before-touching-the-pill); it is not
   a normal window.
-- **ASR:** NVIDIA **Parakeet TDT 0.6b v3** (CC‑BY‑4.0) via **sherpa‑onnx 2.0.4**
+- **ASR:** Moondream's **Parakeet Ultra 0.6B**, trained further from NVIDIA's Parakeet TDT 0.6b v3 (CC‑BY‑4.0), via **sherpa‑onnx 2.0.4**
   (Apache‑2.0) on CPU, running on the ONNX Runtime 1.30.0 that Foundry Local brings (it outranks the 1.28.2
   sherpa-onnx bundles; see the dependency rules). **VAD:** Silero (MIT). Native runtime is
   per-architecture; see [Architecture support](#architecture-support-x64-and-arm64). Since 0.5.17 the
@@ -242,7 +242,7 @@ not the current macOS effort described here.
   Foundry Local bump changes the ONNX Runtime speech runs on, and a sherpa-onnx bump that brings a newer one changes
   cleanup's. Either move needs `tools/Scribe.AsrCheck`, the scenario suite and a Foundry Local cleanup on both
   architectures, and the scenario report read scenario by scenario. sherpa-onnx 2.x was accepted with two known
-  differences, which 2.0.4 still has: `B-48k-stereo-float-foreign-right` decodes to empty text (a knife edge of 2.x with ONNX Runtime 1.30.0,
+  differences on Parakeet v3, which 2.0.4 still has and Parakeet Ultra does not (the full suite passes on it): `B-48k-stereo-float-foreign-right` decodes to empty text (a knife edge of 2.x with ONNX Runtime 1.30.0,
   which the suite only reports, so its exit code does not show it) and `F-long-120s` loses words at one seam (2.0.2's
   VAD flush keeps 32 ms more audio, which moves the chunk cuts); `Directory.Packages.props` has the evidence.
   Foundry Local 2.3.0 and later (2.5.0 is the newest checked) are held too: they no longer bundle CUDA and bring a newer
@@ -1063,7 +1063,10 @@ the problem. sherpa-onnx does document VAD-segmented decoding for long audio
 (`sherpa-onnx-vad-with-offline-asr`) and moving to it would make a collapse cost one segment instead
 of the whole dictation, but the measurements above say it is not the cause here.
 
-**The cause is still unknown**, and that is the point: the log could not distinguish the candidates,
+**Other voices in the room are the likeliest cause** (measured 2027-01-01, not confirmed on that user's audio). With six
+other people talking at 5 to 10 dB below the speaker, v3's shipped int8 file returned an empty string for some clips it
+had clear audio for, which white noise and reverb never provoked. Parakeet Ultra, the default since, did so for 3 of
+3,250 clips against v3's 40. At the time the cause was unknown, and that was the point: the log could not distinguish the candidates,
 because the only thing it said about the audio was "peak audio was present", which means nothing
 more than "not digital silence" (a -60 dBFS bar). `CaptureSignalAnalyzer` now records the measurable
 shape of every capture (peak/RMS in dBFS, clipping, DC offset, and **per-channel levels taken before
@@ -1088,6 +1091,15 @@ change the sums and needs a decision (and probably a flag) of its own.
   before the download folder (`%LOCALAPPDATA%\ScribeData\models\<id>`). It keeps a pinned download, so a source tree
   without the folder can still download it from Settings; that is why it is not `IsBundled`, which means "cannot
   download". The VAD always comes from the default's folder.
+- **The default is Parakeet Ultra since 2027-01-01; a saved v3 means the default.** An update replaces v3's files, and
+  every install through 0.6.0 stored v3 by name whether or not anyone chose it, so
+  `TranscriptionModelCatalog.CurrentId` reads that id as the default when settings load. An older build that meets
+  Ultra's id falls back to its own default, v3. Ultra keeps v3's file names at the root of `models`, so a source tree
+  with v3's files would load them as Ultra until `Download-Models.ps1` has replaced them.
+- **Test the exported file, not the model's published numbers.** The v3 int8 file Scribe shipped made 10.8% word errors
+  in 11 languages where upstream's 2026-12-25 re-export of the same model made 8.4%. Use recorded speech with other
+  voices mixed in: `AsrCheck`'s synthetic clips and white noise showed no difference between the two.
+  `docs/model-leaderboard.md` has the January 2027 comparison, Parakeet Redux included, and why it is not offered.
 - **`scripts/Model-Manifest.ps1` is the payload's single list.** Each file names its size and SHA-256, and
   `Download-Models.ps1` fetches it from a Hugging Face repository at a fixed commit. Never point it at a sherpa-onnx
   release archive: upstream replaces those in place (Parakeet Unified's on 2026-12-25, with a re-exported encoder), and
@@ -1098,7 +1110,8 @@ change the sums and needs a decision (and probably a flag) of its own.
   Unified to carry the agreement and a Notice text file reading "Licensed by NVIDIA Corporation under the NVIDIA Open
   Model License". Both are committed under `src/Scribe.App/ModelLicenses\<folder>\` (`models\` is gitignored), the app
   project copies them into the model's folder, and the published-payload check (`Test-ScribeRuntimeModels
-  -RequireLicenses`) fails a release without them. The maintainer accepted that license for the publisher on
+  -RequireLicenses`) fails a release without them. Parakeet Ultra's CC-BY-4.0 attribution ships the same way, as
+  `models\PARAKEET-ULTRA-NOTICE.txt`. The maintainer accepted the NVIDIA license for the publisher on
   2026-11-02, indemnity (section 8) and Delaware law and Santa Clara County venue (section 10) included; bundling
   another model under it, or under any license other than CC-BY-4.0, MIT or Apache-2.0, is the maintainer's call
   again. README's attribution lists it.
@@ -3429,6 +3442,11 @@ chunk-and-stitch, six helper DLLs where a missing one crashes with `STATUS_STACK
 and a binary device-gated to Snapdragon X Elite that will not run on other Qualcomm parts without
 recompiling through Qualcomm AI Hub. **Do not re-derive "we should use the NPU" from the fact that
 one exists.** The real NPU win is power draw, not latency; revisit if a shorter-window encoder lands.
+
+**Not on the GPU either (measured 2027-01-01).** On an RTX 5080, sherpa-onnx's CUDA build took about 1.1 s for a clip of
+any length against 0.1 to 0.2 s on the CPU, 94% of it in ONNX Runtime's convolutions. With those at zero, the rest of the
+encoder is about 110 ms for 8 s of audio against 183 ms on the CPU: under a tenth of a second to gain, for about 5 GB of
+CUDA libraries and full-precision weights.
 
 **AI cleanup (Foundry Local) does use the GPU or NPU when one is available**, but Scribe never
 chooses: the SDK performs hardware detection and picks the execution provider itself. See the

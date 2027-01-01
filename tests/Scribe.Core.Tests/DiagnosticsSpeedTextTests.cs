@@ -28,7 +28,7 @@ public sealed class DiagnosticsSpeedTextTests
             new(1_200, 900, 1_500, 900, 1_500),
             new(1_750, 1_312, 2_800, 1_312, 2_435)));
 
-        Assert.Equal("Speech model: Parakeet TDT 0.6B v3.", text.Description);
+        Assert.Equal("Speech model: Parakeet Ultra 0.6B.", text.Description);
         Assert.True(text.ShowTable);
         Assert.True(text.ShowDetails);
         Assert.Equal("412 ms", text.TypicalSpeechRecognition);
@@ -53,7 +53,7 @@ public sealed class DiagnosticsSpeedTextTests
             count: 1));
 
         Assert.Equal(
-            "Speech model: Parakeet TDT 0.6B v3. Earlier dictations with another speech model aren't counted.",
+            "Speech model: Parakeet Ultra 0.6B. Earlier dictations with another speech model aren't counted.",
             text.Description);
         Assert.Equal("From 1 dictation in the last 7 days.", text.SampleCountLine);
         Assert.True(text.ShowCapLine);
@@ -74,7 +74,7 @@ public sealed class DiagnosticsSpeedTextTests
             count: 0));
 
         Assert.Equal(
-            "Speech model: Parakeet TDT 0.6B v3. Earlier dictations with another speech model aren't counted. " +
+            "Speech model: Parakeet Ultra 0.6B. Earlier dictations with another speech model aren't counted. " +
             "No dictations with this speech model in the last 7 days.",
             text.Description);
         Assert.False(text.ShowRetry);

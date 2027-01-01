@@ -1,6 +1,6 @@
 # Set up MAI-Transcribe-2 and Copilot+ PC features
 
-Scribe includes NVIDIA Parakeet for offline speech recognition on your PC across 25 European
+Scribe includes Parakeet for offline speech recognition on your PC across 25 European
 languages. With **Scribe 0.5.14+**, you can also unlock **MAI-Transcribe-2** from Microsoft AI and
 advanced **Copilot+ PC NPU** features.
 

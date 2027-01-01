@@ -42,15 +42,21 @@ public sealed record TranscriptionModelFile(
 
 public static class TranscriptionModelCatalog
 {
-    public const string DefaultId = "parakeet-tdt-0.6b-v3-int8";
+    public const string DefaultId = "parakeet-ultra-0.6b-int8";
+
+    /// <summary>The default through 0.6.0. An update replaces its files, so a saved choice of it means the default.</summary>
+    public const string ParakeetV3Id = "parakeet-tdt-0.6b-v3-int8";
+
     public const string ParakeetUnifiedEnglishId = "parakeet-unified-en-0.6b-int8";
     public const string Qwen3Asr06bId = "qwen3-asr-0.6b-int8";
     public const string MoonshineV2BaseId = "moonshine-v2-base-en";
     public const string MoonshineV2TinyId = "moonshine-v2-tiny-en";
     public const string MaiTranscribe2Id = "mai-transcribe-2";
     public const string MaiTranscribe2ModelName = "MAI-Transcribe-2";
+
+    // The export with the encoder's weights inside encoder.int8.onnx. The release archive splits them into a second file.
     private const string ParakeetBaseUrl =
-        "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78/";
+        "https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d/";
 
     // The sherpa-onnx maintainer's own copy of the release archive, at the commit with the files this app ships: upstream
     // replaced the archive itself with a re-export on 2026-12-25.
@@ -84,42 +90,45 @@ public static class TranscriptionModelCatalog
 
     public static IReadOnlyList<TranscriptionModel> Curated { get; } =
     [
+        // Moondream's post-training of Parakeet TDT 0.6B v3: the same architecture, tokenizer, languages and file names, so
+        // everything that held for v3 holds here. It replaced v3 as the default on 2027-01-01 (docs/model-leaderboard.md):
+        // fewer word errors, text where v3 returned none with other voices in the room, and a faster decode. CC-BY-4.0.
         new(
             DefaultId,
-            "Parakeet TDT 0.6B v3 (recommended)",
+            "Parakeet Ultra 0.6B (recommended)",
             "Multilingual model. Best general-purpose choice.",
             "25 European languages",
-            670_478_772,
+            671_607_441,
             TranscriptionModelArchitecture.NemoTransducer,
             TransducerFiles,
             DownloadFiles:
             [
                 File(
                     "encoder.int8.onnx",
-                    652_184_281,
-                    "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247"),
+                    653_312_951,
+                    "11c856ea0e80397aeff33bdb14ff80e7adf67d331da1797626a9c57b16aa1250"),
                 File(
                     "decoder.int8.onnx",
-                    11_845_275,
-                    "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e"),
+                    11_845_274,
+                    "1fab98fe6c12aded87d2da66272cc9e148d0a0044ce3850a12fe56302ec4a922"),
                 File(
                     "joiner.int8.onnx",
                     6_355_277,
-                    "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3"),
+                    "8a71aaccfdba3d451775507a889afd2257d2e754463fd81095a8c8f290f924c2"),
                 File(
                     "tokens.txt",
                     93_939,
                     "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
             ]),
         // Same file names and model type as the default (a NeMo transducer), so sherpa-onnx loads it unchanged. Measured
-        // against it on 2026-11-01 (AsrCheck and the scenario suite): more English words right, less punctuation, a
+        // against v3 on 2026-11-01 (AsrCheck and the scenario suite): more English words right, less punctuation, a
         // decode within a few percent. English only, under the NVIDIA Open Model License rather than CC-BY-4.0, whose
         // agreement and Notice ship beside it (src/Scribe.App/ModelLicenses). It ships with the app in its own folder,
         // which scripts/Model-Manifest.ps1 lists; the download is the fallback for a build without it.
         new(
             ParakeetUnifiedEnglishId,
             "Parakeet Unified 0.6B (English)",
-            "English-only model. Gets more English words right, with less punctuation.",
+            "English-only model. About as accurate in English as the default, with less punctuation.",
             "English",
             663_043_117,
             TranscriptionModelArchitecture.NemoTransducer,
@@ -214,6 +223,13 @@ public static class TranscriptionModelCatalog
             "d5fe6ec4334fef36255b2a4010412cad4c007e33103fec62fb5d17cad88086f2",
             "sherpa-onnx-moonshine-tiny-en-int8"),
     ];
+
+    /// <summary>
+    /// The id a saved choice means today. Every install up to 0.6.0 stored Parakeet v3 by name, chosen or not, so it reads
+    /// as the default; an older build that meets the new id falls back to its own default, v3.
+    /// </summary>
+    public static string CurrentId(string? id) =>
+        id is null || string.Equals(id.Trim(), ParakeetV3Id, StringComparison.OrdinalIgnoreCase) ? DefaultId : id;
 
     public static TranscriptionModel Resolve(string? id)
     {

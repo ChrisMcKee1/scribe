@@ -4,13 +4,13 @@
     Downloads the Scribe speech models into src/Scribe.App/models (gitignored).
 
 .DESCRIPTION
-    Fetches the offline ASR model (NVIDIA Parakeet TDT 0.6b v3, int8) from HuggingFace, the
+    Fetches the offline ASR model (Moondream's Parakeet Ultra 0.6B, int8) from HuggingFace, the
     English-only Parakeet Unified 0.6B (int8) and the Silero VAD v5 model from the sherpa-onnx
     GitHub release. Parakeet Unified goes into its own folder, parakeet-unified-en-0.6b-int8.
 
     The script is idempotent and resumable:
       * Files already present with the expected size (and SHA-256, where known) are skipped.
-      * Partial downloads are resumed via curl's -C - flag.
+      * Partial downloads are kept as <file>.part and resumed via curl's -C - flag.
       * SHA-256 is verified for the large ONNX files; mismatches abort with guidance.
 
     Total download is about 1.2 GB. Models are written under -ModelsDir
@@ -35,7 +35,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 # Keep the source revision aligned with the manifest's hashes when upstream replaces its main branch.
-$AsrBase  = 'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/2bda32ec70b097a55adaa07d9a7173915b43cc78'
+$AsrBase  = 'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8/resolve/4b0343cafa24552cee726dedd0c36d7aaf97d87d'
 # The repository of the sherpa-onnx maintainer who exported the model, at the commit with the files Scribe has shipped since 0.5.17.
 $UnifiedBase = 'https://huggingface.co/csukuangfj2/sherpa-onnx-nemo-parakeet-unified-en-0.6b-int8-non-streaming/resolve/8c3a10fb13408c7a7054f6898958bf1c64a8d6c7'
 $UnifiedFolder = 'parakeet-unified-en-0.6b-int8/'
@@ -76,6 +76,11 @@ function Test-Existing {
     return $true
 }
 
+function Get-PartTag {
+    param([string]$Url)
+    if ($Url -match '/resolve/([0-9a-f]{8})') { $Matches[1] } else { 'asset' }
+}
+
 Write-Host "Scribe model downloader" -ForegroundColor Cyan
 $resolved = [System.IO.Path]::GetFullPath($ModelsDir)
 Write-Host "  Destination : $resolved"
@@ -95,22 +100,26 @@ foreach ($item in $Manifest) {
     }
 
     Write-Host ("  [get ] {0}" -f $item.Path) -ForegroundColor Yellow
-    if ($Force -and (Test-Path $dest)) { Remove-Item $dest -Force }
-    $curlArgs = @('-L', '--fail', '--retry', '5', '--retry-delay', '2', '-C', '-', '-o', $dest, $item.Url)
+    # Resumes only its own partial file: a model that replaced another keeps its file names, and resuming onto the old
+    # model's file would splice the two together. The commit in the name keeps two versions' partial files apart.
+    $part = "$dest.$(Get-PartTag $item.Url).part"
+    if ($Force -and (Test-Path $part)) { Remove-Item $part -Force }
+    $curlArgs = @('-L', '--fail', '--retry', '5', '--retry-delay', '2', '-C', '-', '-o', $part, $item.Url)
     & $Curl @curlArgs
     if ($LASTEXITCODE -ne 0) { throw "Download failed for $($item.Path) (curl exit $LASTEXITCODE)." }
 
     if ($null -ne $item.Size) {
-        $len = (Get-Item $dest).Length
+        $len = (Get-Item $part).Length
         if ($len -ne $item.Size) { throw "Size mismatch for $($item.Path): got $len, expected $($item.Size). Re-run with -Force." }
     }
     if ($item.Sha256) {
-        $actual = (Get-FileHash $dest -Algorithm SHA256).Hash
+        $actual = (Get-FileHash $part -Algorithm SHA256).Hash
         if ($actual -ne $item.Sha256.ToUpperInvariant()) {
             throw "SHA-256 mismatch for $($item.Path).`n  expected $($item.Sha256)`n  actual   $actual`nRe-run with -Force."
         }
         Write-Host ("         sha256 ok") -ForegroundColor DarkGreen
     }
+    Move-Item $part $dest -Force
     $downloaded++
 }
 

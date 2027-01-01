@@ -1,6 +1,6 @@
 # Scribe AI Cleanup & Speech: Model Leaderboard
 
-AI cleanup remeasured December 9 to 10, 2026; speech recognition updated December 9, 2026. Speed and quality
+AI cleanup remeasured December 9 to 10, 2026; speech recognition updated January 1, 2027. Speed and quality
 benchmark of cloud frontier models (Microsoft Foundry in South Central US and GitHub Copilot) against the top local
 models on this PC, plus speech recognition benchmarks for every local speech model (Parakeet, Moonshine and Qwen3-ASR)
 and **MAI-Transcribe-2** on Microsoft Foundry. For the full local comparison across Ollama, TensorSharp, LM Studio and
@@ -22,8 +22,8 @@ within its noise.
 | **Local, 16 GB GPU (#1 local)** | **Gemma 4 26B-A4B** (`UD-IQ3_S`) | LM Studio 0.4.30 (`16K` context), Ollama 0.40.21 (`gemma4:26b-a4b-iq3s`, `32K`) or TensorSharp 2026.12.09 (`16K`) | **93.8 / 93.7 / 94.6** | **0.72 s** / 1.09 s / 1.56 s | **1.31 s** / 3.50 s / 2.86 s | Cloud-tier quality at no token cost on all three runtimes; LM Studio is the fastest. |
 | **Local, Copilot+ PC NPU** | **`phi-4-mini` / `qwen2.5-1.5b`** | Foundry Local + Windows ML (`QNN`, `OpenVINO`, `Vitis AI`) | 76.1 / 65.6 (GPU builds) | NPU not measured | n/a | Selected automatically on Copilot+ PC NPUs with automatic `-npu` to CPU fallback; the scores are their CUDA and TensorRT-RTX builds on this PC. |
 | **Local, zero external install** | **`qwen3.5-9b` / `qwen2.5-7b` / `qwen2.5-1.5b`** | Foundry Local (built in) | 86.9 / 81.3 / 65.6 | **0.98 s / 0.55 s / 0.29 s** | 1.85 s / 0.90 s / 0.66 s | Shipped defaults from 0.6.0: `qwen3.5-9b` on an NVIDIA RTX card with 12 GB or more, `qwen2.5-7b` on 8 to 11 GB, `qwen2.5-1.5b` elsewhere. `qwen2.5-14b` scored 86.0 at 1.00 s. |
-| **Speech, offline default** | **`Parakeet TDT 0.6B v3 (INT8)`** | On this PC (`sherpa-onnx` 2.0.3 CPU) | **2.3% WER** | **0.15 s** (median clip) | **0.64 s** (23 s clip) | Tied for best English accuracy, ~25x realtime, 25 European languages; zero network dependency. |
-| **Speech, English only** | **`Parakeet Unified 0.6B`** | On this PC (ships with the app) | **1.3% WER** (real speech) | **0.16 s** | **0.67 s** | Most accurate on recorded English speech; writes times as `3:30`. |
+| **Speech, offline default** | **`Parakeet Ultra 0.6B (INT8)`** | On this PC (`sherpa-onnx` 2.0.4 CPU) | **6.3% WER** (1,400 recorded English clips) | **0.11 s** (clips under 7 s) | n/a | Not beaten by another 25-language model on any of 19 sets in January 2027, ~47x realtime, 25 European languages; zero network dependency. |
+| **Speech, English only** | **`Parakeet Unified 0.6B`** | On this PC (ships with the app) | **6.3% WER** (same 1,400 clips) | **0.16 s** | **0.67 s** | Ties Ultra on clear English, behind it with other voices in the room; writes times as `3:30`. |
 | **Speech, smallest and fastest** | **`Moonshine v2 Base` / `Tiny`** | On this PC (download, 111 MB / 30 MB) | **2.9% / 6.3% WER** | **0.09 s / 0.06 s** | 0.74 s / 0.54 s | Tiny is the fastest model but the most likely to mishear. |
 | **Speech, non-European languages** | **`Qwen3-ASR 0.6B`** | On this PC (download, 879 MB) | **2.9% WER** (English) | 0.62 s | 3.76 s | 30 languages including Chinese, Japanese, Korean and Arabic; about 6x realtime. |
 | **Speech, 60-language cloud** | **`MAI-Transcribe-2`** | Microsoft Foundry (`transcriptions:transcribe` REST) | **60 languages + bias** | **0.71 s** (4 s clip) | **1.57 s** (23 s clip) | Built-in `phraseList` vocabulary biasing, `clean`/`verbatim` style, and offline Parakeet fallback. |
@@ -114,6 +114,38 @@ median (8.52 s p95). `gpt-5.6-luna` scored within 1.4 points at a 2.59 s median.
 
 ---
 
+## Speech Recognition: Parakeet Ultra Replaces v3 (January 2027)
+
+Measured on January 1, 2027 with sherpa-onnx 2.0.4 on the CPU (AMD Ryzen 9 9900X), through the production
+`TranscriptionService`, on recorded speech. Evidence, with a 95% interval for every difference:
+[speech-models-2027-01-01.json](benchmarks/speech-models-2027-01-01.json).
+
+Word error rate, lower is better:
+
+| Clips | v3, as shipped | v3, re-exported | **Ultra** | Redux (int4) | Unified (English) |
+|---|---:|---:|---:|---:|---:|
+| English, 5 sets (1,400) | 7.9% | 6.7% | **6.3%** | 7.2% | 6.3% |
+| 11 other languages (1,250) | 10.8% | 8.4% | **7.5%** | 9.6% | n/a |
+| Other voices in the room (400) | 41.5% | 17.4% | **11.1%** | 14.1% | 16.1% |
+| Very quiet speech (200) | 5.7% | 3.7% | **3.5%** | 4.8% | 3.9% |
+| Decode, clips under 7 s | 145 ms | not timed | **107 ms** | 165 ms | not timed |
+| Memory once loaded | 729 MB | not measured | 730 MB | **433 MB** | not measured |
+| Size on disk | 671 MB | 671 MB | 672 MB | **388 MB** | 663 MB |
+
+- **[Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) is the default.** No other 25-language model beat it on
+  any of the 19 sets (Redux tied on Czech); it punctuates, capitalizes and writes numbers closer to the reference, and decodes
+  about a quarter faster than v3.
+- **Most of the gap to v3 was the file, not the model.** The int8 export Scribe shipped loses accuracy that the
+  sherpa-onnx project's December 25 re-export keeps. Ultra still beats the re-export on every set.
+- **v3 could return nothing at all.** With six other voices at 5 to 10 dB below the speaker, v3 gave an empty transcript
+  for some dictations it had clear audio for. Ultra did so for 3 clips of 3,250, v3 for 40.
+- **[Parakeet Redux](https://huggingface.co/moondream/parakeet-redux) is not offered.** Its 178 MB and its speed need
+  Moondream's own runtime, whose kernels are proprietary and may not be redistributed. In ONNX Runtime it is 388 MB, no
+  faster than v3, slower than Ultra and less accurate than Ultra. It would suit a PC short of memory.
+- **Speech stays on the CPU.** On an RTX 5080 the CUDA build took about 1.1 s for any clip against 0.1 to 0.2 s on the
+  CPU, almost all of it in convolutions. With those at zero the rest of the encoder still takes about 110 ms for 8 s of
+  audio, against 183 ms on the CPU, and it needs about 5 GB more on disk.
+
 ## Speech Recognition Leaderboard: Every Local Model (December 2026)
 
 Measured on December 9, 2026 with sherpa-onnx 2.0.3 on the CPU (AMD Ryzen 9 9900X, automatic thread count),
@@ -140,7 +172,7 @@ the ranking holds.
 
 | Model | Offered | Synthetic WER | Exact (of 13) | Recorded WER | P50 decode | 23.3 s clip | Mean RTF | Load | Download |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| **Parakeet TDT 0.6B v3** (default) | Yes, 25 European languages | **2.3%** | **10** | 2.6% | 152 ms | **638 ms** | 0.04 | 2.0 s | 670 MB |
+| **Parakeet TDT 0.6B v3** (default until January 2027) | No, 25 European languages | **2.3%** | **10** | 2.6% | 152 ms | **638 ms** | 0.04 | 2.0 s | 670 MB |
 | **Parakeet Unified 0.6B** | Yes, English, ships with the app | **2.3%** | **10** | **1.3%** | 158 ms | 665 ms | 0.04 | 2.1 s | 663 MB |
 | **Moonshine v2 Base** | Yes, English | 2.9% | 9 | 3.9% | 90 ms | 737 ms | **0.02** | 0.7 s | **111 MB** |
 | Moonshine v1 Base | Retired (kept for existing users) | 2.9% | 9 | 3.9% | 116 ms | 656 ms | 0.03 | 1.2 s | 251 MB |

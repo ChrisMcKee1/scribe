@@ -875,7 +875,7 @@ public sealed class SettingsRepository : ISettingsRepository
         settings.AiCleanupWritingStyle ??= string.Empty;
         settings.AiCleanupFrontierPrompt ??= string.Empty;
         settings.AiCleanupLocalPrompt ??= string.Empty;
-        settings.TranscriptionModelId ??= Transcription.TranscriptionModelCatalog.DefaultId;
+        settings.TranscriptionModelId = Transcription.TranscriptionModelCatalog.CurrentId(settings.TranscriptionModelId);
         settings.DecodeThreads = Math.Clamp(settings.DecodeThreads, 0, 16);
 
         // A stored size is one an app can load with: zero or less is the app's own setting, and any other is kept within
