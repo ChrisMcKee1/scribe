@@ -42,28 +42,6 @@ internal static class HotkeyCapture
         _ => 0,
     };
 
-    /// <summary>
-    /// Builds a binding from a captured key press. A lone modifier key (the common push-to-talk
-    /// case, e.g. Right Ctrl) becomes a standalone trigger with no modifiers; any other key keeps
-    /// the modifiers currently held. The key is suppressed only when it is a modifier or carries
-    /// modifiers, so binding a bare printable key never globally swallows that character.
-    /// </summary>
-    public static HotkeyBinding FromKeyEvent(KeyEventArgs e, HotkeyMode mode)
-    {
-        var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        var vk = (uint)KeyInterop.VirtualKeyFromKey(key);
-
-        if (IsModifierKey(key))
-        {
-            return new HotkeyBinding(vk, KeyModifiers.None, mode, Suppress: true, KeyName(key));
-        }
-
-        var modifiers = CurrentModifiers();
-        var suppress = modifiers != KeyModifiers.None;
-        var binding = new HotkeyBinding(vk, modifiers, mode, suppress);
-        return binding with { DisplayName = Describe(binding) };
-    }
-
     /// <summary>Renders an existing binding (mode included) as user-facing text.</summary>
     public static string Describe(HotkeyBinding binding) => HotkeyText.Describe(binding, LayoutKeyName);
 

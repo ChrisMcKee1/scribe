@@ -83,7 +83,8 @@ public sealed class AzureCliInstaller
         string stderr;
         try
         {
-            (exit, stdout, stderr) = await RunAsync("winget", args, CancelScope.EntireTree, ct).ConfigureAwait(false);
+            var winget = SystemExecutables.FindWinget() ?? throw new FileNotFoundException("winget is not installed.");
+            (exit, stdout, stderr) = await RunAsync(winget, args, CancelScope.EntireTree, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

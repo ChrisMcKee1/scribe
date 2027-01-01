@@ -163,12 +163,12 @@ not the current macOS effort described here.
   blocks Windows 11 APIs and WinML hardware acceleration.
 - **App shell:** **WPF** tray app (`src/Scribe.App`), **`win-x64` and `win-arm64`**, self-contained.
 - **Recording overlay:** **WinUI 3 / Windows App SDK** (the WinUI, Foundation, InteractiveExperiences
-  and Base component packages at the 2.6.4 servicing level) as a *separate* unpackaged,
+  and Base component packages at the 2.7.2 servicing level) as a *separate* unpackaged,
   self-contained process (`src/Scribe.Overlay`, `Scribe.Overlay.exe`), built for the same
   architecture as the app. See
   [Overlay architecture](#overlay-architecture-read-before-touching-the-pill); it is not
   a normal window.
-- **ASR:** NVIDIA **Parakeet TDT 0.6b v3** (CC‑BY‑4.0) via **sherpa‑onnx 2.0.3**
+- **ASR:** NVIDIA **Parakeet TDT 0.6b v3** (CC‑BY‑4.0) via **sherpa‑onnx 2.0.4**
   (Apache‑2.0) on CPU, running on the ONNX Runtime 1.30.0 that Foundry Local brings (it outranks the 1.28.2
   sherpa-onnx bundles; see the dependency rules). **VAD:** Silero (MIT). Native runtime is
   per-architecture; see [Architecture support](#architecture-support-x64-and-arm64). Since 0.5.17 the
@@ -177,7 +177,7 @@ not the current macOS effort described here.
 - **AI cleanup:** Microsoft **Agent Framework** (`AIAgent`), one code path for on‑device
   **Foundry Local** (`Microsoft.AI.Foundry.Local` 2.x, WinML built in) and cloud **Microsoft Foundry**.
 - **Persistence:** SQLite via `Microsoft.Data.Sqlite`. **Packaging/updates:** Velopack.
-- **Hosting and platform libraries:** the .NET 10.0.14 servicing builds of `Microsoft.Extensions.*`,
+- **Hosting and platform libraries:** the .NET 10.0.16 servicing builds of `Microsoft.Extensions.*`,
   `Microsoft.Data.Sqlite` and `System.Security.Cryptography.ProtectedData`.
 - **Build system:** central package management (`Directory.Packages.props`), shared version
   in `Directory.Build.props`. Read `<VersionPrefix>` from that file rather than trusting a
@@ -200,9 +200,10 @@ not the current macOS effort described here.
   2.13.0 alone breaks restore with NU1608. Move `OpenAI`, `Microsoft.Extensions.AI.*` and
   `Microsoft.Agents.AI.*` together, to a set built against each other. The 0.5.6 set was OpenAI 2.14.0,
   Extensions.AI 10.10.0 with Extensions.AI.OpenAI 10.10.1, and Agent Framework 1.24.0; the current set is
-  OpenAI 2.14.0, Extensions.AI and .OpenAI 10.11.0 (.Evaluation 10.10.0, the version Agent Framework 1.27.0
-  asks for and the app ships) and Agent Framework 1.27.0 (10.11.0 needs the 10.0.13 or later Extensions
-  libraries). OpenAI 2.14.0 must not use Extensions.AI.OpenAI 10.10.0,
+  OpenAI 2.14.0, Extensions.AI and .OpenAI 10.11.1 (.Evaluation 10.11.0, the version Agent Framework 1.28.0
+  asks for and the app ships), Agent Framework 1.28.0 and OllamaSharp 5.5.3: the newest set on the .NET 10 libraries.
+  Agent Framework 1.29.0 and OllamaSharp 5.5.4 and later require the 11.x Extensions libraries, so they wait for a
+  decision to move to that line. OpenAI 2.14.0 must not use Extensions.AI.OpenAI 10.10.0,
   which references an experimental type 2.14.0 renamed; 10.10.1 fixed that binary mismatch.
 - **AI SDK updates change privacy and lifetime too.** The maintainer approved the newer stack for 0.5.6.
   OpenAI adds six `X-Stainless-*` headers (client language/version, OS, architecture, runtime name/version)
@@ -215,13 +216,16 @@ not the current macOS effort described here.
   `COPILOT_RUNTIME_PROCESS_FILE_LOGGING=1` for their default runtime mode after copying Scribe's child
   environment, overriding an inherited 0. Their packages do not establish the logs' contents or
   retention, and deleting a session does not prove process-level logs are gone. This was not part
-  of the approved header/session-cleanup change. Keep the 1.0.14 Framework 1.27.0 resolves until
+  of the approved header/session-cleanup change. Keep the 1.0.14 Framework 1.28.0 resolves until
   that new behavior is understood and approved. The newer patches still provide no overall
   detach/StopAsync deadline, so they do not replace the bounded owner.
+- **NAudio is held at 3.3.0.** With 3.4.0 the capture conversion throws "Unsupported source encoding" for most device
+  formats (44.1 and 48 kHz stereo, 96 kHz mono, 8 kHz, six channels), so nearly every microphone would stop working. Every
+  unit test passed on it; only `AsrCheck --scenarios` failed, so run that for any NAudio move.
 - **The overlay references Windows App SDK component packages, not the metapackage.** A
   self-contained build ships every referenced component's runtime, and the pill needs only WinUI and
   what WinUI depends on, so `Scribe.Overlay.csproj` references `Microsoft.WindowsAppSDK.WinUI`,
-  `.Foundation`, `.InteractiveExperiences` and `.Base` at the versions the 2.6.4 metapackage lists.
+  `.Foundation`, `.InteractiveExperiences` and `.Base` at the versions the 2.7.2 metapackage lists.
   Dropping the AI, ML, Search, Widgets and DWriteCore components made the overlay payload about a
   quarter smaller. Move the four together to the set the next metapackage lists. **Adding a Windows
   App SDK feature means adding its component package**, or the feature is missing at runtime while
@@ -232,11 +236,12 @@ not the current macOS effort described here.
   2.x (0.5.2) that is `Microsoft.ML.OnnxRuntime` 1.30.0 from Foundry Local, not the 1.28.2 sherpa-onnx bundles, so a
   Foundry Local bump changes the ONNX Runtime speech runs on, and a sherpa-onnx bump that brings a newer one changes
   cleanup's. Either move needs `tools/Scribe.AsrCheck`, the scenario suite and a Foundry Local cleanup on both
-  architectures, and the scenario report read scenario by scenario. sherpa-onnx 2.0.3 was accepted with two known
-  differences: `B-48k-stereo-float-foreign-right` decodes to empty text (a knife edge of 2.x with ONNX Runtime 1.30.0,
+  architectures, and the scenario report read scenario by scenario. sherpa-onnx 2.x was accepted with two known
+  differences, which 2.0.4 still has: `B-48k-stereo-float-foreign-right` decodes to empty text (a knife edge of 2.x with ONNX Runtime 1.30.0,
   which the suite only reports, so its exit code does not show it) and `F-long-120s` loses words at one seam (2.0.2's
   VAD flush keeps 32 ms more audio, which moves the chunk cuts); `Directory.Packages.props` has the evidence.
-  Foundry Local 2.3.0 is held too: it no longer bundles CUDA and brings ONNX Runtime 1.31.0 (see
+  Foundry Local 2.3.0 and later (2.5.0 is the newest checked) are held too: they no longer bundle CUDA and bring a newer
+  ONNX Runtime (see
   `Directory.Packages.props`).
 - **`Azure.Core`, not `Azure.Identity`, decides how the credentials behave.** `Azure.Identity`
   type-forwards `AzureCliCredential` and `ClientSecretCredential` to `Azure.Core`, whose version the
@@ -404,7 +409,7 @@ anything was dictated.
   works on GPT-5.6 and later models on Standard deployments, and that earlier models and provisioned deployments can't
   turn caching off. Another AI service and GitHub Copilot follow their own policy, and their panels say so. `CleanupDisclosureTests` holds the texts to those facts.
 - **Agent Framework's feature-usage token never leaves; its name and version do.** `AsAIAgent` registers User-Agent
-  policies (`OpenAIUserAgentPolicies`, unchanged 1.24.0 to 1.27.0) that, on HTTPS requests to `openai.azure.com`,
+  policies (`OpenAIUserAgentPolicies`, unchanged 1.24.0 to 1.27.0; the wire tests pass on 1.28.0) that, on HTTPS requests to `openai.azure.com`,
   `cognitiveservices.azure.com` and `services.ai.azure.com` hosts, append `agent-framework-dotnet/<version>` and a
   `(feat=v1.<hex>)` bitmask of the framework features the process used, usage telemetry per the framework's ADR 0033. Its
   only switch is the process-wide `AGENT_FRAMEWORK_FEATURE_MASK_DISABLED`, read once and inherited by every child, so
@@ -431,7 +436,8 @@ anything was dictated.
   by `GitHubCopilotAgentFactory`) rather than through Agent Framework's `GitHubCopilotAgent`, whose run creates the
   session and sends to it with no step in between: Scribe hands the session's creation and its send over separately
   through the library vocabulary's admission point. The configuration is what Agent Framework built (instructions as an
-  appended system message, no tools, no permission handler, streaming on), so nothing in the Copilot runtime's
+  appended system message, no tools, no permission handler, streaming on, and file hooks off, so no script in a
+  repository's `.github/hooks` runs), so nothing in the Copilot runtime's
   coding-agent toolset is approved. A blank model stays null and leaves the choice to the CLI. The agent never owns the
   client: the client is released with the service. `GitHubCopilotCleanupAgentTests` pins wire and answer parity with
   Agent Framework's agent against a loopback fake runtime.
@@ -477,7 +483,7 @@ dotnet run --project src/Scribe.App
 # Jump straight to the settings window (handy while iterating on UI)
 dotnet run --project src/Scribe.App -- --settings
 
-# Run the unit tests (must stay green; the count only ever grows: 10175 as of 0.5.3, 10100 with the filter below).
+# Run the unit tests (must stay green; about 11,360 with the filter below as of January 2027).
 # Win32ClipboardTests and HotkeyServiceTests.Start_ need an interactive desktop; on a locked or remote
 # session add --filter "FullyQualifiedName!~Win32ClipboardTests&FullyQualifiedName!~HotkeyServiceTests.Start_".
 # The speech tests load the real sherpa-onnx and Silero engines when models are found (SCRIBE_MODELS_DIR,
@@ -743,7 +749,7 @@ Scribe.slnx                         solution (Core, App, Overlay, tests and the 
     Lifecycle/                      DictationLifecycle (phase, epoch, admission, timers, shutdown order),
                                     ClosableTimer, IdleModelRelease, InFlightWork, StagedTeardown,
                                     PresentationRelay, UiThreadDispatch, RecordingCapture,
-                                    CaptureTriggerBinding, StartupFailureNotice
+                                    CaptureTriggerBinding
     Overlay/                        OverlayHelperLifetime (every overlay helper lifetime decision: keep, trim,
                                     suspend, relaunch), OverlayWarmup (when the shell warms the helper, and
                                     when it keeps it resident),
@@ -2553,7 +2559,7 @@ change the sums and needs a decision (and probably a flag) of its own.
 
 - **Everything after the single-instance mutex is guarded.** `OnStartup` takes the mutex and awaits
   `StartAsync`; any exception out of it goes to `AbandonStartup`, which logs it by shape and stack,
-  shows `StartupFailureNotice` (naming the log file when one is being written) and calls `Shutdown`,
+  shows `StartupNotices.StartupFailure` (naming the log file when one is being written) and calls `Shutdown`,
   which releases the mutex in `OnExit`. If `Shutdown` itself throws, the process exits anyway. A start
   that failed partway used to leave an invisible process holding the mutex, so every relaunch reported
   Scribe as already running.

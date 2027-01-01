@@ -26,6 +26,9 @@ public interface IAudioCaptureService : IDisposable
     /// </summary>
     bool LastDeviceMuted { get; }
 
+    /// <summary>How long the most recent capture took to open, during which nothing was recorded.</summary>
+    TimeSpan LastOpenDuration => TimeSpan.Zero;
+
     /// <summary>
     /// True when the most recent capture never rose above the digital-silence threshold, meaning
     /// the endpoint delivered audio buffers but they contained no signal (muted mic, disconnected

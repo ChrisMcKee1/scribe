@@ -24,8 +24,6 @@ public sealed class WordPackSaveSession
 
     public PreparedLibrarySave? Prepared { get; private set; }
 
-    public long PreparedGeneration => Prepared?.Generation ?? Changes.BaseGeneration + 1;
-
     public LibrarySavePayload Payload =>
         Prepared?.Payload ?? throw new InvalidOperationException("The word pack Save was not prepared.");
 

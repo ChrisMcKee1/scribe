@@ -1,3 +1,4 @@
+using Scribe.Core.Diagnostics;
 using System.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -58,6 +59,7 @@ public sealed class TranscriptionService : ITranscriptionService
         _maiClient = maiClient;
         _maiOptions = maiOptions;
         _load = () => LoadSherpaRecognizer(locator, resolved, perfFlags);
+        _isInstalled = model => locator.Resolve(model).AsrComplete;
     }
 
     // The options instance the container hands everyone who asks for IOptions<TranscriptionOptions>. Load reads its
@@ -65,15 +67,20 @@ public sealed class TranscriptionService : ITranscriptionService
     // model is running, sees the switch too. Null in the test seam, which supplies its own recognizer.
     private readonly TranscriptionOptions? _options;
 
+    // Whether a model's files are on this PC now; asked only while the default stands in for the chosen model.
+    private readonly Func<TranscriptionModel, bool> _isInstalled;
+
     /// <summary>Test seam: supplies the recognizer instead of loading sherpa-onnx.</summary>
     internal TranscriptionService(
         Func<ISpeechRecognizer> load,
         ILogger<TranscriptionService> logger,
         IMaiTranscribeClient? maiClient = null,
         Func<TranscriptionAdmission, MaiTranscribeOptions?>? maiOptions = null,
-        TranscriptionOptions? options = null)
+        TranscriptionOptions? options = null,
+        Func<TranscriptionModel, bool>? isInstalled = null)
     {
         _options = options;
+        _isInstalled = isInstalled ?? (static _ => false);
         _load = load;
         _logger = logger;
         _maiClient = maiClient;
@@ -97,12 +104,27 @@ public sealed class TranscriptionService : ITranscriptionService
     // start is reported apart from the decode it delayed instead of being folded into it.
     private TimeSpan EnsureLoaded()
     {
-        if (_recognizer is not null) return TimeSpan.Zero;
+        if (_recognizer is not null && !ChosenModelHasArrived(_recognizer)) return TimeSpan.Zero;
 
         var started = Stopwatch.GetTimestamp();
+        _recognizer?.Dispose();
+        Volatile.Write(ref _recognizer, null);
         var recognizer = _load();
         Volatile.Write(ref _recognizer, recognizer);
         return Stopwatch.GetElapsedTime(started);
+    }
+
+    // Caller holds _gate. A chosen model that was missing loads the default in its place; once it has been downloaded, the
+    // stand-in gives way at the next dictation instead of staying until an idle release or a restart.
+    private bool ChosenModelHasArrived(ISpeechRecognizer loaded)
+    {
+        if (_options is null)
+        {
+            return false;
+        }
+
+        var chosen = LocalModelFor(_options.ModelId);
+        return !string.Equals(loaded.ModelId, chosen.Id, StringComparison.Ordinal) && _isInstalled(chosen);
     }
 
     private ISpeechRecognizer LoadSherpaRecognizer(
@@ -251,7 +273,8 @@ public sealed class TranscriptionService : ITranscriptionService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Recognizer warm-up decode failed; first real decode may be slower.");
+            _logger.LogWarning(
+                "Recognizer warm-up decode failed; first real decode may be slower ({Failure}).", FailureShape.Describe(ex));
         }
     }
 
@@ -430,17 +453,19 @@ public sealed class TranscriptionService : ITranscriptionService
         modelId ??= TranscriptionModelCatalog.DefaultId;
         lock (_gate)
         {
-            if (_disposed || string.Equals(_options.ModelId, modelId, StringComparison.Ordinal))
+            if (_disposed)
             {
                 return false;
             }
 
             // Cloud speech decodes on this PC with the default whenever it cannot answer, so what is loaded only has to
             // change when the model this PC would load changes.
-            var before = LocalModelFor(_options.ModelId);
             var after = LocalModelFor(modelId);
+            var sameChoice = string.Equals(_options.ModelId, modelId, StringComparison.Ordinal);
             _options.ModelId = modelId;
-            if (string.Equals(before.Id, after.Id, StringComparison.Ordinal) || _recognizer is null)
+            if (_recognizer is null ||
+                string.Equals(_recognizer.ModelId, after.Id, StringComparison.Ordinal) ||
+                (sameChoice && !_isInstalled(after)))
             {
                 return false;
             }

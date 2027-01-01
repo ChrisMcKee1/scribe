@@ -423,8 +423,6 @@ public partial class SettingsWindow
             : Visibility.Visible;
     }
 
-    private void UpdateHistorySearchStatus() => ApplyHistoryLoadState(loadFailed: _historyShowsFailure);
-
     // Remembers whether the page shows a failure, so a change that only reconciles rows (a deletion, a rating) keeps the
     // failure and its Try again on screen; only a new read's outcome, Try again or a new search replaces it.
     private void ApplyHistoryLoadState(bool loadFailed, bool loading = false)
@@ -847,11 +845,6 @@ public partial class SettingsWindow
         public bool RatingPending { get; init; }
 
         public bool CanRate => !RatingPending;
-
-        /// <summary>Filled glyph when chosen, outline when not. Segoe MDL2 Assets.</summary>
-        public string ThumbUpGlyph => Rating == AiRating.Useful ? "" : "";
-
-        public string ThumbDownGlyph => Rating == AiRating.NotUseful ? "" : "";
 
         // The thumbs draw only a glyph, so these name them for UI Automation: each says what its ToolTip says,
         // and adds whether it is the rating given, which the filled glyph shows.

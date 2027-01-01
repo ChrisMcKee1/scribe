@@ -39,9 +39,6 @@ public sealed class StoreUpdateService
         }
     }
 
-    /// <summary>True once <see cref="CheckAsync"/> has found at least one update.</summary>
-    public bool HasPendingUpdate => _pending is { Count: > 0 };
-
     /// <summary>
     /// Asks the Store whether an update is waiting. Shows no UI, so the caller can render its own
     /// status before the user commits to anything. Never throws.

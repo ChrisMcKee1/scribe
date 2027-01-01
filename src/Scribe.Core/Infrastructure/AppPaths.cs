@@ -143,12 +143,6 @@ public sealed class AppPaths
     /// <summary>Recently deleted custom libraries, each file kept byte for byte under a name that carries its deletion time.</summary>
     internal string LibraryDeletedDir => Path.Combine(LibrariesDir, LibraryDeletedFolderName);
 
-    /// <summary>
-    /// The libraries folder as it exists outside this process, for display and hand-off only ("Open libraries folder");
-    /// see <see cref="EffectiveRootDir"/>. Scribe's own library I/O keeps using <see cref="LibrariesDir"/>.
-    /// </summary>
-    public string EffectiveLibrariesDir => Path.Combine(EffectiveRootDir, LibrariesFolderName);
-
     /// <summary>Full path to the SQLite database file.</summary>
     public string DatabasePath { get; }
 

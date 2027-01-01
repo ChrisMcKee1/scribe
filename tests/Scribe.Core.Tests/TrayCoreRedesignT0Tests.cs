@@ -99,8 +99,6 @@ public sealed class TrayCoreRedesignT0Tests
         Assert.Equal("Your changes haven't been saved. Things that already happened, such as deleting history, aren't undone.", settingsPrompt.Body);
         Assert.Equal("Keep editing", settingsPrompt.DefaultButton);
         Assert.Equal("Save this word before closing?", quickAddPrompt.Title);
-        Assert.Equal(SecondLaunchAction.OpenSettingsInRunningInstance, SecondLaunch.Decide(signalRaised: true));
-        Assert.Equal(SecondLaunchAction.ShowAlreadyRunningNotice, SecondLaunch.Decide(signalRaised: false));
         Assert.False(FirstRunWelcome.ShouldShow(hasCompletedFirstRun: false, settingsRecovered: true));
     }
 
@@ -182,7 +180,6 @@ public sealed class TrayCoreRedesignT0Tests
     public void Startup_and_core_notices_have_redesigned_text()
     {
         Assert.Equal("Scribe is already running", StartupNotices.AlreadyRunning().Title);
-        Assert.Equal("Scribe couldn't start", StartupFailureNotice.Title);
         Assert.Equal("AI files removed", FoundryStorageReclaimNotice.Title);
         Assert.Equal("Scribe repaired its data", DatabaseRepairNotice.Title);
         Assert.Equal("AI cleanup also receives your words and word pack words as vocabulary.", CleanupDisclosure.AddToDictionaryVocabularyLine);

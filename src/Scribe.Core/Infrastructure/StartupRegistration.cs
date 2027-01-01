@@ -1,3 +1,4 @@
+using Scribe.Core.Diagnostics;
 using System.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
@@ -192,7 +193,9 @@ public sealed class StartupRegistration
             // Every failure crossing into WinRT or the registry becomes an unknown state instead of
             // escaping. An exception type outside a narrower filter used to leave the Settings
             // switch disabled on "Checking..." with nothing on screen to say why.
-            _log.LogWarning(ex, "Could not access startup registration; packaged={Packaged}.", IsPackaged);
+            _log.LogWarning(
+                "Could not access startup registration; packaged={Packaged} ({Failure}).",
+                IsPackaged, FailureShape.Describe(ex));
             return new StartupRegistrationStatus(null,
                 "Couldn't reach the Windows startup setting. Close and reopen Settings to try again. " +
                 "If it keeps happening, save diagnostics from Diagnostics.");

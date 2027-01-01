@@ -92,6 +92,39 @@ public sealed class AudioCaptureShutdownTests
         Assert.Throws<ObjectDisposedException>(() => service.GetInputDevices());
     }
 
+    /// <summary>
+    /// A driver that never ends its stream: the stop must fail in bounded time instead of joining the capture thread, which
+    /// left dictation processing forever, and the next recording must still open.
+    /// </summary>
+    [Fact]
+    public void A_stream_that_never_ends_fails_the_stop_and_leaves_the_service_usable()
+    {
+        var stack = new FakeCaptureStack();
+        using var callbackEntered = new ManualResetEventSlim();
+        using var callbackMayReturn = new ManualResetEventSlim();
+        using var releaseAtExit = new ReleaseAtExit(callbackMayReturn);
+        using var service = stack.CreateService(BlockedThreads.SafetyTimeout);
+
+        Assert.True(service.Start());
+        var hung = stack.Capture;
+        hung.DataAvailable += (_, _) =>
+        {
+            callbackEntered.Set();
+            callbackMayReturn.Wait();
+        };
+        hung.Deliver(new byte[64]);
+        Assert.True(callbackEntered.Wait(BlockedThreads.SafetyTimeout));
+
+        var stopping = BlockedThreads.Start(() => Assert.ThrowsAny<Exception>(() => service.Stop()));
+        BlockedThreads.Join(stopping);
+
+        Assert.False(service.IsCapturing);
+        Assert.Equal(0, hung.DisposeCount);
+        Assert.True(service.Start());
+        Assert.NotSame(hung, stack.Capture);
+        service.Stop();
+    }
+
     [Fact]
     public void A_start_that_reaches_the_service_after_disposal_is_refused_before_it_touches_the_enumerator()
     {

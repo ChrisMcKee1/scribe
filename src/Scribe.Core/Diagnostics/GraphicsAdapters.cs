@@ -20,8 +20,11 @@ public sealed record GraphicsAdapter(string Name, long DedicatedBytes)
         Name.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) &&
         Name.Contains("RTX", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>At least <paramref name="gib"/> GiB of its own memory.</summary>
-    public bool HasAtLeast(int gib) => DedicatedBytes >= gib * Gib;
+    /// <summary>
+    /// Sold as having at least <paramref name="gib"/> GB. Drivers report a little less than the nominal size (a 16 GB RTX
+    /// 5080 reports 15.92 GiB), so 5% is allowed; no card is sold that close under a size Scribe asks about.
+    /// </summary>
+    public bool HasAtLeast(int gib) => DedicatedBytes >= gib * Gib * 0.95;
 }
 
 /// <summary>

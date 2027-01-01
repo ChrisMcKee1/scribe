@@ -19,6 +19,7 @@ using Scribe.Core.Transcription;
 public sealed class ModelLocator(AppPaths paths)
 {
     private const int MaxAncestorLevels = 6;
+    private const string SourceProjectFile = "Scribe.App.csproj";
 
     public IReadOnlyList<string> CandidateDirectories()
     {
@@ -35,7 +36,13 @@ public sealed class ModelLocator(AppPaths paths)
         for (var i = 0; i < MaxAncestorLevels && dir?.Parent is not null; i++)
         {
             dir = dir.Parent;
-            candidates.Add(Path.Combine(dir.FullName, "models"));
+
+            // Only a source checkout keeps models above the app. An installed copy would reach folders such as C:\models,
+            // which another user of this PC can create and fill.
+            if (File.Exists(Path.Combine(dir.FullName, SourceProjectFile)))
+            {
+                candidates.Add(Path.Combine(dir.FullName, "models"));
+            }
         }
 
         candidates.Add(paths.ModelsDir);
@@ -65,21 +72,6 @@ public sealed class ModelLocator(AppPaths paths)
         }
 
         return ModelSet.ForDirectory(paths.ModelsDir);
-    }
-
-    /// <summary>Resolves and verifies, throwing a descriptive error when files are missing.</summary>
-    public ModelSet ResolveOrThrow()
-    {
-        var set = Resolve();
-        if (!set.AsrComplete)
-        {
-            var missing = string.Join(", ", set.MissingAsrFiles());
-            throw new FileNotFoundException(
-                $"Speech model files were not found. Missing: {missing}. " +
-                $"Run scripts/Download-Models.ps1 or place the model under '{set.Directory}'.");
-        }
-
-        return set;
     }
 
     public ModelSet Resolve(TranscriptionModel model)

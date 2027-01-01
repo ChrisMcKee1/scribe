@@ -241,26 +241,6 @@ public partial class QuickAddWindow : FluentWindow
         UpdateStatus(forceAnnouncement: false);
     }
 
-    public void ForgetTranscriptIds(IReadOnlyCollection<Guid> ids)
-    {
-        if (ids.Count == 0)
-        {
-            return;
-        }
-
-        var current = RecentPicker.SelectedItem as TranscriptSource;
-        var currentRemoved = current?.Id is { } currentId && ids.Contains(currentId);
-        _sources.RemoveAll(source => source.Id is { } id && ids.Contains(id));
-        RecentPicker.Items.Refresh();
-        if (!currentRemoved)
-        {
-            return;
-        }
-
-        var state = QuickAddSources.ClearCurrent(HasUnsavedSavableCorrection());
-        ClearDeletedTranscript(keepCorrection: state.KeepCorrection, state.Message);
-    }
-
     public void ApplyHistoryDeletion(HistoryDeletion deletion)
     {
         var current = RecentPicker.SelectedItem as TranscriptSource;
@@ -462,26 +442,6 @@ public partial class QuickAddWindow : FluentWindow
         UpdateFocusedChip();
         Dispatcher.BeginInvoke(() => FindChipButton(_focusIndex)?.Focus());
         UpdateHint();
-    }
-
-    private void Chip_GotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (sender is ToggleButton { Tag: int index })
-        {
-            _keyboardFocusInWords = true;
-            _focusIndex = index;
-            UpdateFocusedChip();
-            UpdateHint();
-        }
-    }
-
-    private void Chip_LostKeyboardFocus(object sender, KeyboardFocusChangedEventArgs e)
-    {
-        if (!WordsList.IsKeyboardFocusWithin)
-        {
-            _keyboardFocusInWords = false;
-            UpdateHint();
-        }
     }
 
     private void WordsList_PreviewKeyDown(object sender, KeyEventArgs e)

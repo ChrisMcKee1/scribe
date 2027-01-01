@@ -113,6 +113,16 @@ public sealed class CleanupModelCatalogTests
         Assert.Contains(CleanupModelCatalog.Curated, m => m.Alias == expected);
     }
 
+    [Theory]
+    [InlineData(17_094_934_528L, "qwen3.5-9b")] // a 16 GB RTX 5080 as its driver reports it
+    [InlineData(12_616_466_432L, "qwen3.5-9b")] // 11.75 GiB, a 12 GB card
+    [InlineData(8_321_499_136L, "qwen2.5-7b")] // 7.75 GiB, an 8 GB card
+    [InlineData(11_811_160_064L, "qwen2.5-7b")] // 11 GiB is not a 12 GB card
+    [InlineData(6_442_450_944L, "qwen2.5-1.5b")]
+    public void A_card_reporting_slightly_under_its_size_counts_as_that_size(long bytes, string expected) =>
+        Assert.Equal(expected, CleanupModelCatalog.DefaultAliasFor(
+            [new Scribe.Core.Diagnostics.GraphicsAdapter("NVIDIA GeForce RTX", bytes)]));
+
     [Fact]
     public void A_PC_without_a_readable_graphics_card_starts_from_the_default()
     {

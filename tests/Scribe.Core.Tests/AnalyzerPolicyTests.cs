@@ -96,7 +96,7 @@ public sealed partial class AnalyzerPolicyTests
 
             foreach (var child in Directory.EnumerateDirectories(current))
             {
-                if (Path.GetFileName(child) is not ("bin" or "obj" or ".git" or ".vs" or "node_modules" or "releases" or "publish" or "TestResults" or "models"))
+                if (Path.GetFileName(child) is not ("bin" or "obj" or ".git" or ".claude" or ".vs" or "node_modules" or "releases" or "publish" or "TestResults" or "models"))
                 {
                     pending.Push(child);
                 }

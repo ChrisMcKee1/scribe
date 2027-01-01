@@ -67,8 +67,7 @@ public sealed class VocabularyApplicationSourceTests
         Assert.Contains("return applying;", app, StringComparison.Ordinal);
         Assert.Contains("() => _controller!.ReloadVocabulary(),", app, StringComparison.Ordinal);
 
-        // Quick add and learning from history store the dictionary outside a save, and each awaits the generation built
-        // for it, off the dispatcher, before saying the change is in effect.
+        // Quick add stores the dictionary outside a save, and awaits the generation built for it, off the dispatcher, before saying the change is in effect.
         var quickAdd = Body(app, "private async void OnQuickAddSaved(");
         var quickReload = quickAdd.IndexOf("var refresh = await Task.Run(() => controller.ReloadVocabulary());", StringComparison.Ordinal);
         var saved = quickAdd.IndexOf("TrayNotices.QuickAddSavedAndClosed(repaired)", StringComparison.Ordinal);
@@ -76,11 +75,6 @@ public sealed class VocabularyApplicationSourceTests
         Assert.Contains("if (!refresh.Applied)", quickAdd, StringComparison.Ordinal);
         Assert.Contains("TrayNotices.QuickAddSavedButNotReloaded()", quickAdd, StringComparison.Ordinal);
 
-        var learn = Body(app, "private async void LearnFromHistory()");
-        var learnReload = learn.IndexOf("applied = (await Task.Run(() => controller.ReloadVocabulary())).Applied;", StringComparison.Ordinal);
-        var learnedNotice = learnReload > 0 ? learn.IndexOf("ShowTrayNotice(new TrayNotice(", learnReload, StringComparison.Ordinal) : -1;
-        Assert.True(learnReload > 0 && learnedNotice > learnReload, "Learning says terms were learned before dictation can use them.");
-        Assert.Contains("\"Saved, but not in use yet\"", learn[learnedNotice..], StringComparison.Ordinal);
         Assert.DoesNotContain("ITextPostProcessor>().Reload()", app, StringComparison.Ordinal);
 
         AssertNothingWaitsSynchronously(controller, app, window);

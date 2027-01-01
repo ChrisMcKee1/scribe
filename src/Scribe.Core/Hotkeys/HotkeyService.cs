@@ -855,7 +855,7 @@ public sealed class HotkeyService : IHotkeyService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "A hotkey event handler threw.");
+            _logger.LogError("A hotkey event handler threw ({Failure}).", FailureShape.DescribeWithStack(ex));
         }
     }
 
@@ -956,7 +956,8 @@ public sealed class HotkeyService : IHotkeyService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Suppressed-key reconciliation failed; skipping this pass.");
+            _logger.LogWarning(
+                "Suppressed-key reconciliation failed; skipping this pass ({Failure}).", FailureShape.DescribeWithStack(ex));
         }
         finally
         {
@@ -994,7 +995,8 @@ public sealed class HotkeyService : IHotkeyService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Hotkey hook watchdog tick failed; will retry next period.");
+            _logger.LogWarning(
+                "Hotkey hook watchdog tick failed; will retry next period ({Failure}).", FailureShape.DescribeWithStack(ex));
         }
     }
 
@@ -1278,8 +1280,8 @@ public sealed class HotkeyService : IHotkeyService
         if (!installation.Install(InstallTimeout))
         {
             _logger.LogError(
-                installation.InstallError,
-                "Reinstalling the keyboard hook failed; retrying on the next watchdog tick.");
+                "Reinstalling the keyboard hook failed; retrying on the next watchdog tick ({Failure}).",
+                installation.InstallError is { } error ? FailureShape.Describe(error) : "no error reported");
         }
         else
         {
@@ -1509,9 +1511,6 @@ public sealed class HotkeyService : IHotkeyService
         /// <see cref="MoveAhead"/>).
         /// </summary>
         public long KeyboardHookMovesDeferred => Interlocked.Read(ref _moveAheadsDeferred);
-
-        /// <summary>Any thread: whether a move ahead is waiting for such a key's release.</summary>
-        public bool KeyboardHookMoveDeferred => Volatile.Read(ref _moveAheadDeferred) != 0;
 
         /// <summary>
         /// Any thread: how many replaced registrations were already gone when they were released, which is how a

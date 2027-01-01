@@ -37,7 +37,4 @@ public static class ShortcutRules
             applies == SilenceStopApplies.Secondary ? SilenceStopSecondary :
             applies == SilenceStopApplies.None ? SilenceStopDisabled : SilenceStopPrimary);
     }
-
-    public static string SecondShortcutModeDescription(bool hasShortcut) =>
-        hasShortcut ? string.Empty : SetShortcutFirst;
 }

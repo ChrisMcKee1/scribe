@@ -44,6 +44,9 @@ internal static class GitHubCopilotAgentFactory
             Content = instructions,
         },
         AvailableTools = [],
+
+        // Scripts in a repository's .github/hooks must never run for a dictation.
+        EnableFileHooks = false,
     };
 
     /// <summary>An agent over the shared client, which the service keeps and releases.</summary>

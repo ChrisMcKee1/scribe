@@ -15,18 +15,19 @@
          The overlay references component packages instead of the Microsoft.WindowsAppSDK
          metapackage (supported since 1.8), because a self-contained build copies every referenced
          component and the pill only needs WinUI and what WinUI depends on. These four are the
-         versions the Microsoft.WindowsAppSDK 2.6.4 metapackage lists (every component at 2.6.4), so
+         versions the Microsoft.WindowsAppSDK 2.7.2 metapackage lists (every component at 2.7.2), so
          the pill gets the same bits the metapackage would resolve. Move them together to the set the
          next metapackage lists, InteractiveExperiences included: it ships dwmcorei.dll (10.0.27200.1054
          in 2.1.9, 12.6.4.0 in 2.6.4), the module Windows names for the helper's startup fail-fast
          0x8898008D (MILERR_NO_HARDWARE_DEVICE) in SetBorderAndTitleBar. 2.6.4 does not fix it: with the
          GPU unable to give a hardware device (2026-11-01, when Ollama and Foundry Local also crashed on
          load), a standalone 2.1.9 helper exited 0x8898008D and a 2.6.4 one 0xC0000409, both at that call.
-         Read the overlay's startup lines in the log after any move. -->
-    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.6.4" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.Foundation" Version="2.6.4" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.6.4" />
-    <PackageVersion Include="Microsoft.WindowsAppSDK.Base" Version="2.6.4" />
+         2.7.2 was checked by starting the helper on a working GPU only. Read the overlay's startup lines in the log
+         after any move. -->
+    <PackageVersion Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Foundation" Version="2.7.2" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.InteractiveExperiences" Version="2.7.2" />
+    <PackageVersion Include="Microsoft.WindowsAppSDK.Base" Version="2.7.2" />
 
     <!-- ASR engine: sherpa-onnx (Apache-2.0) + bundled ONNX Runtime. The native runtime is
          architecture-specific; Scribe.Core references both and selects by RuntimeIdentifier so
@@ -45,11 +46,12 @@
          on D-white-05db, and decodes as fast (139 against 143 ms). It also changed NeMo mel features to
          log(x + 2^-24) instead of a hard floor (#3999), and widened SpeechSegment.Start to long (#4079), which
          VadService casts back. What 2.x buys: Moonshine v2, whose decoder mask #3976 fixed; on 1.13.8 it returned
-         empty text past about 5 s. Recheck foreign-right when a 2.x release builds against ONNX Runtime 1.30. -->
+         empty text past about 5 s. Recheck foreign-right when a 2.x release builds against ONNX Runtime 1.30.
+         2.0.4 since 2027-01-01: the full scenario suite gives the same two differences and no other. -->
 
-    <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="2.0.3" />
-    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="2.0.3" />
-    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-arm64" Version="2.0.3" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="2.0.4" />
+    <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-arm64" Version="2.0.4" />
 
     <!-- Audio capture. 3.1.0 fixes under-fed WDL resampling and native format marshalling.
          Its removed WaveFormat StructLayout and widened IsFormatSupported out parameter have
@@ -57,21 +59,24 @@
          3.3.0 is one net9.0 metapackage (Core, Midi, WinMM, Wasapi; no Asio, Dmo or WinForms), adds
          nullable annotations, throws ObjectDisposedException after Dispose and fixes WasapiCapture
          restarting after a failed start. Reference only NAudio: NAudio.Wasapi 22.0.0 on the feed is not
-         part of this line. -->
+         part of this line.
+         Held at 3.3.0: on 3.4.0 the capture conversion throws "Unsupported source encoding" for most device formats
+         (every stereo, 96 kHz, 8 kHz and six-channel scenario of AsrCheck), while every unit test still passes. Run
+         AsrCheck's scenarios before moving it. -->
     <PackageVersion Include="NAudio" Version="3.3.0" />
 
     <!-- Persistence. SQLitePCLRaw.bundle_e_sqlite3 is pinned directly to pull a patched native
          e_sqlite3 and override Microsoft.Data.Sqlite's transitive 2.1.x bundle; the 2.1.11 bundle
          is flagged by CVE-2025-6965 (GHSA-2m69-gcr7-jv3q). Keep this pin at or above 3.0.3, and move
          ScribeDatabase.ExpectedSqliteVersion with it. -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
 
     <!-- Hosting / DI / logging / options -->
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.14" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.14" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
 
     <!-- Tray UI -->
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
@@ -87,7 +92,7 @@
          Microsoft.ML.OnnxRuntime 1.30.0, whose onnxruntime.dll outranks the one sherpa-onnx bundles
          (1.28.2) on file version, so speech recognition runs on ONNX Runtime 1.30.0 too: move this
          only with Scribe.AsrCheck and the scenario suite green on both architectures.
-         Held at 2.1.0 although 2.3.0 is on the feed (2.3.0 has no GitHub release or release notes): its
+         Held at 2.1.0 although 2.5.0 is on the feed. Checked at 2.3.0, and still true of 2.5.0's CUDA change: its
          runtime brings ONNX Runtime 1.31.0, which speech recognition would then run on; it no longer
          bundles CUDA (#1201: CUDA 12 and cuDNN 9 become the user's install), which would take the CUDA
          builds away from stock NVIDIA PCs; and its .NET binding now reports a failed execution provider
@@ -100,26 +105,24 @@
          that merely satisfies a declared range can still compile cleanly and throw
          MissingMethodException (Azure.AI.Extensions.OpenAI, since removed, did exactly that to the
          ResponsesClient constructor on 2.12.0). The current set is OpenAI 2.14.0, Microsoft.Extensions.AI
-         and .OpenAI 10.11.0 (.Evaluation 10.10.0, below) and Microsoft.Agents.AI.* 1.27.0: both OpenAI adapters reference
-         OpenAI 2.14.0 (10.11.0 and Agents.AI.OpenAI 1.27.0 each ask for at least 2.14.0), and 10.11.0
-         needs the 10.0.13 or later Extensions libraries (NU1605 against 10.0.12). Agent Framework 1.27.0
-         was built against 10.10.0/10.10.1 and declares only lower bounds; 10.11.0's changes (a direct
-         reasoning_content patch lookup, Responses image streaming, an MCP enum rename, Clone) touch
-         nothing Scribe calls, and the wire tests run every surface through the real ChatClientAgent.
-         Agents.AI.OpenAI 1.27.0 lifts System.ClientModel to 1.16.0. The approved 0.5.6 move included
+         and .OpenAI 10.11.1 (.Evaluation 10.11.0, below) and Microsoft.Agents.AI.* 1.28.0: both OpenAI adapters
+         reference OpenAI 2.14.0. It is the newest set on the .NET 10 libraries: Agents.AI 1.29.0 (with OpenAI
+         2.15.0) requires the 11.x Extensions libraries, and restore fails with NU1605 against 10.0.x. The wire tests
+         run every surface through the real ChatClientAgent.
+         Agents.AI.OpenAI 1.28.0 lifts System.ClientModel to 1.16.0. The approved 0.5.6 move included
          disclosing OpenAI's X-Stainless platform headers (OS, architecture and runtime), introduced in
          2.13, and adapting Copilot's per-dictation session deletion, below. -->
     <PackageVersion Include="OpenAI" Version="2.14.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.1" />
     <!-- Microsoft.Extensions.AI.Evaluation is referenced directly only by the offline evals harness
          (tools/Scribe.Evals, PrivateAssets=all), but it ships with the app anyway: Microsoft.Agents.AI
          and Microsoft.Agents.AI.OpenAI both depend on it, so it is a runtime dependency of cleanup and
          moves with the Microsoft.Extensions.AI set. The app ships the version Agent Framework asks for
-         (Scribe pins no transitive version), which is 10.10.0 for 1.27.0, so this stays there although
-         10.11.0 is out: a higher pin here reaches only the evals harness, and the test project, which
+         (Scribe pins no transitive version), which is 10.11.0 for 1.28.0, so this stays there although
+         10.11.1 is out: a higher pin here reaches only the evals harness, and the test project, which
          references both, then reports MSB3277 for the two versions. -->
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="10.10.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="10.11.0" />
 
     <!-- Microsoft Agent Framework (GA). Every cleanup provider is unified on its AIAgent primitive.
          Microsoft.Agents.AI.OpenAI supplies the .AsAIAgent(model, instructions, name) extension on the
@@ -127,15 +130,15 @@
          URL, normalized to the account's /openai/v1/ inference endpoint) uses
          GetResponsesClient().AsAIAgent with a Chat Completions fallback, and Foundry Local and
          OpenAI-compatible endpoints use GetChatClient().AsAIAgent. -->
-    <PackageVersion Include="Microsoft.Agents.AI" Version="1.27.0" />
-    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="1.27.0" />
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.28.0" />
+    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
     <!-- The GitHub Copilot backend, so a user with a Copilot licence can bring their own model
          instead of standing up Azure. It drives the Copilot CLI rather than an HTTP endpoint, so
          Scribe detects that CLI before offering the provider (Cleanup/GitHubCopilotCli.cs), and
          every reference to its types stays inside one method so the .NET loader never loads the
          assembly for a user who does not select it. Its GitHub.Copilot.SDK dependency is transitive
-         and resolves to the lowest version the package allows. The 1.27.0 package (source unchanged
-         from 1.24.0) still requires SDK 1.0.14, whose DisposeAsync sends session.detach (changed in
+         and resolves to the lowest version the package allows. The 1.28.0 package still requires SDK 1.0.14
+         and now turns file hooks off in each session, as Scribe's own agent does; that SDK is the one whose DisposeAsync sends session.detach (changed in
          1.0.13), not session.destroy. SDK 1.0.28, the newest checked, still forces
          COPILOT_RUNTIME_PROCESS_FILE_LOGGING=1 outside its Empty mode, still replaces the child
          environment from a non-null Environment, and still detaches with no deadline.
@@ -147,24 +150,25 @@
          1.0.15 to 1.0.17 unconditionally enable runtime process-file logging after copying the child
          environment. Its content/retention needs a separate privacy decision; newer patches still
          have unbounded detach waits and do not replace Scribe's bounded owner. -->
-    <PackageVersion Include="Microsoft.Agents.AI.GitHub.Copilot" Version="1.27.0" />
+    <PackageVersion Include="Microsoft.Agents.AI.GitHub.Copilot" Version="1.28.0" />
 
     <!-- Ollama's own chat API, for the context size Scribe chooses
          (AppSettings.AiCleanupOllamaContextTokens; a size chosen is what selects it): Ollama's OpenAI-compatible API reads no num_ctx, so
          only /api/chat can ask for one. OllamaSharp is the IChatClient for Ollama that the
          Microsoft.Extensions.AI documentation uses; it maps ChatOptions.MaxOutputTokens to num_predict,
          ReasoningEffort.None to think: false, and the num_ctx and keep_alive additional properties to
-         the request. MIT. 5.5.0 still depends on Microsoft.Extensions.AI 10.8.0, which
-         10.10.0 satisfies, and keeps these option mappings. Its streamed-body reads still omit the
+         the request. MIT. 5.5.3 still depends on Microsoft.Extensions.AI 10.8.0, which
+         10.11.1 satisfies, and keeps these option mappings; 5.5.4 and later require 11.1.0. A canceled pull now ends its
+         stream without an exception, which OllamaModelDownloader turns back into a cancellation. Its streamed-body reads still omit the
          cancellation token, so OllamaDownloadReadCancellation and its stalled-body test stay. -->
-    <PackageVersion Include="OllamaSharp" Version="5.5.0" />
+    <PackageVersion Include="OllamaSharp" Version="5.5.3" />
 
     <!-- App-aware formatting's "Markdown with formatting" paste: the dictation's Markdown is rendered to the clipboard's
          HTML Format beside the Markdown text, for apps that read HTML but not pasted Markdown (Teams, Microsoft Copilot,
          Codex; measured 2026-11-04). BSD-2-Clause. MarkdownClipboardHtml builds its own pipeline: raw HTML off, and
          backslash escapes and entities left as typed, so a dictated path or "&copy;" is never rewritten. Re-run
          MarkdownClipboardHtmlTests after a bump: they pin the pipeline's parser list and the rendered HTML. -->
-    <PackageVersion Include="Markdig" Version="1.5.1" />
+    <PackageVersion Include="Markdig" Version="1.8.0" />
 
     <!-- Optional cloud AI cleanup via Microsoft Foundry / Azure OpenAI, discovered through the
          user's existing Azure CLI sign-in (AzureCliCredential, AAD tokens, no key stored).
@@ -172,7 +176,7 @@
          so the transitive Azure.Core version (lifted here by the ResourceManager packages) is what
          decides how both credentials behave, not the Azure.Identity version. -->
     <PackageVersion Include="Azure.Identity" Version="1.21.0" />
-    <PackageVersion Include="Azure.ResourceManager.CognitiveServices" Version="1.6.0" />
+    <PackageVersion Include="Azure.ResourceManager.CognitiveServices" Version="1.7.0" />
     <!-- Azure Resource Graph powers a single tenant-wide KQL query to enumerate every chat
          deployment across all subscriptions at once, instead of an N×M per-subscription crawl
          (which times out on large corp tenants). CognitiveServices is kept as a fallback. -->
@@ -184,23 +188,21 @@
     <!-- Observability: OpenTelemetry tracing of the dictation lifecycle (capture → VAD → decode →
          AI cleanup → inject). Always-on locally via a log-bridge processor; OTLP export is opt-in
          when OTEL_EXPORTER_OTLP_ENDPOINT is set (Aspire dashboard / Jaeger / any collector).
-         Move the three together. 1.20.1 keeps the ParentBasedSampler.ShouldSample implementation (its
-         ParentBasedSampler and AlwaysOnSampler sources are unchanged from 1.19.1);
-         TraceLogBridgeTests still holds the lightweight path to the SDK actually resolved. -->
-    <PackageVersion Include="OpenTelemetry" Version="1.20.1" />
-    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.20.1" />
-    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.20.1" />
+         Move the three together. 1.22.0 passes TraceLogBridgeTests, which holds the lightweight path to the SDK actually resolved. -->
+    <PackageVersion Include="OpenTelemetry" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
 
     <!-- DPAPI (Windows) to encrypt the optional Azure API key at rest so it never sits in the
          settings store in plaintext. -->
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
 
     <!-- Test -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="coverlet.collector" Version="10.1.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+    <PackageVersion Include="coverlet.collector" Version="10.1.1" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />
     <!-- 4.x still runs xUnit.net v2 test projects; the major version is for v3 4.0 support. -->
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
   </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+using Scribe.Core.Diagnostics;
 using Microsoft.Extensions.Logging;
 using Scribe.Core.Persistence;
 using Windows.ApplicationModel;
@@ -167,7 +168,9 @@ public sealed class StartupToggle
                 }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    _log.LogWarning(ex, "Could not save the Start with Windows preference; Windows was left unchanged.");
+                    _log.LogWarning(
+                        "Could not save the Start with Windows preference; Windows was left unchanged ({Failure}).",
+                        FailureShape.Describe(ex));
                     return new StartupToggleResult(
                         shown with
                         {
@@ -199,7 +202,9 @@ public sealed class StartupToggle
                     // The request stays saved, and the status already tells the user what Windows
                     // did. A launch retries a direct-download change or a Store enable, never a
                     // Store disable.
-                    _log.LogWarning(ex, "Could not save the Start with Windows preference Windows reported.");
+                    _log.LogWarning(
+                        "Could not save the Start with Windows preference Windows reported ({Failure}).",
+                        FailureShape.Describe(ex));
                 }
             }
 
@@ -210,7 +215,7 @@ public sealed class StartupToggle
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _log.LogWarning(ex, "Applying the Start with Windows change failed.");
+            _log.LogWarning("Applying the Start with Windows change failed ({Failure}).", FailureShape.Describe(ex));
             return new StartupToggleResult(
                 new StartupRegistrationStatus(null,
                     "Couldn't change the Windows startup setting. Close and reopen Settings to try again."),

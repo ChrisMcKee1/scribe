@@ -31,7 +31,6 @@ public readonly record struct DictionaryOverlap(
     string LibraryReplacement,
     string LibraryId)
 {
-    public bool IsRedundant => Kind == DictionaryOverlapKind.Redundant;
 }
 
 /// <summary>
