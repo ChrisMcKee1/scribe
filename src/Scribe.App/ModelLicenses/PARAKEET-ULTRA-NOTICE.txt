@@ -1,0 +1,13 @@
+Parakeet Ultra 0.6B, the speech model in this folder (encoder.int8.onnx, decoder.int8.onnx, joiner.int8.onnx, tokens.txt)
+
+By Moondream: https://huggingface.co/moondream/parakeet-ultra
+Trained further by Moondream from Parakeet TDT 0.6B v3, by NVIDIA Corporation:
+https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
+
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: converted to ONNX and quantized to int8 by the sherpa-onnx project:
+https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-ultra-int8
+
+Neither Moondream nor NVIDIA endorses Scribe.

@@ -47,7 +47,8 @@
          log(x + 2^-24) instead of a hard floor (#3999), and widened SpeechSegment.Start to long (#4079), which
          VadService casts back. What 2.x buys: Moonshine v2, whose decoder mask #3976 fixed; on 1.13.8 it returned
          empty text past about 5 s. Recheck foreign-right when a 2.x release builds against ONNX Runtime 1.30.
-         2.0.4 since 2027-01-01: the full scenario suite gives the same two differences and no other. -->
+         2.0.4 since 2027-01-01: the full scenario suite gives the same two differences and no other. Both are
+         Parakeet v3's: Parakeet Ultra, the default model since 2027-01-01, passes the full suite. -->
 
     <PackageVersion Include="org.k2fsa.sherpa.onnx" Version="2.0.4" />
     <PackageVersion Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="2.0.4" />

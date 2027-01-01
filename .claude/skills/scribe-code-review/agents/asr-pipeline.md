@@ -54,7 +54,7 @@ mistake this lens exists to prevent.
 
 ## §1. The model has no runtime language parameter
 
-`AGENTS.md:37-40`: the bundled `parakeet-tdt-0.6b-v3-int8` handles roughly 25 European languages out
+`AGENTS.md:37-40`: the bundled `parakeet-ultra-0.6b-int8` handles roughly 25 European languages out
 of the box. It is a **transducer with the vocabulary baked in**, so there is no language hint to pass.
 Whisper takes one; this does not. AGENTS.md states the conclusion directly: do not build a "language
 picker" setting.

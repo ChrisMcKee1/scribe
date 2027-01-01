@@ -54,7 +54,7 @@ public sealed class DictationStatsTests
         Assert.NotNull(stats);
         Assert.Equal(3, stats!.Count);
         Assert.Equal(TranscriptionModelCatalog.DefaultId, stats.CurrentModelId);
-        Assert.Equal("Parakeet TDT 0.6B v3 (recommended)", stats.CurrentModelName);
+        Assert.Equal("Parakeet Ultra 0.6B (recommended)", stats.CurrentModelName);
         Assert.False(stats.HasEarlierModelDictations);
         Assert.False(stats.ReachedReadLimit);
         Assert.Equal(TimeSpan.FromMilliseconds(35_000), stats.TotalAudio);

@@ -24,10 +24,10 @@ Free · Signed by Microsoft · Updated by the Store · For Intel, AMD and Arm PC
 - **Private by default.** With a local speech model, your audio is recognized on your PC and then discarded. It is not uploaded, and it's kept
   only if you turn on audio history, on your PC, for at most 7 days and 250 MB. There's no Scribe account
   and no advertising.
-- **Offline.** The speech model, NVIDIA Parakeet, comes with Scribe and recognizes about 25 European
+- **Offline.** The speech model, Parakeet Ultra, comes with Scribe and recognizes about 25 European
   languages without being told which one you're speaking. Dictation needs no internet connection. If you
-  dictate only in English, Parakeet Unified, which also comes with Scribe, gets more of your words right;
-  choose it in Settings, Advanced. For Chinese, Japanese, Korean, Arabic and other languages Parakeet doesn't
+  dictate only in English, Parakeet Unified, which also comes with Scribe, is about as accurate and never
+  answers in another language; choose it in Settings, Advanced. For Chinese, Japanese, Korean, Arabic and other languages Parakeet doesn't
   cover, Settings, Advanced can download Qwen3-ASR (about 880 MB, 30 languages), which also runs on your PC.
 - **Fast.** With the speech model already loaded, a four-second generated sample was recognized in about
   0.12 seconds on our Ryzen 9 9900X test PC. Settings, Diagnostics shows the times on your PC.
@@ -441,7 +441,10 @@ day, a star on this repository helps other people find it.
 
 Scribe is released under the [MIT License](LICENSE). It builds on excellent open work:
 
-- **Parakeet TDT 0.6b v3**: © NVIDIA, [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
+- **[Parakeet Ultra 0.6B](https://huggingface.co/moondream/parakeet-ultra)** (the default speech model): by Moondream,
+  trained further from NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3),
+  [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/), in sherpa-onnx's int8 ONNX export. Its notice ships beside
+  the model, in `models`.
 - **Parakeet Unified 0.6B (English)**: licensed by NVIDIA Corporation under the
   [NVIDIA Open Model License](https://www.nvidia.com/content/dam/en-zz/Solutions/license-agreements/enterprise-software/nvidia-open-model-license-agreements-24-10-2025.pdf).
   The agreement and its Notice ship beside the model, in `models\parakeet-unified-en-0.6b-int8`.

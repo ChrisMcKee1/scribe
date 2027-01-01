@@ -3,9 +3,9 @@
 # the exception, a GitHub release asset. Parakeet Unified was one too until upstream replaced the archive on 2026-12-25
 # with a re-exported encoder, which failed its check and stopped every build that had no cached copy.
 $ScribeRuntimeModelManifest = @(
-    [pscustomobject]@{ Path = 'encoder.int8.onnx'; Size = 652184281; Sha256 = 'acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247' }
-    [pscustomobject]@{ Path = 'decoder.int8.onnx'; Size = 11845275;  Sha256 = '179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e' }
-    [pscustomobject]@{ Path = 'joiner.int8.onnx';  Size = 6355277;   Sha256 = '3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3' }
+    [pscustomobject]@{ Path = 'encoder.int8.onnx'; Size = 653312951; Sha256 = '11c856ea0e80397aeff33bdb14ff80e7adf67d331da1797626a9c57b16aa1250' }
+    [pscustomobject]@{ Path = 'decoder.int8.onnx'; Size = 11845274;  Sha256 = '1fab98fe6c12aded87d2da66272cc9e148d0a0044ce3850a12fe56302ec4a922' }
+    [pscustomobject]@{ Path = 'joiner.int8.onnx';  Size = 6355277;   Sha256 = '8a71aaccfdba3d451775507a889afd2257d2e754463fd81095a8c8f290f924c2' }
     [pscustomobject]@{ Path = 'tokens.txt';        Size = 93939;     Sha256 = 'd58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d' }
     [pscustomobject]@{ Path = 'silero_vad_v5.onnx'; Size = 2313101; Sha256 = '6b99cbfd39246b6706f98ec13c7c50c6b299181f2474fa05cbc8046acc274396' }
     # Parakeet Unified (English), TranscriptionModelCatalog.ParakeetUnifiedEnglishId, under the NVIDIA Open Model License.
@@ -16,8 +16,10 @@ $ScribeRuntimeModelManifest = @(
 )
 
 # Files that must ship with a model's weights. The NVIDIA Open Model License (section 3.1) requires every copy of the
-# model to carry the agreement and a Notice text file; the app project copies both from src/Scribe.App/ModelLicenses.
+# model to carry the agreement and a Notice text file, and CC-BY-4.0 asks for the attribution that Parakeet Ultra's
+# notice gives; the app project copies them from src/Scribe.App/ModelLicenses.
 $ScribeModelLicenseManifest = @(
+    'PARAKEET-ULTRA-NOTICE.txt'
     'parakeet-unified-en-0.6b-int8/NVIDIA-Open-Model-License.pdf'
     'parakeet-unified-en-0.6b-int8/NOTICE.txt'
 )

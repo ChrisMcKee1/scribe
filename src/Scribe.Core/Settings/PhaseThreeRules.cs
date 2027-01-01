@@ -239,7 +239,7 @@ public static class TranscriptionModelChoices
     {
         TranscriptionModelCatalog.DefaultId => "Understands about 25 European languages.",
         TranscriptionModelCatalog.ParakeetUnifiedEnglishId =>
-            "Gets more English words right than the 25-language model, and adds less punctuation. English only.",
+            "About as accurate in English as the 25-language model, with less punctuation. English only.",
         TranscriptionModelCatalog.MoonshineV2BaseId => "Smaller and fast. English only.",
         TranscriptionModelCatalog.MoonshineV2TinyId =>
             "Smallest and fastest, and the most likely to mishear a word. English only.",

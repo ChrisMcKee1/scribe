@@ -9,7 +9,7 @@ namespace Scribe.Core.Tests;
 public sealed class TranscriptionModelCatalogTests
 {
     [Fact]
-    public void Default_is_downloadable_multilingual_Parakeet_v3()
+    public void Default_is_downloadable_multilingual_Parakeet_Ultra()
     {
         var model = TranscriptionModelCatalog.Resolve(null);
 
@@ -25,6 +25,43 @@ public sealed class TranscriptionModelCatalogTests
             Assert.Equal(Uri.UriSchemeHttps, file.DownloadUri.Scheme);
             Assert.Equal(64, file.Sha256.Length);
         });
+    }
+
+    [Theory]
+    [InlineData("parakeet-tdt-0.6b-v3-int8")]
+    [InlineData("Parakeet-TDT-0.6b-v3-int8 ")]
+    [InlineData(null)]
+    public void A_saved_choice_of_the_old_default_means_the_new_one(string? saved)
+    {
+        // Every install through 0.6.0 stored v3 by name, and an update replaces v3's files.
+        Assert.Equal(TranscriptionModelCatalog.DefaultId, TranscriptionModelCatalog.CurrentId(saved));
+        Assert.Equal(TranscriptionModelCatalog.DefaultId, TranscriptionModelCatalog.Resolve(saved).Id);
+    }
+
+    [Theory]
+    [InlineData(TranscriptionModelCatalog.ParakeetUnifiedEnglishId)]
+    [InlineData(TranscriptionModelCatalog.Qwen3Asr06bId)]
+    [InlineData(TranscriptionModelCatalog.MaiTranscribe2Id)]
+    [InlineData("moonshine-base-en-int8")]
+    public void Any_other_saved_model_is_kept(string saved) =>
+        Assert.Equal(saved, TranscriptionModelCatalog.CurrentId(saved));
+
+    [Fact]
+    public void Parakeet_Ultra_ships_with_the_attribution_its_license_asks_for()
+    {
+        var repository = RepositoryRoot();
+        var notice = File.ReadAllText(Path.Combine(
+            repository, "src", "Scribe.App", "ModelLicenses", "PARAKEET-ULTRA-NOTICE.txt"));
+
+        // CC-BY-4.0 section 3(a): who made it, the license, where it came from and that it was changed.
+        Assert.Contains("https://huggingface.co/moondream/parakeet-ultra", notice, StringComparison.Ordinal);
+        Assert.Contains("NVIDIA Corporation", notice, StringComparison.Ordinal);
+        Assert.Contains("https://creativecommons.org/licenses/by/4.0/", notice, StringComparison.Ordinal);
+        Assert.Contains("Changes:", notice, StringComparison.Ordinal);
+        Assert.Contains(
+            "'PARAKEET-ULTRA-NOTICE.txt'",
+            File.ReadAllText(Path.Combine(repository, "scripts", "Model-Manifest.ps1")),
+            StringComparison.Ordinal);
     }
 
     [Fact]
