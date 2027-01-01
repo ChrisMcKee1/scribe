@@ -1143,12 +1143,13 @@ change the sums and needs a decision (and probably a flag) of its own.
   (English, `TranscriptionModelCatalog.ParakeetUnifiedEnglishId`, 0.5.17) has the default's file names and model type,
   so it lives in `models\parakeet-unified-en-0.6b-int8\`. Its catalog entry names that folder (`BundledDirectory`), and
   `ModelLocator.Resolve(model)` looks for it in every candidate models directory, exactly as it looks for the default,
-  before the download folder (`%LOCALAPPDATA%\ScribeData\models\<id>`). It keeps its pinned archive, so a source tree
+  before the download folder (`%LOCALAPPDATA%\ScribeData\models\<id>`). It keeps a pinned download, so a source tree
   without the folder can still download it from Settings; that is why it is not `IsBundled`, which means "cannot
   download". The VAD always comes from the default's folder.
-- **`scripts/Model-Manifest.ps1` is the payload's single list.** Each file names its size and SHA-256, and a file that
-  comes out of a release archive names the archive (`$ScribeModelArchives`, pinned by size and SHA-256);
-  `Download-Models.ps1` fetches, checks, unpacks with Windows' own `tar.exe` and copies those files into the folder, and
+- **`scripts/Model-Manifest.ps1` is the payload's single list.** Each file names its size and SHA-256, and
+  `Download-Models.ps1` fetches it from a Hugging Face repository at a fixed commit. Never point it at a sherpa-onnx
+  release archive: upstream replaces those in place (Parakeet Unified's on 2026-12-25, with a re-exported encoder), and
+  the check then stops every build without a cached copy. The downloads Settings offers still use release archives.
   `pack.ps1` and `pack-msix.ps1` refuse a payload that lacks one. CI's model cache is keyed on the manifest, so changing
   it downloads afresh. `TranscriptionModelCatalogTests` holds the catalog's folder, files and size to the manifest.
 - **A model's license travels with it.** The NVIDIA Open Model License (section 3.1) requires every copy of Parakeet
