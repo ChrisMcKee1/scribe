@@ -60,14 +60,13 @@ tools under `tools/`).
 `Directory.Packages.props` carries explicit incident records above coupled pins. Deleting those `why`
 comments or breaking a coupled group is **🔴 Critical**:
 
-- **`OpenAI` + `Microsoft.Extensions.AI.*` + `Microsoft.Agents.AI.*` move in lockstep** (currently
-  `OpenAI` `2.14.0`, `Microsoft.Extensions.AI` and `.OpenAI` `10.11.0`, `.Evaluation` `10.10.0`, and
-  `Microsoft.Agents.AI.*` `1.27.0`; `OllamaSharp` `5.5.0` moves with `Microsoft.Extensions.AI`). The AI
+- **`OpenAI` + `Microsoft.Extensions.AI.*` + `Microsoft.Agents.AI.*` move in lockstep**, and
+  `OllamaSharp` moves with `Microsoft.Extensions.AI` (versions in `Directory.Packages.props`). The AI
   packages bind to `OpenAI` members at runtime, so a version that satisfies a declared range can compile
   cleanly and throw `MissingMethodException` (never pair `OpenAI` `2.14.0` with
   `Microsoft.Extensions.AI.OpenAI` `10.10.0`, and never reintroduce `Azure.AI.Projects` or
   `Microsoft.Agents.AI.Foundry`).
-- **`GitHub.Copilot.SDK` transitive floor (`1.0.14` via `Microsoft.Agents.AI.GitHub.Copilot` `1.27.0`):**
+- **`GitHub.Copilot.SDK` transitive floor (`1.0.14` via `Microsoft.Agents.AI.GitHub.Copilot`):**
   `1.0.15` to `1.0.17` (and through `1.0.28`) unconditionally force
   `COPILOT_RUNTIME_PROCESS_FILE_LOGGING=1` after copying the child environment. Do not lift that floor
   without explicit maintainer privacy sign-off. Also keep `<CopilotSkipCliDownload>true</CopilotSkipCliDownload>`

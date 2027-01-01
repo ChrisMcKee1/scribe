@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 using Scribe.Core.Audio;
 using Xunit;
 
@@ -15,6 +16,15 @@ namespace Scribe.Core.Tests;
 /// </summary>
 public sealed class AudioCaptureServiceReadRequestTests
 {
+    [Fact]
+    public void The_conversion_names_its_resampler_rather_than_taking_NAudio_s_default()
+    {
+        // NAudio 3.4.0 changed that default, and with it every sample handed to the recognizer, without a failing test.
+        var chain = AudioCaptureService.CreateConversionChain(new byte[48], 48, new WaveFormat(48_000, 16, 1));
+
+        Assert.Equal(WdlResamplerQuality.Linear, Assert.IsType<WdlResamplingSampleProvider>(chain).Quality);
+    }
+
     // Every positive multiple of 16 kHz is limited, so the rule is checked at every ratio a device rate can give it here
     // (1, 2, 3, 4, 6 and 12), for float and integer PCM and up to 6 channels, all through the production chain.
     public static TheoryData<string, int, int> IntegerRatioFormats() => new()

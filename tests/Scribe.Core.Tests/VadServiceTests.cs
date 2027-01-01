@@ -203,7 +203,7 @@ public sealed class VadServiceTests
         if (reader.WaveFormat.Channels > 1)
             source = new StereoToMonoSampleProvider(reader);
 
-        var resampler = new WdlResamplingSampleProvider(source, 16000);
+        var resampler = new WdlResamplingSampleProvider(source, 16000, WdlResamplerQuality.Linear);
 
         var all = new List<float>(capacity: 16000 * 8);
         var buffer = new float[16000];

@@ -63,7 +63,7 @@ public sealed class AudioResamplingEquivalenceTests
             : new MonoDownmixSampleProvider(source);
         ISampleProvider resampled = mono.WaveFormat.SampleRate == 16_000
             ? mono
-            : new WdlResamplingSampleProvider(mono, 16_000);
+            : new WdlResamplingSampleProvider(mono, 16_000, WdlResamplerQuality.Linear);
 
         return ReadAllLikeRelease050(resampled);
     }

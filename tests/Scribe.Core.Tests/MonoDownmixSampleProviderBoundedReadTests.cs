@@ -210,7 +210,7 @@ public sealed class MonoDownmixSampleProviderBoundedReadTests
         ISampleProvider mono = format.Channels == 1 ? source : new UnboundedDownmix(source);
         ISampleProvider resampled = mono.WaveFormat.SampleRate == 16_000
             ? mono
-            : new WdlResamplingSampleProvider(mono, 16_000);
+            : new WdlResamplingSampleProvider(mono, 16_000, WdlResamplerQuality.Linear);
 
         return AudioCaptureService.ReadAll(resampled);
     }

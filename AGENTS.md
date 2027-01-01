@@ -177,8 +177,9 @@ not the current macOS effort described here.
 - **AI cleanup:** Microsoft **Agent Framework** (`AIAgent`), one code path for on‑device
   **Foundry Local** (`Microsoft.AI.Foundry.Local` 2.x, WinML built in) and cloud **Microsoft Foundry**.
 - **Persistence:** SQLite via `Microsoft.Data.Sqlite`. **Packaging/updates:** Velopack.
-- **Hosting and platform libraries:** the .NET 10.0.16 servicing builds of `Microsoft.Extensions.*`,
-  `Microsoft.Data.Sqlite` and `System.Security.Cryptography.ProtectedData`.
+- **Hosting and platform libraries:** the .NET 11.0.1 builds of `Microsoft.Extensions.*`,
+  `Microsoft.Data.Sqlite` and `System.Security.Cryptography.ProtectedData`. They carry .NET 10 assets; the app still
+  targets and ships the .NET 10 runtime.
 - **Build system:** central package management (`Directory.Packages.props`), shared version
   in `Directory.Build.props`. Read `<VersionPrefix>` from that file rather than trusting a
   number quoted here; a version pinned in prose is stale the next time anyone ships.
@@ -200,10 +201,10 @@ not the current macOS effort described here.
   2.13.0 alone breaks restore with NU1608. Move `OpenAI`, `Microsoft.Extensions.AI.*` and
   `Microsoft.Agents.AI.*` together, to a set built against each other. The 0.5.6 set was OpenAI 2.14.0,
   Extensions.AI 10.10.0 with Extensions.AI.OpenAI 10.10.1, and Agent Framework 1.24.0; the current set is
-  OpenAI 2.14.0, Extensions.AI and .OpenAI 10.11.1 (.Evaluation 10.11.0, the version Agent Framework 1.28.0
-  asks for and the app ships), Agent Framework 1.28.0 and OllamaSharp 5.5.3: the newest set on the .NET 10 libraries.
-  Agent Framework 1.29.0 and OllamaSharp 5.5.4 and later require the 11.x Extensions libraries, so they wait for a
-  decision to move to that line. OpenAI 2.14.0 must not use Extensions.AI.OpenAI 10.10.0,
+  OpenAI 2.15.0, Extensions.AI and .OpenAI 11.1.0 (.Evaluation 11.0.1, the version Agent Framework 1.29.0
+  asks for and the app ships), Agent Framework 1.29.0 and OllamaSharp 5.5.7, on the 11.x Extensions libraries.
+  `Microsoft.Agents.AI.GitHub.Copilot` ends at 1.28.0 (1.29.0 replaced it with `Microsoft.Agents.AI.Copilot` on
+  `Microsoft.Copilot.SDK`), so it stays there until that move is decided. OpenAI 2.14.0 must not use Extensions.AI.OpenAI 10.10.0,
   which references an experimental type 2.14.0 renamed; 10.10.1 fixed that binary mismatch.
 - **AI SDK updates change privacy and lifetime too.** The maintainer approved the newer stack for 0.5.6.
   OpenAI adds six `X-Stainless-*` headers (client language/version, OS, architecture, runtime name/version)
@@ -216,12 +217,16 @@ not the current macOS effort described here.
   `COPILOT_RUNTIME_PROCESS_FILE_LOGGING=1` for their default runtime mode after copying Scribe's child
   environment, overriding an inherited 0. Their packages do not establish the logs' contents or
   retention, and deleting a session does not prove process-level logs are gone. This was not part
-  of the approved header/session-cleanup change. Keep the 1.0.14 Framework 1.28.0 resolves until
+  of the approved header/session-cleanup change. Keep the 1.0.14 that `Microsoft.Agents.AI.GitHub.Copilot` 1.28.0 resolves until
   that new behavior is understood and approved. The newer patches still provide no overall
   detach/StopAsync deadline, so they do not replace the bounded owner.
-- **NAudio is held at 3.3.0.** With 3.4.0 the capture conversion throws "Unsupported source encoding" for most device
-  formats (44.1 and 48 kHz stereo, 96 kHz mono, 8 kHz, six channels), so nearly every microphone would stop working. Every
-  unit test passed on it; only `AsrCheck --scenarios` failed, so run that for any NAudio move.
+- **Run `AsrCheck --scenarios` for any NAudio move.** On 3.4.0 every unit test passed and the scenarios failed with
+  "Unsupported source encoding", and NAudio was held back for it. The fault was AsrCheck's: `WaveFileReader` had begun
+  to return a `WaveFormatExtensible`, which its own conversion then dropped the subformat from. The capture path never
+  reads a WAV, so microphones were not affected. When the scenarios fail, find out whose code threw before blaming a package.
+  3.4.0 also changed the default of `WdlResamplingSampleProvider` to a 64-tap sinc, which no test noticed: it would have
+  changed every sample the recognizer hears. The capture conversion names `WdlResamplerQuality.Linear`, what every release
+  used, and a test pins it. The sinc is the better filter on paper, so try it, but with word error rates measured first.
 - **The overlay references Windows App SDK component packages, not the metapackage.** A
   self-contained build ships every referenced component's runtime, and the pill needs only WinUI and
   what WinUI depends on, so `Scribe.Overlay.csproj` references `Microsoft.WindowsAppSDK.WinUI`,
@@ -409,7 +414,7 @@ anything was dictated.
   works on GPT-5.6 and later models on Standard deployments, and that earlier models and provisioned deployments can't
   turn caching off. Another AI service and GitHub Copilot follow their own policy, and their panels say so. `CleanupDisclosureTests` holds the texts to those facts.
 - **Agent Framework's feature-usage token never leaves; its name and version do.** `AsAIAgent` registers User-Agent
-  policies (`OpenAIUserAgentPolicies`, unchanged 1.24.0 to 1.27.0; the wire tests pass on 1.28.0) that, on HTTPS requests to `openai.azure.com`,
+  policies (`OpenAIUserAgentPolicies`, unchanged 1.24.0 to 1.29.0) that, on HTTPS requests to `openai.azure.com`,
   `cognitiveservices.azure.com` and `services.ai.azure.com` hosts, append `agent-framework-dotnet/<version>` and a
   `(feat=v1.<hex>)` bitmask of the framework features the process used, usage telemetry per the framework's ADR 0033. Its
   only switch is the process-wide `AGENT_FRAMEWORK_FEATURE_MASK_DISABLED`, read once and inherited by every child, so

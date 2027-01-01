@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using NAudio.Wave;
 
@@ -96,6 +95,8 @@ internal static class DeviceAudio
     /// <summary>
     /// Reads a WAV back as a capture would see it: the raw data chunk, and its declared format
     /// presented the way a Windows endpoint presents it.
+    /// From NAudio 3.4.0 the reader returns an extensible header as a <see cref="WaveFormatExtensible"/>, which is what
+    /// <c>AudioClient.MixFormat</c> hands the capture service and the only form its conversion unwraps.
     /// </summary>
     public static (byte[] Data, WaveFormat Format) ReadWav(string path)
     {
@@ -113,46 +114,7 @@ internal static class DeviceAudio
             total += read;
         }
 
-        return (total == data.Length ? data : data[..total], AsEndpointFormat(reader.WaveFormat));
-    }
-
-    /// <summary>
-    /// WaveFileReader parses an extensible fmt chunk into a <see cref="WaveFormatExtraData"/>, but
-    /// WASAPI's mix format reaches the capture service through <see cref="WaveFormat.MarshalFromPtr"/>
-    /// (NAudio's <c>AudioClient.MixFormat</c>), which yields a <see cref="WaveFormatExtensible"/>.
-    /// The capture path unwraps only the latter, and an unwrapped header blinds the peak meter, the
-    /// signal analyzer and silence auto-stop. So the header is laid out as the native WAVEFORMATEX it
-    /// came from and marshalled exactly the way the endpoint's format is.
-    /// </summary>
-    internal static WaveFormat AsEndpointFormat(WaveFormat format)
-    {
-        var extra = format is WaveFormatExtraData withExtra
-            ? withExtra.ExtraData.AsSpan(0, Math.Min(format.ExtraSize, withExtra.ExtraData.Length))
-            : [];
-
-        // Zero-padded well past the largest structure MarshalFromPtr can read (WAVEFORMATEX plus
-        // NAudio's 100-byte extra-data block), so no branch of it reads beyond the allocation.
-        var native = new byte[256];
-        var span = native.AsSpan();
-        BinaryPrimitives.WriteUInt16LittleEndian(span, (ushort)format.Encoding);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[2..], (ushort)format.Channels);
-        BinaryPrimitives.WriteInt32LittleEndian(span[4..], format.SampleRate);
-        BinaryPrimitives.WriteInt32LittleEndian(span[8..], format.AverageBytesPerSecond);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[12..], (ushort)format.BlockAlign);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[14..], (ushort)format.BitsPerSample);
-        BinaryPrimitives.WriteUInt16LittleEndian(span[16..], (ushort)extra.Length);
-        extra.CopyTo(span[18..]);
-
-        var pointer = Marshal.AllocHGlobal(native.Length);
-        try
-        {
-            Marshal.Copy(native, 0, pointer, native.Length);
-            return WaveFormat.MarshalFromPtr(pointer);
-        }
-        finally
-        {
-            Marshal.FreeHGlobal(pointer);
-        }
+        return (total == data.Length ? data : data[..total], reader.WaveFormat);
     }
 
     public static string Sha256(string path)

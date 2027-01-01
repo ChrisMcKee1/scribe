@@ -163,7 +163,7 @@ internal static class BenchmarkInput
             source = new StereoToMonoSampleProvider(reader) { LeftVolume = 0.5f, RightVolume = 0.5f };
         }
 
-        var resampler = new WdlResamplingSampleProvider(source, 16000);
+        var resampler = new WdlResamplingSampleProvider(source, 16000, WdlResamplerQuality.Linear);
         var samples = new List<float>(16000 * 30);
         var buffer = new float[16000];
         int read;
