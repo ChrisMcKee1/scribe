@@ -111,20 +111,6 @@ public sealed class MaiTranscribeAndCopilotPlusTests
         Assert.Equal(expected, InstallerFeatureGate.CanUseMaiTranscribe(isPackaged, flags));
     }
 
-    [Fact]
-    public void Experimental_copilot_plus_npu_speech_is_blocked_on_store_packages_even_with_flag()
-    {
-        var npuReport = ComputeCapabilityReport.Create(
-            Architecture.Arm64,
-            Architecture.Arm64,
-            [new NeuralAccelerator("Qualcomm(R) Hexagon(TM) NPU", AcceleratorVendor.Qualcomm)]);
-        var flags = PerfFlags.Parse(PerfFlags.CopilotPlusNpuSpeech);
-
-        Assert.False(InstallerFeatureGate.CanUseExperimentalCopilotPlusNpuSpeech(isPackaged: true, flags, npuReport));
-        Assert.True(InstallerFeatureGate.CanUseExperimentalCopilotPlusNpuSpeech(isPackaged: false, flags, npuReport));
-        Assert.False(InstallerFeatureGate.CanUseExperimentalCopilotPlusNpuSpeech(isPackaged: false, PerfFlags.None, npuReport));
-    }
-
     [Theory]
     [InlineData(
         "https://my-foundry.services.ai.azure.com/api/projects/proj1",

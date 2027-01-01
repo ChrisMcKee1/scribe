@@ -3,9 +3,9 @@ using Scribe.Core.Lifecycle;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// PillBeforeTray orders the two views of a dictation state, the tray icon and the recording pill. In either order each view
-/// receives the state exactly once, and a view that throws never keeps the other from receiving it (UI-IR-03): the first
-/// view's exception goes on only after the second ran, and the second's goes on after both ran.
+/// The two views of a dictation state, the tray icon and then the recording pill. Each view receives the state exactly once,
+/// and a view that throws never keeps the other from receiving it (UI-IR-03): the tray's exception goes on only after the
+/// pill ran, and the pill's goes on after both ran.
 /// </summary>
 public sealed class DictationStateViewsTests
 {
@@ -37,20 +37,16 @@ public sealed class DictationStateViewsTests
     private sealed class PillFailed : Exception;
 
     [Theory]
-    [InlineData(false, false, false, "tray,pill", null)]
-    [InlineData(true, false, false, "pill,tray", null)]
-    [InlineData(false, true, false, "tray,pill", typeof(TrayFailed))]
-    [InlineData(true, true, false, "pill,tray", typeof(TrayFailed))]
-    [InlineData(false, false, true, "tray,pill", typeof(PillFailed))]
-    [InlineData(true, false, true, "pill,tray", typeof(PillFailed))]
-    [InlineData(false, true, true, "tray,pill", typeof(PillFailed))]
-    [InlineData(true, true, true, "pill,tray", typeof(TrayFailed))]
+    [InlineData(false, false, "tray,pill", null)]
+    [InlineData(true, false, "tray,pill", typeof(TrayFailed))]
+    [InlineData(false, true, "tray,pill", typeof(PillFailed))]
+    [InlineData(true, true, "tray,pill", typeof(PillFailed))]
     public void Each_view_receives_the_state_once_in_order_whatever_the_other_does(
-        bool pillFirst, bool trayThrows, bool pillThrows, string expectedCalls, Type? expectedFailure)
+        bool trayThrows, bool pillThrows, string expectedCalls, Type? expectedFailure)
     {
         var views = new FakeViews(trayThrows, pillThrows);
 
-        var failure = Record.Exception(() => DictationStateViews.Show(pillFirst, views.Tray, views.Pill));
+        var failure = Record.Exception(() => DictationStateViews.Show(views.Tray, views.Pill));
 
         Assert.Equal(expectedCalls, string.Join(",", views.Calls));
         if (expectedFailure is null)
@@ -69,17 +65,16 @@ public sealed class DictationStateViewsTests
         var order = new List<string>();
 
         var failure = Record.Exception(() => DictationStateViews.Show(
-            pillFirst: true,
-            tray: () => order.Add("tray"),
-            pill: () =>
+            tray: () =>
             {
-                order.Add("pill");
-                throw new PillFailed();
-            }));
+                order.Add("tray");
+                throw new TrayFailed();
+            },
+            pill: () => order.Add("pill")));
         order.Add("caught");
 
-        Assert.IsType<PillFailed>(failure);
-        Assert.Equal(["pill", "tray", "caught"], order);
+        Assert.IsType<TrayFailed>(failure);
+        Assert.Equal(["tray", "pill", "caught"], order);
     }
 
     [Fact]
@@ -88,7 +83,7 @@ public sealed class DictationStateViewsTests
         var caller = Environment.CurrentManagedThreadId;
         var threads = new List<int>();
 
-        DictationStateViews.Show(false, () => threads.Add(Environment.CurrentManagedThreadId), () => threads.Add(Environment.CurrentManagedThreadId));
+        DictationStateViews.Show(() => threads.Add(Environment.CurrentManagedThreadId), () => threads.Add(Environment.CurrentManagedThreadId));
 
         Assert.Equal([caller, caller], threads);
     }
@@ -96,7 +91,7 @@ public sealed class DictationStateViewsTests
     [Fact]
     public void Both_views_must_be_given()
     {
-        Assert.Throws<ArgumentNullException>(() => DictationStateViews.Show(true, null!, () => { }));
-        Assert.Throws<ArgumentNullException>(() => DictationStateViews.Show(true, () => { }, null!));
+        Assert.Throws<ArgumentNullException>(() => DictationStateViews.Show(null!, () => { }));
+        Assert.Throws<ArgumentNullException>(() => DictationStateViews.Show(() => { }, null!));
     }
 }

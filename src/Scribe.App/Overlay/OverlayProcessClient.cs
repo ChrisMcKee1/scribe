@@ -57,11 +57,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
     private readonly IAudioCaptureService _audio;
     private readonly ILogger<OverlayProcessClient>? _log;
 
-    // DATA-O-02: the shared log's append mode for the app and each helper it launches (null: today's way for both).
-    private readonly Scribe.Core.Diagnostics.AppendOnlyLogMode? _appendMode;
-
-    // DATA-IMPL-A-01: with that mode requested, the helpers ended here until each is seen to exit; the mode changes only then.
-    private readonly Scribe.Core.Diagnostics.RetiringHelpers _endedHelpers = new();
     private readonly BlockingCollection<Command> _queue = new();
     private readonly Thread _consumer;
 
@@ -72,8 +67,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
     // The decisions. Only command stamps and preview generations are touched off the consumer thread.
     private readonly OverlayHelperLifetime _lifetime = new();
     private readonly OverlayPreviewGate _preview = new();
-    private readonly OverlayMeterDelivery _meterDelivery;
-    private int _deliveryEpochSeen;
 
     private Process? _process;
     private HelperExitWatch? _exitWatch;
@@ -119,18 +112,12 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
 
     /// <param name="audio">Source of the live input level shown while recording.</param>
     /// <param name="log">Optional logger.</param>
-    /// <param name="perfFlags">The performance flags this client reads (<see cref="PerfFlags.DeduplicateOverlayMeter"/>).</param>
-    /// <param name="appendMode">The shared log's append mode, decided for every helper launched (DATA-O-02).</param>
     public OverlayProcessClient(
         IAudioCaptureService audio,
-        ILogger<OverlayProcessClient>? log = null,
-        PerfFlags? perfFlags = null,
-        Scribe.Core.Diagnostics.AppendOnlyLogMode? appendMode = null)
+        ILogger<OverlayProcessClient>? log = null)
     {
         _audio = audio ?? throw new ArgumentNullException(nameof(audio));
         _log = log;
-        _meterDelivery = new OverlayMeterDelivery((perfFlags ?? PerfFlags.None).IsOn(PerfFlags.DeduplicateOverlayMeter));
-        _appendMode = appendMode;
         _consumer = new Thread(Consume) { IsBackground = true, Name = "ScribeOverlayIpc" };
         _consumer.Start();
     }
@@ -548,8 +535,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
 
         // Judged again at the write: a launch can block for seconds while the engine asks for something newer, and the
         // launch's replay already gave the new helper that; the newer state's own command is queued behind this one.
-        // Preview steps can write their own METER value, so the next real level must not be compared with an older one.
-        _meterDelivery.Reset();
         if (IsSuperseded(item))
         {
             TryLog(LogLevel.Debug, null, "Overlay command {Command} skipped: a newer state replaced it.", item.Verb);
@@ -580,19 +565,7 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
         var helper = ObserveHelper(nowMs);
         if (Prepare(_lifetime.OnMeter(nowMs, _desired.Demand, helper), helper, nowMs))
         {
-            var epoch = Volatile.Read(ref _meterEpoch);
-            if (epoch != _deliveryEpochSeen)
-            {
-                _deliveryEpochSeen = epoch;
-                _meterDelivery.Reset();
-            }
-
-            var level = Volatile.Read(ref _latestMeter);
-            if (_meterDelivery.ShouldSend(level, nowMs))
-            {
-                WriteWithTimeout(OverlayPipeProtocol.MeterLine(level));
-                _meterDelivery.Sent(level, nowMs);
-            }
+            WriteWithTimeout(OverlayPipeProtocol.MeterLine(Volatile.Read(ref _latestMeter)));
         }
     }
 
@@ -697,11 +670,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
 
     private void WriteWithTimeout(string text)
     {
-        if (!text.StartsWith(OverlayPipeProtocol.Meter + " ", StringComparison.Ordinal))
-        {
-            _meterDelivery.Reset();
-        }
-
         var write = _writer!.WriteLineAsync(text);
         if (!write.Wait(WriteTimeoutMs))
         {
@@ -878,9 +846,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
     {
         LaunchOutcome.Launched => OverlayLaunchResult.Launched,
         LaunchOutcome.Abandoned => OverlayLaunchResult.Abandoned,
-
-        // DATA-O-02: no helper started, so the lifetime's cooldown and its one retry decide when the next launch decides again.
-        LaunchOutcome.Refused => OverlayLaunchResult.Failed,
         _ => OverlayLaunchResult.Failed,
     };
 
@@ -929,32 +894,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
             psi.ArgumentList.Add("--parent");
             psi.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
 
-            // One way of appending to the shared log for the pair (DATA-O-02): decided for this helper and applied to the
-            // app's own writer before the helper starts, once the helpers ended before have exited and the app's writes the
-            // other way have ended; the helper appends only when told to here. When no way can be agreed yet, no helper
-            // starts and the launch counts as failed, so the cooldown and the retry decide when to try again.
-            if (_appendMode is { Requested: true } appendMode)
-            {
-                var launch = appendMode.DecideForLaunch(_exePath, _endedHelpers);
-                if (launch == Scribe.Core.Diagnostics.SharedLogLaunch.Refused)
-                {
-                    TryLog(LogLevel.Information, null,
-                        "Overlay launch refused: the helper cannot append the shared log the app's way yet ({Decision}).",
-                        appendMode.LastDecision);
-                    return LaunchOutcome.Refused;
-                }
-
-                if (launch == Scribe.Core.Diagnostics.SharedLogLaunch.AppendOnly)
-                {
-                    psi.ArgumentList.Add(Scribe.Core.Diagnostics.AppendOnlyLogMode.LaunchArgument);
-                }
-
-                TryLog(
-                    LogLevel.Information, null, "Shared log for this overlay launch: {Mode} ({Decision}).",
-                    launch == Scribe.Core.Diagnostics.SharedLogLaunch.AppendOnly ? "append-only" : "the old way",
-                    appendMode.LastDecision);
-            }
-
             // A close can land after this launch was decided; never spawn a helper only to kill it again.
             if (_closing.IsCancellationRequested)
             {
@@ -996,7 +935,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
 
             var writer = new StreamWriter(pipe, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
             _writer = writer;
-            _meterDelivery.Reset();
 
             // A fresh process starts at the built-in default anchor; replay the applied position so
             // relaunches (crash recovery, lazy launch) come up where the user chose and in the latest
@@ -1216,7 +1154,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
 
     private void KillProcess(bool graceful)
     {
-        _meterDelivery.Reset();
         try
         {
             _writer?.Dispose();
@@ -1256,16 +1193,7 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
         {
             try
             {
-                // DATA-IMPL-A-01: a kill only starts a helper's end, and a write it had in flight can still land, so with the
-                // shared log's append mode requested it is kept until it is seen to exit; otherwise released at once.
-                if (_appendMode is { Requested: true } && _process is { } ended)
-                {
-                    _endedHelpers.Add(ended);
-                }
-                else
-                {
-                    _process?.Dispose();
-                }
+                _process?.Dispose();
             }
             catch
             {
@@ -1437,10 +1365,6 @@ public sealed class OverlayProcessClient : IOverlayController, IDisposable
         Failed,
         ExecutableMissing,
         Abandoned,
-
-        // DATA-O-02: no helper was started because the pair could not agree on one way to append to the shared log yet
-        // (SharedLogLaunch.Refused); the lifetime counts it as a failed launch.
-        Refused,
     }
 
     /// <param name="State">

@@ -68,11 +68,6 @@ The two blessed writers, and the exact shape a new one must match:
   through `DailyLogFile` (`FileShare.ReadWrite`, bounded retry, swallow, plus live `HistoricalLogRedaction`).
 - **Overlay side:** `OverlayLog.Write` (`src/Scribe.Overlay/Logging/OverlayLog.cs`): `FileShare.ReadWrite`,
   bounded retry, and an outer bare `catch` covering path resolution as well.
-- **Shared append-only coordination (`PerfFlags.AppendOnlyLog`):** both sides open with `FILE_APPEND_DATA`
-  without `FILE_WRITE_DATA` (`AppendOnlyFile.Open`, linked into `Scribe.Overlay`) only when
-  `AppendOnlyLogMode.DecideForLaunch` agrees across both processes after retiring in-flight writes and
-  helpers (`RetiringHelpers`, `SharedLogLaunch`). The overlay follows only `--append-only-log`, never an
-  environment variable.
 
 Flag 🔴 Critical when the diff introduces any of these:
 

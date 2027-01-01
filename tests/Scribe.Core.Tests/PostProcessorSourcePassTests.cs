@@ -18,17 +18,12 @@ public class PostProcessorSourcePassTests
     private static TextReplacement Azure(int start) =>
         new(start, 5, "azure", "Azure", TextReplacementKind.Dictionary);
 
-    // Every oracle case runs against the original algorithm (reuse off) and the shipping one, so a
-    // change to either is caught against the same executed probe.
-    // None here, the old path; a derived class runs every test with the prefilter (MatcherFlagSuites.cs).
-    protected virtual PerfFlags MatcherFlags => PerfFlags.None;
-
     private (TextPostProcessor Processor, ScribeDatabase Db) CreateAzure(bool reuse)
     {
         var db = ScribeDatabase.CreateInMemory();
         var repo = new DictionaryRepository(db);
         repo.SeedIfEmpty([DictionaryEntry.New("azure", "Azure")]);
-        return (new TextPostProcessor(repo, NullLogger<TextPostProcessor>.Instance, perfFlags: MatcherFlags)
+        return (new TextPostProcessor(repo, NullLogger<TextPostProcessor>.Instance)
         {
             ReuseIdenticalSourceScan = reuse,
         }, db);
@@ -155,7 +150,7 @@ public class PostProcessorSourcePassTests
         dictionary.SeedIfEmpty([DictionaryEntry.New("azure", "Azure")]);
         var snippets = new SnippetRepository(db);
         snippets.SaveAll([Snippet.New("brb", "be right back")]);
-        var processor = new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets, perfFlags: MatcherFlags)
+        var processor = new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets)
         {
             ReuseIdenticalSourceScan = reuse,
         };
@@ -312,15 +307,15 @@ public class PostProcessorSourcePassTests
         var noDictionary = new DictionaryRepository(emptyDb);
 
         return new Processors(
-            new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets, perfFlags: MatcherFlags),
-            new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets, perfFlags: MatcherFlags)
+            new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets),
+            new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets)
             {
                 ReuseIdenticalSourceScan = false,
             },
             // With no dictionary, the output is exactly the snippet-expanded input the dictionary
             // pass scans; with no rules at all, it is exactly the normalized text.
-            new TextPostProcessor(noDictionary, NullLogger<TextPostProcessor>.Instance, snippets, perfFlags: MatcherFlags),
-            new TextPostProcessor(noDictionary, NullLogger<TextPostProcessor>.Instance, perfFlags: MatcherFlags));
+            new TextPostProcessor(noDictionary, NullLogger<TextPostProcessor>.Instance, snippets),
+            new TextPostProcessor(noDictionary, NullLogger<TextPostProcessor>.Instance));
     }
 
     private static void AssertSameResult(TextPostProcessingResult expected, TextPostProcessingResult actual)

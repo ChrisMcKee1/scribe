@@ -21,6 +21,25 @@ public sealed class PerfFlagsTests
     [InlineData("ForcedIdleGc")]
     [InlineData("CliTokenEveryRequest")]
     [InlineData("UnboundedLocalPreparation")]
+    // The off-by-default changes the maintainer dropped after 0.6.0; each kept the path it was off for.
+    [InlineData("AppendOnlyLog")]
+    [InlineData("BackgroundDiagnosticsExport")]
+    [InlineData("CachedRowSearchText")]
+    [InlineData("CompactLocalGlossary")]
+    [InlineData("CopilotPlusNpuSpeech")]
+    [InlineData("DeduplicateOverlayMeter")]
+    [InlineData("DictionaryDiffSave")]
+    [InlineData("HistoryStageTiming")]
+    [InlineData("IncrementalWordPackRows")]
+    [InlineData("LeanFooterRefresh")]
+    [InlineData("MatcherPrefilter")]
+    [InlineData("PillBeforeTray")]
+    [InlineData("ReuseSaveCommands")]
+    [InlineData("ReuseStatusComposition")]
+    [InlineData("ServiceLocalHookProbe")]
+    [InlineData("SnapshotInjectionLayout")]
+    [InlineData("VadWindowCancellation")]
+    [InlineData("WarmManagedAudioPath")]
     public void Retired_names_are_not_registered(string name)
     {
         var flags = PerfFlags.Parse(name);

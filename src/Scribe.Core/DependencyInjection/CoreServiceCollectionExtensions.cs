@@ -72,7 +72,6 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<IHotkeyService, HotkeyService>();
         services.AddSingleton<ITextInjector, TextInjector>();
         services.AddSingleton<IVadService, VadService>();
-        services.AddSingleton<ManagedAudioPathWarmup>();
 
         services.AddSingleton<ScribeDatabase>();
         services.AddSingleton<ISettingsRepository, SettingsRepository>();
@@ -85,8 +84,7 @@ public static class CoreServiceCollectionExtensions
         services.AddSingleton<HistoryRepository>();
         services.AddSingleton(sp => new HistoryWriter(
             sp.GetRequiredService<HistoryRepository>(),
-            sp.GetRequiredService<ILogger<HistoryWriter>>(),
-            sp.GetRequiredService<Scribe.Core.Diagnostics.PerfFlags>()));
+            sp.GetRequiredService<ILogger<HistoryWriter>>()));
         services.AddSingleton<IHistoryWriter>(sp => sp.GetRequiredService<HistoryWriter>());
         services.AddSingleton<IHistoryRepository>(sp => new OrderedHistoryRepository(
             sp.GetRequiredService<HistoryRepository>(),

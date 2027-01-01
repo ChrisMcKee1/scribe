@@ -60,7 +60,7 @@ public sealed class BoundedChildProcessTests
 
     private static ProcessStartInfo Fixture(string name, bool redirect)
     {
-        var info = new ProcessStartInfo(AppendOnlyLogTests.ChildExecutable())
+        var info = new ProcessStartInfo(LogAppendChild.Executable())
         {
             UseShellExecute = false,
             CreateNoWindow = true,

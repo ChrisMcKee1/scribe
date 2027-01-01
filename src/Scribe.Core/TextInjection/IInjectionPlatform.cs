@@ -44,8 +44,6 @@ internal interface IInjectionPlatform
     /// </summary>
     KeyScanCode ScanCodeOf(ushort virtualKey);
 
-    InjectionKeys SnapshotKeys() => InjectionKeys.From(this);
-
     IPreciseTypingWait CreatePreciseWait() => throw new PlatformNotSupportedException();
 }
 

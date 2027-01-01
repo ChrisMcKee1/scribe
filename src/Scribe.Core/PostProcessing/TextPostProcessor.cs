@@ -29,7 +29,6 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
     private bool _rulesLoaded;
     private bool _snippetsLoaded;
     private long _reloads;
-    private long _regexRuns;
 
     // The library selection of the settings dictation runs on, as the last Reload(ids) named it. Null until an owner
     // names one. Read and written under _gate.
@@ -39,35 +38,17 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
         IDictionaryRepository dictionary,
         ILogger<TextPostProcessor> logger,
         ISnippetRepository? snippets = null,
-        IDictionaryLibraryService? libraries = null,
-        PerfFlags? perfFlags = null)
+        IDictionaryLibraryService? libraries = null)
     {
         _dictionary = dictionary;
         _snippets = snippets;
         _libraries = libraries;
         _logger = logger;
-        UseMatcherPrefilter = perfFlags?.IsOn(PerfFlags.MatcherPrefilter) ?? false;
     }
 
     public string Process(string text) => ProcessDetailed(text).Text;
 
     public event Action<long>? Reloaded;
-
-    /// <summary>
-    /// <see cref="PerfFlags.MatcherPrefilter"/>: a dictionary rule whose spoken form is ASCII is skipped, without running its
-    /// regex, when an ordinal ignore-case search does not find that spoken form in a text <see cref="OrdinalPrefilter"/>
-    /// judges sound; every other rule, and every rule the search finds, runs its regex exactly as before, so the regex still
-    /// decides every match. Off (the default) runs every rule's regex.
-    /// </summary>
-    internal bool UseMatcherPrefilter { get; }
-
-    /// <summary>
-    /// Test seam: how many dictionary rules' regular expressions this post-processor's passes have run, the work
-    /// <see cref="PerfFlags.MatcherPrefilter"/> exists to cut. It is counted on the shipping path whatever the flags, which is
-    /// not free: no added per-call allocation in the measured workloads; one increment per rule run and one interlocked add
-    /// per call (and one more for each snippet template's pass). The processor holds one more long for it.
-    /// </summary>
-    internal long RegexRuns => Interlocked.Read(ref _regexRuns);
 
     /// <summary>
     /// When true (the default), a source identical to the text is not normalized a second time, and
@@ -130,7 +111,7 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
         var replacements = new List<TextReplacement>();
         var output = ApplySinglePass(
             dictionaryInput,
-            Candidates(rules, dictionaryInput, UseMatcherPrefilter, out var regexRuns),
+            Candidates(rules, dictionaryInput),
             replacements);
 
         // The source pass below scans with this same rule snapshot. Matching is a pure function of
@@ -143,65 +124,46 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
                 ? replacements.ToArray()
                 : null;
 
-        // Each snippet template's pass adds its count to the seam itself: capturing the local counter would grow this
-        // lambda's closure, which every call allocates, by one field.
         var canonicalSnippets = snippetApplications.Select(application =>
         {
-            var canonical = ApplySinglePass(
-                application.Replacement,
-                Candidates(rules, application.Replacement, UseMatcherPrefilter, out var snippetRuns));
-            Interlocked.Add(ref _regexRuns, snippetRuns);
+            var canonical = ApplySinglePass(application.Replacement, Candidates(rules, application.Replacement));
             return application with { Length = canonical.Length, Replacement = canonical };
         });
         AddLocatedReplacements(output, canonicalSnippets, replacements, replaceOverlaps: true);
 
         if (source is not null)
         {
-            var sourceRuns = 0;
             IReadOnlyList<TextReplacement> glossaryApplications =
-                sourceTraces is not null ? sourceTraces : ScanSource(source, rules, UseMatcherPrefilter, out sourceRuns);
-            regexRuns += sourceRuns;
+                sourceTraces is not null ? sourceTraces : ScanSource(source, rules);
             // ponytail: ordered text search covers cleanup canonicalization; add token alignment only
             // if models start reordering repeated glossary terms enough to make this misleading.
             AddLocatedReplacements(output, glossaryApplications, replacements, replaceOverlaps: false);
         }
 
-        Interlocked.Add(ref _regexRuns, regexRuns);
         return new TextPostProcessingResult(
             output,
             replacements.OrderBy(replacement => replacement.Start).ToList());
     }
 
-    private static List<TextReplacement> ScanSource(string source, CompiledRule[] rules, bool prefilter, out int regexRuns)
+    private static List<TextReplacement> ScanSource(string source, CompiledRule[] rules)
     {
         var glossaryApplications = new List<TextReplacement>();
         _ = ApplySinglePass(
             source,
-            Candidates(rules, source, prefilter, out regexRuns),
+            Candidates(rules, source),
             glossaryApplications);
         return glossaryApplications;
     }
 
-    // Null when nothing matched, so a pass over rules that do not match allocates nothing. With the prefilter, whether an
-    // ordinal search may rule an ASCII spoken form out of this text is judged once, here (OrdinalPrefilter).
-    internal static List<ReplacementCandidate>? Candidates(CompiledRule[] rules, string text, bool prefilter = false) =>
-        Candidates(rules, text, prefilter, out _);
-
-    // regexRuns: how many of the rules ran their regular expression over the text; a rule the prefilter ruled out ran none.
-    internal static List<ReplacementCandidate>? Candidates(CompiledRule[] rules, string text, bool prefilter, out int regexRuns)
+    // Null when nothing matched, so a pass over rules that do not match allocates nothing.
+    internal static List<ReplacementCandidate>? Candidates(CompiledRule[] rules, string text)
     {
-        var skipUnfound = prefilter && OrdinalPrefilter.IsSound(text);
         List<ReplacementCandidate>? candidates = null;
-        var runs = 0;
         for (var order = 0; order < rules.Length; order++)
         {
-            if (rules[order].AddCandidates(text, order, skipUnfound, ref candidates))
-            {
-                runs++;
-            }
+            rules[order].AddCandidates(text, order, ref candidates);
         }
 
-        regexRuns = runs;
         return candidates;
     }
 
@@ -462,7 +424,7 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
 
         var normalized = NormalizeWhitespace(text);
         List<ReplacementCandidate>? candidates = null;
-        _ = rule.AddCandidates(normalized, 0, skipUnfound: false, ref candidates);
+        rule.AddCandidates(normalized, 0, ref candidates);
         return ApplySinglePass(normalized, candidates);
     }
 
@@ -632,15 +594,10 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
         private readonly string _replacement;
         private readonly bool _replacementContainsPattern;
 
-        // Whether the prefilter may judge this rule: its spoken form, as Regex.Escape saw it, is all ASCII. A function of the
-        // entry alone, so a rule TX-8 reuses across generations keeps the right value.
-        private readonly bool _asciiPattern;
-
         public CompiledRule(DictionaryEntry entry)
         {
             _pattern = entry.Pattern;
             _replacement = entry.Replacement;
-            _asciiPattern = System.Text.Ascii.IsValid(entry.Pattern);
             var escaped = Regex.Escape(entry.Pattern);
             var pattern = entry.WholeWord ? $@"(?<!\w){escaped}(?!\w)" : escaped;
             _regex = new Regex(pattern, DictionaryMatchOptions);
@@ -659,16 +616,8 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
         }
 
         // The replacement is inserted as given, so user text can never trigger $-substitution.
-        // skipUnfound: the caller found the text sound for OrdinalPrefilter and MatcherPrefilter is on. An ASCII spoken form
-        // an ordinal ignore-case search does not find then has no regex match (OrdinalPrefilter's remarks), so its regex is not
-        // run; one the search finds runs its regex, which decides its matches as always. Returns whether the regex ran.
-        public bool AddCandidates(string text, int order, bool skipUnfound, ref List<ReplacementCandidate>? candidates)
+        public void AddCandidates(string text, int order, ref List<ReplacementCandidate>? candidates)
         {
-            if (skipUnfound && _asciiPattern && !OrdinalPrefilter.MayMatch(text, _pattern))
-            {
-                return false;
-            }
-
             List<int>? canonicalStarts = null;
             foreach (var match in _regex.EnumerateMatches(text))
             {
@@ -691,8 +640,6 @@ public sealed partial class TextPostProcessor : ITextPostProcessor
                     _pattern,
                     original));
             }
-
-            return true;
         }
 
         // Ascending start offsets of every existing occurrence of the replacement. Case-insensitive

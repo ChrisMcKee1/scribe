@@ -126,7 +126,7 @@ every read and write goes through a repository registered in `CoreServiceCollect
 **`Scribe.Overlay` is a separate process with zero `ProjectReference` to `Scribe.Core`.** Its csproj
 carries no `ProjectReference` at all: it ships as its own self-contained executable built for one
 `Platform` (`x64` or `ARM64`), and shares pure zero-dependency helpers (`PillGeometry.cs`,
-`PillTextScale.cs`, `PillLevelBars.cs`, `AppendOnlyFile.cs`) only via explicit `<Compile Include="..." />`
+`PillTextScale.cs`, `PillLevelBars.cs`) only via explicit `<Compile Include="..." />`
 source links so `Scribe.Core`'s native and SDK dependency graph never enters the overlay payload. **A diff
 adding a `ProjectReference` from `Scribe.Overlay` to `Scribe.Core` is a 🔴 boundary break**, not a
 simplification. The pipe is one way by design (`OverlayPipeProtocol`); a request/response addition is a
@@ -244,8 +244,8 @@ Do not flag any of these.
   `src/Scribe.App/App.xaml.cs` are the composition root doing its job. Only reach-through shortcuts are
   findings. See §2.
 - **Linked `<Compile Include="..." />` items in `Scribe.Overlay.csproj` and `Scribe.Core.Tests.csproj`.**
-  Compiling pure zero-dependency files (`PillGeometry`, `PillTextScale`, `PillLevelBars`,
-  `AppendOnlyFile`) directly into `Scribe.Overlay` without a `ProjectReference` is the documented
+  Compiling pure zero-dependency files (`PillGeometry`, `PillTextScale`, `PillLevelBars`)
+  directly into `Scribe.Overlay` without a `ProjectReference` is the documented
   mechanism that keeps `Scribe.Core`'s transitive payload out of the overlay.
 - **A genuinely novel construct with no sibling.** Note the absence as a Question if it matters. Never
   force an analogy to the nearest catalog entry.

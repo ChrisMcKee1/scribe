@@ -199,41 +199,10 @@ public partial class SettingsWindow
     private void RefreshDictionaryStatus()
     {
         UpdateDictionaryViewState();
-        if (_perfFlags.IsOn(PerfFlags.ReuseStatusComposition))
-        {
-            var composition = new RefreshComposition();
-            UpdateDictionaryGlossaryHint(ref composition);
-            UpdateDictionaryCoverage(ref composition);
-        }
-        else
-        {
-            UpdateDictionaryGlossaryHint();
-            UpdateDictionaryCoverage();
-        }
-
+        UpdateDictionaryGlossaryHint();
+        UpdateDictionaryCoverage();
         UpdateSelectedDictionaryCoverageStatus();
         UpdateDictionaryTabSummaries();
-    }
-
-    // ReuseStatusComposition: one refresh's word pack composition, made the first time a consumer asks. LibraryComposition
-    // is immutable, and between the glossary hint and the badges nothing changes what it is composed from (the hint only
-    // sets text and visibility), so the badges get exactly what composing again would give; a composition that failed
-    // cleared the catalog and logged, after which composing again returned null without logging, which is what reuse gives.
-    private struct RefreshComposition
-    {
-        private bool _made;
-        private LibraryComposition? _composition;
-
-        public LibraryComposition? Get(SettingsWindow window)
-        {
-            if (!_made)
-            {
-                _composition = window.CurrentLibraryComposition();
-                _made = true;
-            }
-
-            return _composition;
-        }
     }
 
     private bool DictionaryFilter(object item)
@@ -241,12 +210,6 @@ public partial class SettingsWindow
         if (item is not DictionaryRow row)
         {
             return false;
-        }
-
-        // CachedRowSearchText: each row keeps its fields' normalized text, so a keystroke normalizes only the query.
-        if (_perfFlags.IsOn(PerfFlags.CachedRowSearchText))
-        {
-            return row.MatchesSearch(DictionarySearchBox?.Text);
         }
 
         return TextFilter.Matches(DictionarySearchBox?.Text, row.Pattern, row.Replacement);
@@ -285,12 +248,6 @@ public partial class SettingsWindow
     /// <remarks>Deliberately tolerant: a failure here costs a badge, never an edit.</remarks>
     private void UpdateDictionaryCoverage()
     {
-        var composition = new RefreshComposition();
-        UpdateDictionaryCoverage(ref composition);
-    }
-
-    private void UpdateDictionaryCoverage(ref RefreshComposition composition)
-    {
         try
         {
             if (_rows.Count == 0)
@@ -299,7 +256,7 @@ public partial class SettingsWindow
             }
 
             // Precedence, not the list's A to Z order: the badge must name the word pack dictation uses.
-            var covering = composition.Get(this)?.Coverage()
+            var covering = CurrentLibraryComposition()?.Coverage()
                 ?? DictionaryLibraryOverlapAnalyzer.Coverage(CurrentWordPackLibraries(), CollectEnabledLibraryIds());
 
             foreach (var row in _rows)
@@ -556,12 +513,6 @@ public partial class SettingsWindow
     // still works.
     private void UpdateDictionaryGlossaryHint()
     {
-        var composition = new RefreshComposition();
-        UpdateDictionaryGlossaryHint(ref composition);
-    }
-
-    private void UpdateDictionaryGlossaryHint(ref RefreshComposition refreshComposition)
-    {
         // Also reached from the AI page's handlers, which can run while InitializeComponent is still
         // creating the controls this reads.
         if (DictionaryGlossaryHint is null || AiPromptStyleCombo is null ||
@@ -587,7 +538,7 @@ public partial class SettingsWindow
 
         // The entries the selected word packs compose to: precedence, not the list's A to Z order, decides which row
         // survives a shared spoken form. The hint counts them as given and never reorders them.
-        var composition = refreshComposition.Get(this);
+        var composition = CurrentLibraryComposition();
         if (_wordPackWorkspace is not null && _wordPackCatalog is null)
         {
             DictionaryGlossaryHint.Text = "Word pack vocabulary is unavailable right now.";

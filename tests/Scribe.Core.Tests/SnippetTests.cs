@@ -9,9 +9,6 @@ namespace Scribe.Core.Tests;
 
 public class SnippetTests
 {
-    // None here, the old path; a derived class runs every test with the prefilter (MatcherFlagSuites.cs).
-    protected virtual PerfFlags MatcherFlags => PerfFlags.None;
-
     private (TextPostProcessor Processor, SnippetRepository Snippets, ScribeDatabase Db) Create(
         params Snippet[] seed)
     {
@@ -23,7 +20,7 @@ public class SnippetTests
             snippets.SaveAll(seed);
         }
 
-        var processor = new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets, perfFlags: MatcherFlags);
+        var processor = new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets);
         return (processor, snippets, db);
     }
 
@@ -168,7 +165,7 @@ public class SnippetTests
         dictionary.SeedIfEmpty([DictionaryEntry.New("azure", "Azure")]);
         var snippets = new SnippetRepository(db);
         snippets.SaveAll([Snippet.New("cloud check", "verify the azure deployment")]);
-        var processor = new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets, perfFlags: MatcherFlags);
+        var processor = new TextPostProcessor(dictionary, NullLogger<TextPostProcessor>.Instance, snippets);
 
         // Snippets expand first, so the dictionary then fixes casing inside the template.
         Assert.Equal("verify the Azure deployment", processor.Process("cloud check"));

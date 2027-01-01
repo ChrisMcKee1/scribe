@@ -38,7 +38,6 @@ public sealed class HotkeyService : IHotkeyService
     private readonly Action<long>? _scheduleReconcilePass;
     private readonly PerfFlags _perfFlags;
     private readonly bool _observeRecovery;
-    private readonly HookProbeIdentity _probeIdentity;
     private TimeSpan _gcPauseBaseline;
     private readonly object _sync = new();
     private readonly HotkeyCommandRouter _router;
@@ -180,7 +179,6 @@ public sealed class HotkeyService : IHotkeyService
         _scheduleReconcilePass = scheduleReconcilePass;
         _perfFlags = perfFlags ?? PerfFlags.None;
         _observeRecovery = _perfFlags.IsOn(PerfFlags.HookRecoveryObservations);
-        _probeIdentity = HookProbeIdentity.Create(_perfFlags);
         _gcPauseBaseline = _observeRecovery ? GC.GetTotalPauseDuration() : TimeSpan.Zero;
         _router = router;
         _reconciler = CreateReconciler(
@@ -269,7 +267,6 @@ public sealed class HotkeyService : IHotkeyService
     /// </summary>
     internal HotkeyEngine? CurrentEngineForTests => _router.CurrentEngine;
 
-    internal HookProbeIdentity WatchdogIdentityForTests => _probeIdentity;
     internal long CallbackCountForTests => Interlocked.Read(ref _hookCallbackCount);
     internal bool WatchdogProbeArmedForTests => _livenessProbe.IsArmed;
 
@@ -1139,10 +1136,7 @@ public sealed class HotkeyService : IHotkeyService
 
         // Arm the next check only when the probe actually left the building; a rejected
         // SendInput (UIPI, desktop switch mid-tick) must not read as a dead hook.
-        _livenessProbe.Arm(
-            _probeIdentity.IsLocal
-                ? NativeMethods.SendWatchdogProbe(_probeIdentity)
-                : NativeMethods.SendMarkedKeyEvent(NativeMethods.VK_PROBE, keyUp: true));
+        _livenessProbe.Arm(NativeMethods.SendMarkedKeyEvent(NativeMethods.VK_PROBE, keyUp: true));
     }
 
     // Upkeep for the mouse hook, each period: first report what the hook thread did with it since the last period, then
@@ -2273,7 +2267,7 @@ public sealed class HotkeyService : IHotkeyService
             var identity = KeyboardHookFilter.Identity(lParam);
             var extraInfo = (nuint)Marshal.ReadIntPtr(lParam, KeyboardHookFilter.ExtraInfoOffset);
             var route = KeyboardHookFilter.Route(
-                _engine, _passOn, ReferenceEquals(registration, _current), identity, isDown, extraInfo, _service._probeIdentity);
+                _engine, _passOn, ReferenceEquals(registration, _current), identity, isDown, extraInfo);
             if (route.RepairAt != 0)
             {
                 // The view this release was judged in: the repair judges that one or none (review round 10, A12).

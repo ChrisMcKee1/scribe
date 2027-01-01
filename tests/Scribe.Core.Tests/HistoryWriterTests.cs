@@ -21,8 +21,6 @@ public class HistoryWriterTests
 {
     private const string SecretText = "Zanzibar lighthouse keeper 90210";
 
-    /// <summary>The flags every writer here runs with: none here, HistoryStageTiming in <see cref="HistoryWriterStageTimingTests"/>.</summary>
-    protected virtual PerfFlags Flags => PerfFlags.None;
     private static readonly DateTimeOffset Epoch = new(2020, 1, 2, 3, 4, 5, TimeSpan.Zero);
 
     [Fact]
@@ -110,7 +108,7 @@ public class HistoryWriterTests
         using var releaseFirst = new ManualResetEventSlim();
         using var barrierWaiting = new ManualResetEventSlim();
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
-        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>(), Flags)
+        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>())
         {
             BarrierWaiting = barrierWaiting.Set,
         };
@@ -156,7 +154,7 @@ public class HistoryWriterTests
                 }
             },
         };
-        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>(), Flags)
+        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>())
         {
             BarrierWaiting = barrierWaiting.Set,
         };
@@ -190,7 +188,7 @@ public class HistoryWriterTests
         using var releaseFirst = new ManualResetEventSlim();
         using var barrierWaiting = new ManualResetEventSlim();
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
-        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>(), Flags)
+        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>())
         {
             BarrierWaiting = barrierWaiting.Set,
         };
@@ -218,7 +216,7 @@ public class HistoryWriterTests
         using var inFirst = new ManualResetEventSlim();
         using var releaseFirst = new ManualResetEventSlim();
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
-        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>(), Flags);
+        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>());
         using var releaseAtExit = new ReleaseAtExit(releaseFirst);
         var ordered = Ordered(history, writer);
 
@@ -244,7 +242,7 @@ public class HistoryWriterTests
         using var inFirst = new ManualResetEventSlim();
         using var releaseFirst = new ManualResetEventSlim();
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
-        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>(), Flags);
+        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>());
         using var releaseAtExit = new ReleaseAtExit(releaseFirst);
         var logger = new CapturingLogger<OrderedHistoryRepository>();
         var ordered = new OrderedHistoryRepository(history, writer, logger, TimeSpan.Zero, TimeSpan.Zero);
@@ -269,7 +267,7 @@ public class HistoryWriterTests
         using var releaseAtExit = new ReleaseAtExit(releaseFirst);
         var logger = new CapturingLogger<HistoryWriter>();
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
-        var writer = new HistoryWriter(history, logger, Flags);
+        var writer = new HistoryWriter(history, logger);
 
         writer.Enqueue(Entry(1), null);
         Assert.True(inFirst.Wait(BlockedThreads.SafetyTimeout));
@@ -300,7 +298,7 @@ public class HistoryWriterTests
         using var releaseAtExit = new ReleaseAtExit(releaseFirst);
         var logger = new CapturingLogger<HistoryWriter>();
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
-        var writer = new HistoryWriter(history, logger, Flags);
+        var writer = new HistoryWriter(history, logger);
 
         writer.Enqueue(Entry(1), null, dictationId: 1);
         Assert.True(inFirst.Wait(BlockedThreads.SafetyTimeout));
@@ -361,7 +359,7 @@ public class HistoryWriterTests
 
         // Any positive bound times out here, because the write it waits behind is held until after the call returns.
         using var writer = new HistoryWriter(
-            history, logger, producerWaitBound: TimeSpan.FromMilliseconds(20), disposeTimeout: BlockedThreads.SafetyTimeout, Flags);
+            history, logger, producerWaitBound: TimeSpan.FromMilliseconds(20), disposeTimeout: BlockedThreads.SafetyTimeout);
         using var releaseAtExit = new ReleaseAtExit(releaseFirst);
 
         Assert.True(writer.Enqueue(Entry(1), null, dictationId: 1));
@@ -400,7 +398,7 @@ public class HistoryWriterTests
         var history = new FakeHistory { DuringAdd = HoldFirstWrite(inFirst, releaseFirst) };
         var completionWaits = 0;
         var writer = new HistoryWriter(
-            history, logger, producerWaitBound: Timeout.InfiniteTimeSpan, disposeTimeout: TimeSpan.FromMilliseconds(1), Flags)
+            history, logger, producerWaitBound: Timeout.InfiniteTimeSpan, disposeTimeout: TimeSpan.FromMilliseconds(1))
         {
             CompletionWaiting = () => completionWaits++,
         };
@@ -435,7 +433,7 @@ public class HistoryWriterTests
                 }
             },
         };
-        using var writer = new HistoryWriter(history, logger, Flags);
+        using var writer = new HistoryWriter(history, logger);
 
         Assert.True(writer.Enqueue(Entry(1, SecretText), Audio(0.25f), dictationId: 7));
         Assert.True(writer.Enqueue(Entry(2), null, dictationId: 8));
@@ -457,7 +455,7 @@ public class HistoryWriterTests
     public void Commit_timing_is_logged_under_the_dictation_stamp()
     {
         var logger = new CapturingLogger<HistoryWriter>();
-        using var writer = new HistoryWriter(new FakeHistory(), logger, Flags);
+        using var writer = new HistoryWriter(new FakeHistory(), logger);
 
         writer.Enqueue(Entry(1, SecretText), Audio(0.5f), dictationId: 42);
         Assert.True(writer.WaitForAcceptedWrites(BlockedThreads.SafetyTimeout));
@@ -474,7 +472,7 @@ public class HistoryWriterTests
     public void The_capture_handed_over_is_the_capture_written_and_each_write_keeps_its_own_buffer()
     {
         var history = new FakeHistory();
-        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>(), Flags);
+        using var writer = new HistoryWriter(history, new CapturingLogger<HistoryWriter>());
         var first = Audio(0.25f);
         var second = Audio(-0.5f);
 
@@ -495,7 +493,7 @@ public class HistoryWriterTests
     {
         using var database = ScribeDatabase.CreateInMemory();
         var repository = new HistoryRepository(database);
-        using var writer = new HistoryWriter(repository, new CapturingLogger<HistoryWriter>(), Flags);
+        using var writer = new HistoryWriter(repository, new CapturingLogger<HistoryWriter>());
         var ordered = Ordered(repository, writer);
 
         writer.Enqueue(Entry(1), Audio(0.25f));
@@ -542,7 +540,7 @@ public class HistoryWriterTests
 
     // For tests about waiting for room: the production wait bound is real time, and these tests must never race it.
     private HistoryWriter Unbounded(IHistoryRepository history, CapturingLogger<HistoryWriter> logger) =>
-        new(history, logger, producerWaitBound: Timeout.InfiniteTimeSpan, disposeTimeout: BlockedThreads.SafetyTimeout, Flags);
+        new(history, logger, producerWaitBound: Timeout.InfiniteTimeSpan, disposeTimeout: BlockedThreads.SafetyTimeout);
 
     private static OrderedHistoryRepository Ordered(IHistoryRepository inner, IHistoryWriter writer) =>
         new(inner, writer, new CapturingLogger<OrderedHistoryRepository>(), BlockedThreads.SafetyTimeout, BlockedThreads.SafetyTimeout);

@@ -56,7 +56,6 @@ public sealed class DailyLogFile : ILogRecordSink
     private readonly TimeSpan _retryDelay;
     private readonly Action<LogDayChange>? _dayChanged;
     private readonly Func<DateTime> _clock;
-    private readonly AppendOnlyLogMode? _appendMode;
     private readonly object _statusGate = new();
     private ArrayBufferWriter<byte> _pending = new(InitialBufferBytes);
 
@@ -77,14 +76,12 @@ public sealed class DailyLogFile : ILogRecordSink
         long dailyBudgetBytes,
         TimeSpan retryDelay,
         Action<LogDayChange>? dayChanged,
-        Func<DateTime> clock,
-        AppendOnlyLogMode? appendMode)
+        Func<DateTime> clock)
     {
         _dailyBudgetBytes = dailyBudgetBytes;
         _retryDelay = retryDelay < TimeSpan.Zero ? TimeSpan.Zero : retryDelay;
         _dayChanged = dayChanged;
         _clock = clock;
-        _appendMode = appendMode;
     }
 
     /// <summary>
@@ -97,31 +94,19 @@ public sealed class DailyLogFile : ILogRecordSink
     /// </param>
     /// <param name="retryDelay">Pause between attempts on a sharing collision. Tests pass zero.</param>
     /// <param name="clock">Local time source that decides the day. Defaults to <see cref="DateTime.Now"/>.</param>
-    /// <param name="appendMode">
-    /// How each batch is appended (<see cref="PerfFlags.AppendOnlyLog"/>): each physical write asks it which way to open
-    /// and is counted until it closes (<see cref="AppendOnlyLogMode.BeginWrite"/>); null is today's
-    /// <see cref="FileMode.Append"/> stream, uncounted.
-    /// </param>
     public static DailyLogFile Open(
         string preferredDirectory,
         string? fallbackDirectory,
         long dailyBudgetBytes = LogRetentionPolicy.DefaultDailyBudgetBytes,
         Action<LogDayChange>? dayChanged = null,
         TimeSpan? retryDelay = null,
-        Func<DateTime>? clock = null,
-        AppendOnlyLogMode? appendMode = null)
+        Func<DateTime>? clock = null)
     {
         var file = new DailyLogFile(
-            dailyBudgetBytes, retryDelay ?? DefaultRetryDelay, dayChanged, clock ?? (static () => DateTime.Now), appendMode);
+            dailyBudgetBytes, retryDelay ?? DefaultRetryDelay, dayChanged, clock ?? (static () => DateTime.Now));
         file.OpenFirstUsable(preferredDirectory ?? string.Empty, fallbackDirectory, file.Today());
         return file;
     }
-
-    /// <summary>
-    /// Test seam: runs after a physical write's stream is open and before it writes, so a test can hold a write there
-    /// while the append mode switches (DATA-IMPL-A-01). Unset in the app.
-    /// </summary>
-    internal Action? BetweenOpenAndWrite { get; set; }
 
     /// <summary>Where entries are going, safe to read from any thread.</summary>
     public LogFileStatus Status
@@ -426,16 +411,10 @@ public sealed class DailyLogFile : ILogRecordSink
             {
                 // Opened, appended once and closed for every batch. A handle kept open would be cheaper,
                 // but FileStream writes at its own tracked offset, so it would overwrite whatever the
-                // overlay appended in between. Unbuffered, so the whole batch is a single write. The same
-                // happens inside one open, between the open and the write, unless the handle may only
-                // append (DATA-O-02), which is the mode the app and its overlay share when it is on. The
-                // write is counted from before its open until after its close, so a switch of that mode
-                // waits for it before a helper starts (AppendOnlyLogMode.BeginWrite).
-                using var write = _appendMode?.BeginWrite() ?? default;
-                using var stream = write.AppendOnly
-                    ? AppendOnlyFile.Open(path)
-                    : new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite, bufferSize: 0);
-                BetweenOpenAndWrite?.Invoke();
+                // overlay appended in between. Unbuffered, so the whole batch is a single write. The same can
+                // still happen inside one open, between the open and the write; both writers keep that short.
+                using var stream = new FileStream(
+                    path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite, bufferSize: 0);
                 stream.Write(bytes);
                 return;
             }

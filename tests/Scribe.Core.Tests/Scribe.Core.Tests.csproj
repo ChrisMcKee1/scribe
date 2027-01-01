@@ -28,7 +28,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Scribe.Core\Scribe.Core.csproj" />
     <ProjectReference Include="..\..\tools\Scribe.Evals\Scribe.Evals.csproj" />
-    <!-- Built beside the tests, never referenced: AppendOnlyLogTests starts it twice to append from two processes. -->
+    <!-- Built beside the tests, never referenced: BoundedChildProcessTests and OllamaOwnedProcessTests start it. -->
     <ProjectReference Include="..\Scribe.LogAppendChild\Scribe.LogAppendChild.csproj" ReferenceOutputAssembly="false" />
     <!-- Reflection-based dialog checks load the real BAML without starting the app, its hooks, or its data services. -->
     <ProjectReference Include="..\..\src\Scribe.App\Scribe.App.csproj" ReferenceOutputAssembly="false"

@@ -85,8 +85,7 @@ public static class CleanupDisclosure
         "With \"" + Settings.LocalModelTuningText.WholeVocabularyTitle + "\" on for a model on this PC (Foundry Local, " +
         "Ollama, LM Studio or TensorSharp), each request carries all of that vocabulary when it fits in the model's context with the " +
         "dictation, and otherwise the words the dictation appears to mention first, then as many others as fit. None of " +
-        "it leaves this PC. Experimental vocabulary compaction can group different things Scribe hears for the same " +
-        "spelling on one line, without removing any of them.";
+        "it leaves this PC.";
 
     /// <summary>
     /// What Scribe asks Ollama, LM Studio or TensorSharp itself (<see cref="LocalServerClient"/>): the models it has and holds,

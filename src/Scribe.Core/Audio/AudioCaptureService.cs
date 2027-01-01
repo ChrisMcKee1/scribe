@@ -528,26 +528,6 @@ public sealed class AudioCaptureService : IAudioCaptureService
         return new CapturedAudio(samples, TargetSampleRate);
     }
 
-    /// <summary>
-    /// <see cref="PerfFlags.WarmManagedAudioPath"/>, through <see cref="ManagedAudioPathWarmup"/>: runs
-    /// <see cref="ConvertCapture"/> over a tenth of a second of silence at 48 kHz float, one channel and two (the formats
-    /// nearly every capture has), so the conversion a stop runs is compiled before the first dictation needs it. Its own
-    /// recording and scratch pool, dropped afterwards: nothing of it is kept, and the capture's own buffers are never
-    /// touched. It is not free of large object heap arrays: the resampler's end-of-stream padding for the conversion's
-    /// 4,096-sample request is about 98 KB (measured at 98,336 bytes by the review of AUDIO-O-13), once per channel count.
-    /// </summary>
-    internal static void WarmConversionPath()
-    {
-        for (var channels = 1; channels <= 2; channels++)
-        {
-            var format = WaveFormat.CreateIeeeFloatWaveFormat(48_000, channels);
-            var silence = new byte[format.AverageBytesPerSecond / 10];
-            var recording = new CaptureRecording(new byte[silence.Length], reused: false);
-            recording.Write(silence);
-            _ = ConvertCapture(recording, format, static _ => { }, logger: null, new CaptureScratchPool());
-        }
-    }
-
     private void OnDataAvailable(object? sender, WaveInEventArgs e) => OnPacket(sender, e.Buffer, e.BytesRecorded);
 
     /// <summary>

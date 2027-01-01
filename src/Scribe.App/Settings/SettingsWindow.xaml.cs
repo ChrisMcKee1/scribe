@@ -95,9 +95,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     // The performance changes this process runs (SCRIBE_PERF_FLAGS); every one is off unless named there.
     private readonly PerfFlags _perfFlags;
 
-    // LeanFooterRefresh, for the row types' keys: process-wide, like the flags it mirrors, and set before any row exists.
-    private static bool _leanRowKeys;
-
     private readonly AppSettings _settings;
     private AppSettings _committedSettings;
     private readonly ObservableCollection<DictionaryRow> _rows = new();
@@ -263,12 +260,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     private bool _microphonesLoading;
     private int _deviceListGeneration;
 
-    /// <summary>
-    /// Writes the diagnostics zip on a worker when <see cref="PerfFlags.BackgroundDiagnosticsExport"/> is on; the app's one
-    /// owner, so quit can wait for it and a second request is refused.
-    /// </summary>
-    public DiagnosticsExport? DiagnosticsExport { get; init; }
-
     public SettingsWindow(
         ISettingsRepository settingsRepository,
         IAudioCaptureService audio,
@@ -301,7 +292,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         SettingsApplicationDebt? settingsDebt = null)
     {
         _perfFlags = perfFlags ?? PerfFlags.None;
-        _leanRowKeys = _perfFlags.IsOn(PerfFlags.LeanFooterRefresh);
         _settingsRepository = settingsRepository;
         _audio = audio;
         _dictionary = dictionary;
@@ -3717,13 +3707,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
     /// </summary>
     private void AboutSaveDiagnostics_Click(object sender, RoutedEventArgs e)
     {
-        // DATA-O-09: with the flag on the zip is written on a worker; off, the handler below is unchanged.
-        if (DiagnosticsExport is { } export && _perfFlags.IsOn(PerfFlags.BackgroundDiagnosticsExport))
-        {
-            SaveDiagnosticsInBackground(export);
-            return;
-        }
-
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             RestoreDirectory = true,
@@ -3761,106 +3744,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
             TryLog(ex, "Could not write the diagnostics bundle.");
             ShowInfo("Couldn't save diagnostics. Choose another location or try again.", Wpf.Ui.Controls.InfoBarSeverity.Error);
         }
-    }
-
-    /// <summary>
-    /// "Save diagnostics..." with the zip written on a worker (<see cref="PerfFlags.BackgroundDiagnosticsExport"/>). The
-    /// dialog and the report are made here on the dispatcher, as before; <see cref="Scribe.Core.Diagnostics.DiagnosticsExport"/>
-    /// writes the same zip and logs its outcome, so a result that lands after this window closed goes only to the log. Both
-    /// buttons stay disabled while it is written, and a request while another export runs is refused.
-    /// </summary>
-    private async void SaveDiagnosticsInBackground(DiagnosticsExport export)
-    {
-        try
-        {
-            if (export.IsRunning)
-            {
-                ShowInfo(DiagnosticsStillSaving, Wpf.Ui.Controls.InfoBarSeverity.Informational);
-                return;
-            }
-
-            var dialog = new Microsoft.Win32.SaveFileDialog
-            {
-                RestoreDirectory = true,
-                Title = "Save Scribe diagnostics",
-                Filter = "Zip archive (*.zip)|*.zip",
-                DefaultExt = ".zip",
-                FileName = DiagnosticsBundle.SuggestedFileName(DateTimeOffset.Now),
-                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
-                OverwritePrompt = true,
-            };
-
-            if (dialog.ShowDialog(this) != true)
-            {
-                return;
-            }
-
-            string report;
-            try
-            {
-                report = _diagnostics?.ComposeReport()
-                    ?? "Environment details were unavailable when this bundle was created.";
-            }
-            catch (Exception ex)
-            {
-                TryLog(ex, "Could not write the diagnostics bundle.");
-                ShowInfo("Couldn't save diagnostics. Choose another location or try again.", Wpf.Ui.Controls.InfoBarSeverity.Error);
-                return;
-            }
-
-            DiagnosticsExportResult outcome;
-            SetSaveDiagnosticsEnabled(false);
-            try
-            {
-                outcome = await export.RunAsync(_paths.LogsDir, dialog.FileName, report, DateOnly.FromDateTime(DateTime.Now));
-            }
-            catch (Exception)
-            {
-                // The export logged the failure by its shape.
-                if (!_closed)
-                {
-                    ShowInfo("Couldn't save diagnostics. Choose another location or try again.", Wpf.Ui.Controls.InfoBarSeverity.Error);
-                }
-
-                return;
-            }
-            finally
-            {
-                if (!_closed)
-                {
-                    SetSaveDiagnosticsEnabled(true);
-                }
-            }
-
-            if (_closed)
-            {
-                return;
-            }
-
-            if (outcome.WasRefused)
-            {
-                ShowInfo(DiagnosticsStillSaving, Wpf.Ui.Controls.InfoBarSeverity.Informational);
-                return;
-            }
-
-            var result = outcome.Bundle;
-            ShowInfo(result.LogFileCount == 0
-                ? $"Saved {System.IO.Path.GetFileName(result.Path)}, but no log files were found to include."
-                : $"Saved {System.IO.Path.GetFileName(result.Path)} with {result.LogFileCount} day(s) of logs " +
-                  $"({result.Bytes / 1024.0:F0} KB). Open it and read report.txt before sharing.");
-        }
-        catch (Exception ex)
-        {
-            TryLog(ex, "Showing the diagnostics bundle's result failed.");
-        }
-    }
-
-    private const string DiagnosticsStillSaving = "Scribe is still saving diagnostics. Try again when it has finished.";
-
-    private void SetSaveDiagnosticsEnabled(bool enabled)
-    {
-        DiagnosticsSaveBundleButton.IsEnabled = enabled;
-        AboutSaveBundleButton.IsEnabled = enabled;
     }
 
     // Opens the containing folder rather than selecting scribe.db. Selecting a file invites
@@ -5881,23 +5764,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         public string? LoadedReplacement { get; set; }
         public bool LoadedWholeWord { get; set; } = true;
         public bool LoadedEnabled { get; set; } = true;
-        public string RowKey => _leanRowKeys
-            ? _rowKey.ForId(Id, this)
-            : Id > 0 ? Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"new:{GetHashCode()}";
-
-        // LeanFooterRefresh: the key, kept until the Id it is made from changes.
-        private DraftRowKeyCache _rowKey;
-
-        // CachedRowSearchText: Find a word's normalized text for each field, kept until the field changes.
-        private CachedSearchText _patternSearch;
-        private CachedSearchText _replacementSearch;
-
-        /// <summary>
-        /// Whether Find a word's <paramref name="query"/> finds this row: exactly TextFilter.Matches over its fields, in the
-        /// same order (the query first, the replacement only when the pattern does not match).
-        /// </summary>
-        public bool MatchesSearch(string? query) =>
-            TextFilter.MatchesCached(query, ref _patternSearch, Pattern, ref _replacementSearch, Replacement);
+        public string RowKey => Id > 0 ? Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"new:{GetHashCode()}";
 
         public string Pattern
         {
@@ -6021,12 +5888,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         public string? LoadedPhrase { get; set; }
         public string? LoadedTemplate { get; set; }
         public bool LoadedEnabled { get; set; } = true;
-        public string RowKey => _leanRowKeys
-            ? _rowKey.ForId(Id, this)
-            : Id > 0 ? Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"new:{GetHashCode()}";
-
-        // LeanFooterRefresh: the key, kept until the Id it is made from changes.
-        private DraftRowKeyCache _rowKey;
+        public string RowKey => Id > 0 ? Id.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"new:{GetHashCode()}";
 
         public string Phrase
         {
@@ -6096,12 +5958,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow
         public DictationTextFormat? LoadedTextFormat { get; set; }
         public InjectionMethod? LoadedInjectionMethod { get; set; }
         public bool? LoadedShiftEnterLineBreaks { get; set; }
-        public string RowKey => _leanRowKeys
-            ? _rowKey.ForProfile(Origin == DraftRowOrigin.Saved, LoadedName, LoadedProcesses, this)
-            : Origin == DraftRowOrigin.Saved ? $"saved:{LoadedName}:{LoadedProcesses}" : $"new:{GetHashCode()}";
-
-        // LeanFooterRefresh: the key, kept until the origin, name or processes it is made from change.
-        private DraftRowKeyCache _rowKey;
+        public string RowKey => Origin == DraftRowOrigin.Saved ? $"saved:{LoadedName}:{LoadedProcesses}" : $"new:{GetHashCode()}";
 
         public string Name
         {
