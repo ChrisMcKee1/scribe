@@ -216,6 +216,48 @@ public sealed class LocalContextServiceTests
     }
 
     [Fact]
+    public async Task An_error_Ollama_reports_partway_through_an_answer_leaves_the_dictation_as_heard()
+    {
+        // Ollama reports a failure after its headers went out as an error line under a 200. OllamaSharp 5.5.7 throws
+        // ResponseError for it, with the server's own text as the message; earlier versions read it as an empty chunk.
+        const string privateDetail = "private-mid-answer-canary";
+        var probed = false;
+        await using var harness = new CleanupHarness(http: new ScriptedHttpHandler((request, _) =>
+        {
+            if (request.RequestUri!.AbsolutePath != "/api/chat")
+            {
+                return Task.FromResult(ScriptedHttpHandler.Json(HttpStatusCode.OK, "{}"));
+            }
+
+            if (!probed)
+            {
+                probed = true;
+                return Task.FromResult(OllamaAnswer("ok"));
+            }
+
+            var partial = JsonSerializer.Serialize(new
+            {
+                model = OllamaModel,
+                created_at = "2026-10-01T00:00:00Z",
+                message = new { role = "assistant", content = "Half an" },
+                done = false,
+            });
+            var error = JsonSerializer.Serialize(new { error = "llama-server process has terminated: " + privateDetail });
+            return Task.FromResult(ScriptedHttpHandler.Json(HttpStatusCode.OK, partial + "\n" + error + "\n"));
+        }));
+        harness.Service.Configure(CleanupHarness.Custom(LocalAiServer.OllamaAddress, OllamaModel) with { LocalContextTokens = 8192 });
+        await harness.WaitForStatusAsync(CleanupStatus.Ready);
+
+        var result = await harness.Service.CleanAsync("half an answer is not an answer").WaitAsync(Bound);
+
+        Assert.Equal(CleanupOutcome.Failed, result.Outcome);
+        Assert.Equal("half an answer is not an answer", result.Text);
+        Assert.Contains(harness.Log.Entries, entry => entry.Message.Contains("ResponseError", StringComparison.Ordinal));
+        Assert.DoesNotContain(privateDetail, result.FailureReason, StringComparison.Ordinal);
+        Assert.DoesNotContain(harness.Log.Entries, entry => entry.Message.Contains(privateDetail, StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_native_Ollama_error_body_is_read_only_to_a_bounded_prefix_and_disposed()
     {
         const string lateCanary = "private-unread-tail-canary";

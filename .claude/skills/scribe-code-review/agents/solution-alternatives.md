@@ -52,7 +52,7 @@ If you cannot fill 1 and 3, emit the clean-pass line and stop.
    Ask when a new helper parses or guesses something an SDK returns directly, naming the exact SDK member.
 2. **A new dependency where `Directory.Packages.props` already covers it.** Read `Directory.Packages.props`
    first (`NAudio`, `sherpa-onnx`, `Microsoft.Data.Sqlite` + `SQLitePCLRaw.bundle_e_sqlite3`, `WPF-UI`,
-   `OpenAI` `2.14.0` + `Microsoft.Extensions.AI` `10.11.0` + `Microsoft.Agents.AI` `1.27.0` lockstep,
+   `OpenAI` + `Microsoft.Extensions.AI` + `Microsoft.Agents.AI` lockstep,
    `OllamaSharp`, `Markdig`, `Velopack`, `OpenTelemetry`, `ProtectedData`). Never assert a NuGet version
    from memory (`dotnet package search <id> --exact-match --format json` is authoritative), and leave
    Ask-first compliance to `merit` and payload checks to `build-packaging`.

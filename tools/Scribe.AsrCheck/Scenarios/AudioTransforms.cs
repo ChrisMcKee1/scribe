@@ -431,7 +431,7 @@ internal static class AudioTransforms
             return (float[])samples.Clone();
         }
 
-        var resampler = new WdlResamplingSampleProvider(new ArraySampleProvider(samples, fromRate), toRate);
+        var resampler = new WdlResamplingSampleProvider(new ArraySampleProvider(samples, fromRate), toRate, WdlResamplerQuality.Linear);
         var output = new List<float>((int)((long)samples.Length * toRate / fromRate) + 1024);
         var buffer = new float[8192];
         int read;

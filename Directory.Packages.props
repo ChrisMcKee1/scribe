@@ -60,23 +60,25 @@
          nullable annotations, throws ObjectDisposedException after Dispose and fixes WasapiCapture
          restarting after a failed start. Reference only NAudio: NAudio.Wasapi 22.0.0 on the feed is not
          part of this line.
-         Held at 3.3.0: on 3.4.0 the capture conversion throws "Unsupported source encoding" for most device formats
-         (every stereo, 96 kHz, 8 kHz and six-channel scenario of AsrCheck), while every unit test still passes. Run
-         AsrCheck's scenarios before moving it. -->
-    <PackageVersion Include="NAudio" Version="3.3.0" />
+         From 3.4.0 WaveFileReader returns an extensible header as a WaveFormatExtensible rather than raw extra data, which
+         changes files only: a capture's format never comes from a WAV. AsrCheck's reader relied on the old form, and its
+         scenarios failed with "Unsupported source encoding" until it stopped converting.
+         3.4.0 also made a 64-tap sinc the WdlResamplingSampleProvider default, so the capture conversion asks for Linear, the
+         resampler it always had. Run those scenarios for any move. -->
+    <PackageVersion Include="NAudio" Version="3.4.0" />
 
     <!-- Persistence. SQLitePCLRaw.bundle_e_sqlite3 is pinned directly to pull a patched native
          e_sqlite3 and override Microsoft.Data.Sqlite's transitive 2.1.x bundle; the 2.1.11 bundle
          is flagged by CVE-2025-6965 (GHSA-2m69-gcr7-jv3q). Keep this pin at or above 3.0.3, and move
          ScribeDatabase.ExpectedSqliteVersion with it. -->
-    <PackageVersion Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
 
     <!-- Hosting / DI / logging / options -->
-    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
-    <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Options" Version="11.0.1" />
 
     <!-- Tray UI -->
     <PackageVersion Include="H.NotifyIcon.Wpf" Version="2.4.1" />
@@ -104,25 +106,24 @@
          both are compiled against one OpenAI build and bind to its members at runtime, so an OpenAI
          that merely satisfies a declared range can still compile cleanly and throw
          MissingMethodException (Azure.AI.Extensions.OpenAI, since removed, did exactly that to the
-         ResponsesClient constructor on 2.12.0). The current set is OpenAI 2.14.0, Microsoft.Extensions.AI
-         and .OpenAI 10.11.1 (.Evaluation 10.11.0, below) and Microsoft.Agents.AI.* 1.28.0: both OpenAI adapters
-         reference OpenAI 2.14.0. It is the newest set on the .NET 10 libraries: Agents.AI 1.29.0 (with OpenAI
-         2.15.0) requires the 11.x Extensions libraries, and restore fails with NU1605 against 10.0.x. The wire tests
+         ResponsesClient constructor on 2.12.0). The current set is OpenAI 2.15.0, Microsoft.Extensions.AI
+         and .OpenAI 11.1.0 (.Evaluation 11.0.1, below) and Microsoft.Agents.AI and .OpenAI 1.29.0, all on the .NET 11
+         libraries, whose packages carry net10.0 assets: the app itself still targets and ships .NET 10. The wire tests
          run every surface through the real ChatClientAgent.
-         Agents.AI.OpenAI 1.28.0 lifts System.ClientModel to 1.16.0. The approved 0.5.6 move included
+         Agents.AI.OpenAI 1.29.0 lifts System.ClientModel to 1.17.0. The approved 0.5.6 move included
          disclosing OpenAI's X-Stainless platform headers (OS, architecture and runtime), introduced in
          2.13, and adapting Copilot's per-dictation session deletion, below. -->
-    <PackageVersion Include="OpenAI" Version="2.14.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.1" />
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.1" />
+    <PackageVersion Include="OpenAI" Version="2.15.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
     <!-- Microsoft.Extensions.AI.Evaluation is referenced directly only by the offline evals harness
          (tools/Scribe.Evals, PrivateAssets=all), but it ships with the app anyway: Microsoft.Agents.AI
          and Microsoft.Agents.AI.OpenAI both depend on it, so it is a runtime dependency of cleanup and
          moves with the Microsoft.Extensions.AI set. The app ships the version Agent Framework asks for
-         (Scribe pins no transitive version), which is 10.11.0 for 1.28.0, so this stays there although
-         10.11.1 is out: a higher pin here reaches only the evals harness, and the test project, which
+         (Scribe pins no transitive version), which is 11.0.1 for 1.29.0, so this stays there although
+         11.1.0 is out: a higher pin here reaches only the evals harness, and the test project, which
          references both, then reports MSB3277 for the two versions. -->
-    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="10.11.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Evaluation" Version="11.0.1" />
 
     <!-- Microsoft Agent Framework (GA). Every cleanup provider is unified on its AIAgent primitive.
          Microsoft.Agents.AI.OpenAI supplies the .AsAIAgent(model, instructions, name) extension on the
@@ -130,14 +131,17 @@
          URL, normalized to the account's /openai/v1/ inference endpoint) uses
          GetResponsesClient().AsAIAgent with a Chat Completions fallback, and Foundry Local and
          OpenAI-compatible endpoints use GetChatClient().AsAIAgent. -->
-    <PackageVersion Include="Microsoft.Agents.AI" Version="1.28.0" />
-    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="1.28.0" />
+    <PackageVersion Include="Microsoft.Agents.AI" Version="1.29.0" />
+    <PackageVersion Include="Microsoft.Agents.AI.OpenAI" Version="1.29.0" />
     <!-- The GitHub Copilot backend, so a user with a Copilot licence can bring their own model
          instead of standing up Azure. It drives the Copilot CLI rather than an HTTP endpoint, so
          Scribe detects that CLI before offering the provider (Cleanup/GitHubCopilotCli.cs), and
          every reference to its types stays inside one method so the .NET loader never loads the
          assembly for a user who does not select it. Its GitHub.Copilot.SDK dependency is transitive
-         and resolves to the lowest version the package allows. The 1.28.0 package still requires SDK 1.0.14
+         and resolves to the lowest version the package allows. This package ends at 1.28.0: Agent Framework 1.29.0
+         replaced it with Microsoft.Agents.AI.Copilot on Microsoft.Copilot.SDK 2.x, whose logging and session lifetime
+         nobody has checked here, so that move is a decision of its own. Production calls only the SDK, and the parity
+         tests run this package against Agents.AI 1.29.0. The 1.28.0 package still requires SDK 1.0.14
          and now turns file hooks off in each session, as Scribe's own agent does; that SDK is the one whose DisposeAsync sends session.detach (changed in
          1.0.13), not session.destroy. SDK 1.0.28, the newest checked, still forces
          COPILOT_RUNTIME_PROCESS_FILE_LOGGING=1 outside its Empty mode, still replaces the child
@@ -157,11 +161,12 @@
          only /api/chat can ask for one. OllamaSharp is the IChatClient for Ollama that the
          Microsoft.Extensions.AI documentation uses; it maps ChatOptions.MaxOutputTokens to num_predict,
          ReasoningEffort.None to think: false, and the num_ctx and keep_alive additional properties to
-         the request. MIT. 5.5.3 still depends on Microsoft.Extensions.AI 10.8.0, which
-         10.11.1 satisfies, and keeps these option mappings; 5.5.4 and later require 11.1.0. A canceled pull now ends its
+         the request. MIT. 5.5.7 depends on Microsoft.Extensions.AI 11.1.0 and keeps
+         these option mappings. From 5.5.7 an error Ollama reports partway through an answer is a ResponseError with the
+         server's own text, not an empty chunk, so the dictation stays as heard (LocalContextServiceTests). A canceled pull now ends its
          stream without an exception, which OllamaModelDownloader turns back into a cancellation. Its streamed-body reads still omit the
          cancellation token, so OllamaDownloadReadCancellation and its stalled-body test stay. -->
-    <PackageVersion Include="OllamaSharp" Version="5.5.3" />
+    <PackageVersion Include="OllamaSharp" Version="5.5.7" />
 
     <!-- App-aware formatting's "Markdown with formatting" paste: the dictation's Markdown is rendered to the clipboard's
          HTML Format beside the Markdown text, for apps that read HTML but not pasted Markdown (Teams, Microsoft Copilot,
@@ -195,7 +200,7 @@
 
     <!-- DPAPI (Windows) to encrypt the optional Azure API key at rest so it never sits in the
          settings store in plaintext. -->
-    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
 
     <!-- Test -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />

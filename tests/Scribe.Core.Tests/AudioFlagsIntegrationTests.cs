@@ -170,7 +170,7 @@ public sealed class AudioFlagsIntegrationTests(Xunit.Abstractions.ITestOutputHel
     {
         using var reader = new AudioFileReader(wav);
         ISampleProvider source = reader.WaveFormat.Channels == 1 ? reader : new StereoToMonoSampleProvider(reader);
-        var resampled = new WdlResamplingSampleProvider(source, DeviceFormat.SampleRate);
+        var resampled = new WdlResamplingSampleProvider(source, DeviceFormat.SampleRate, WdlResamplerQuality.Linear);
 
         var mono = new List<float>();
         var buffer = new float[DeviceFormat.SampleRate];

@@ -868,6 +868,8 @@ public sealed class AudioCaptureService : IAudioCaptureService
     /// <summary>
     /// The device-format bytes as 16 kHz mono: NAudio's converter for the sample format, the downmix (which also bounds
     /// every read of the converter), and the resampler when the device rate is not 16 kHz.
+    /// <see cref="WdlResamplerQuality.Linear"/> is the resampler every release has used. NAudio 3.4.0 made a 64-tap sinc its
+    /// default, which changes what the recognizer hears on every microphone, so moving to it takes an accuracy measurement.
     /// </summary>
     internal static ISampleProvider CreateConversionChain(byte[] bytes, int length, WaveFormat format)
     {
@@ -879,7 +881,7 @@ public sealed class AudioCaptureService : IAudioCaptureService
 
         return mono.WaveFormat.SampleRate == TargetSampleRate
             ? mono
-            : new WdlResamplingSampleProvider(mono, TargetSampleRate);
+            : new WdlResamplingSampleProvider(mono, TargetSampleRate, WdlResamplerQuality.Linear);
     }
 
     /// <summary>Most samples one read of the conversion asks for, where <see cref="RequestLimit"/> bounds it.</summary>

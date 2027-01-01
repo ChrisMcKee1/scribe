@@ -163,8 +163,8 @@ could not establish instead of concluding.
 - **Single status writer (`WriteStatusLocked`) and superseding-safe init (`ReserveInitializationLocked`)**;
   every outbound client routes through `VocabularyHandOffHandler` (`TryHandOff`) and
   `FeatureUsageTokenHandler`; Copilot sessions detach and boundedly `DeleteSessionAsync` via
-  `GitHubCopilotClientLifetime` (`GitHub.Copilot.SDK` pinned at `1.0.14`); `OpenAI` `2.14.0` moves in
-  lockstep with `Microsoft.Extensions.AI` `10.11.0` and `Microsoft.Agents.AI` `1.27.0`.
+  `GitHubCopilotClientLifetime` (`GitHub.Copilot.SDK` pinned at `1.0.14`); `OpenAI` moves in
+  lockstep with `Microsoft.Extensions.AI` and `Microsoft.Agents.AI` (versions in `Directory.Packages.props`).
 
 ## §5. F-5: `TranscriptionService`, chunk seams, and capture shape
 

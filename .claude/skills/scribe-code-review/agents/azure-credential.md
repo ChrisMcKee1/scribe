@@ -204,8 +204,8 @@ Hard rules, each a 🔴 when a diff breaks it:
 ## §7. The `OpenAI` and AI SDK lockstep set is part of this surface
 
 `Directory.Packages.props` moves `OpenAI`, `Microsoft.Extensions.AI.*`, and `Microsoft.Agents.AI.*`
-together as one binary-compatible set (currently `OpenAI` `2.14.0`, `Microsoft.Extensions.AI` and
-`.OpenAI` `10.11.0`, `.Evaluation` `10.10.0`, and `Microsoft.Agents.AI.*` `1.27.0`). Because the AI
+together as one binary-compatible set (the versions and why are in
+`Directory.Packages.props`). Because the AI
 packages bind to `OpenAI` members at runtime, an `OpenAI` version that merely satisfies a NuGet range can
 still compile cleanly and throw `MissingMethodException` at runtime (`ProjectResponsesClient` from
 `Azure.AI.Projects`, removed in 0.4.3 with `Microsoft.Agents.AI.Foundry`, did exactly that; `OpenAI`
