@@ -3,10 +3,9 @@ using Azure.Core;
 namespace Scribe.Core.Cleanup;
 
 /// <summary>
-/// An in-memory access-token cache for Azure CLI sign-in only, around the serialized CLI credential, on by default since
-/// 0.5.2 (PerfFlags.CliTokenEveryRequest brings back the old path for one release). Without it every cleanup request,
-/// retries included, runs <c>az account get-access-token</c> (1.2 to 7 s each, measured for 0.5.2), because the
-/// cleanup clients' System.ClientModel <c>BearerTokenPolicy</c> asks the credential on every request and
+/// An in-memory access-token cache for Azure CLI sign-in only, around the serialized CLI credential, used for cleanup
+/// since 0.5.2. Without it every cleanup request, retries included, runs <c>az account get-access-token</c> (1.2 to 7 s
+/// each, measured for 0.5.2), because the cleanup clients' System.ClientModel <c>BearerTokenPolicy</c> asks the credential on every request and
 /// <c>AzureCliCredential</c> caches nothing. The service principal keeps MSAL's own cache and never comes here, and
 /// neither do Test connection and Settings discovery, which keep the uncached instance.
 /// </summary>

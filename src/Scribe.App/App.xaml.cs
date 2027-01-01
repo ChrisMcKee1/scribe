@@ -412,7 +412,6 @@ public partial class App : Application
             services.GetRequiredService<LastTranscriptStore>(),
             services.GetRequiredService<ISettingsRepository>(),
             services.GetRequiredService<ILogger<DictationController>>(),
-            services.GetRequiredService<PerfFlags>(),
             _plainTextOnce);
         StartupStages?.Mark("controller");
 

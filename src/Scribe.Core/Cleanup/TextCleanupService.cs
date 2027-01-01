@@ -400,13 +400,8 @@ internal sealed partial class TextCleanupService : ITextCleanupService
     // reach the service (tests and tools that build it directly).
     private readonly ILibraryVocabularySource? _vocabularySource;
 
-    // The startup snapshot of the performance flags: CleanupPhaseTelemetry times the send path of each dictation's cleanup,
-    // and CliTokenEveryRequest brings back one az process per request for an Azure CLI sign-in.
+    // The startup snapshot of the performance flags: CleanupPhaseTelemetry times the send path of each dictation's cleanup.
     private readonly Diagnostics.PerfFlags _perfFlags;
-
-    // On by default (0.5.2, approved by the maintainer): an Azure CLI sign-in reuses its access token
-    // (CachingCliTokenCredential) instead of running az for every request, which took 1.2 to 7 s each.
-    private bool CachesCliTokens => !_perfFlags.IsOn(Diagnostics.PerfFlags.CliTokenEveryRequest);
 
     // The agents built for an admitted vocabulary's glossary (AdmittedCleanup), by the system prompt they carry, so every
     // dictation of one generation shares one. Bounded, because each new generation brings a new glossary. Guarded by
@@ -5493,7 +5488,7 @@ internal sealed partial class TextCleanupService : ITextCleanupService
                         options.AzureSubscriptionId,
                         options.AzureClientId,
                         options.AzureClientSecret),
-                        CachesCliTokens),
+                        cacheCliTokens: true),
                     configure: ConfigureClient);
 
             var deployment = openAiClient.GetChatClient(options.AzureDeployment!);
@@ -7148,7 +7143,7 @@ internal sealed partial class TextCleanupService : ITextCleanupService
                     options.AzureSubscriptionId,
                     options.AzureClientId,
                     options.AzureClientSecret),
-                    CachesCliTokens),
+                    cacheCliTokens: true),
                 networkTimeout,
                 DisableRetries,
                 ConfigureClient);

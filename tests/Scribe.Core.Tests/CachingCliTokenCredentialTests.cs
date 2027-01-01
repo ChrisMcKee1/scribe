@@ -10,8 +10,8 @@ using Scribe.Core.Settings;
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// The Azure CLI access-token cache (PLAT-O-01 with PLAT-A-02), on by default since 0.5.2 with PerfFlags.CliTokenEveryRequest
-/// bringing back the old path: an in-memory access-token cache for Azure CLI sign-in only.
+/// The Azure CLI access-token cache (PLAT-O-01 with PLAT-A-02), cleanup's since 0.5.2: an in-memory access-token cache for
+/// Azure CLI sign-in only.
 /// Every credential here is synthetic: no test runs az, reaches Entra, or asks a credential the factory built for a token.
 /// </summary>
 /// <remarks>
@@ -41,17 +41,17 @@ public sealed class CachingCliTokenCredentialTests
         new(value, Start.AddMinutes(expiresInMinutes), refreshInMinutes is { } refresh ? Start.AddMinutes(refresh) : null);
 
     [Fact]
-    public async Task Off_every_request_asks_the_cli_and_on_one_token_serves_every_request()
+    public async Task Without_the_cache_every_request_asks_the_cli_and_with_it_one_token_serves_every_request()
     {
         var clock = new Clock(Start);
 
-        // Off: the credential the serving client holds today. System.ClientModel's BearerTokenPolicy asks it on every request.
+        // Without: the credential Settings and Test connection hold. System.ClientModel's BearerTokenPolicy asks it on every request.
         var uncached = new FakeCli(clock);
         var sentOff = await SendThroughResponsesClientAsync(uncached, requests: 5);
         Assert.Equal(5, uncached.Calls);
         Assert.Equal(new[] { "Bearer account-a-1", "Bearer account-a-2", "Bearer account-a-3", "Bearer account-a-4", "Bearer account-a-5" }, sentOff);
 
-        // On: the same five requests, one az call.
+        // With: the same five requests, one az call.
         var inner = new FakeCli(clock);
         var sentOn = await SendThroughResponsesClientAsync(new CachingCliTokenCredential(inner, clock, () => 0), requests: 5);
         Assert.Equal(1, inner.Calls);
@@ -459,7 +459,7 @@ public sealed class CachingCliTokenCredentialTests
     }
 
     [Fact]
-    public void Only_azure_cli_sign_in_under_the_flag_gets_the_cache()
+    public void Only_azure_cli_sign_in_that_asks_for_it_gets_the_cache()
     {
         var cli = AzureCredentialRequest.Cli("synthetic-tenant", "00000000-0000-0000-0000-00000000000a");
         Assert.IsType<CachingCliTokenCredential>(AzureCredentialFactory.Create(cli, cacheCliTokens: true));
@@ -513,15 +513,12 @@ public sealed class CachingCliTokenCredentialTests
     {
         var service = ReadSource("src", "Scribe.Core", "Cleanup", "TextCleanupService.cs");
 
-        // On by default since 0.5.2; the flag named for the old behaviour turns it off.
-        Assert.Contains(
-            "private bool CachesCliTokens => !_perfFlags.IsOn(Diagnostics.PerfFlags.CliTokenEveryRequest);", service, StringComparison.Ordinal);
-        Assert.Equal(2, Regex.Matches(service, @"options\.AzureClientSecret\),\s*CachesCliTokens\)").Count);
+        Assert.Equal(2, Regex.Matches(service, @"options\.AzureClientSecret\),\s*cacheCliTokens: true\)").Count);
+        Assert.Equal(2, Regex.Matches(service, "cacheCliTokens").Count);
 
         // Test connection keeps the uncached credential, so it always asks az, as before.
         var test = MethodText(service, "private static Azure.Core.TokenCredential CreateTestCredential(");
         Assert.Contains("AzureCredentialFactory.Create(request)", test, StringComparison.Ordinal);
-        Assert.DoesNotContain("CachesCliTokens", test, StringComparison.Ordinal);
         Assert.DoesNotContain("cacheCliTokens", test, StringComparison.Ordinal);
 
         // The cache never decides what a request may send: admission is judged at the hand-off, after the token.
@@ -533,10 +530,8 @@ public sealed class CachingCliTokenCredentialTests
         {
             var name = Path.GetFileName(file);
             var text = File.ReadAllText(file);
-            Assert.DoesNotContain("cacheCliTokens: true", text, StringComparison.Ordinal);
             if (name is not ("TextCleanupService.cs" or "AzureCredentialFactory.cs"))
             {
-                Assert.False(text.Contains("CachesCliTokens", StringComparison.Ordinal), $"{name} asks for the token cache.");
                 Assert.False(text.Contains("cacheCliTokens", StringComparison.Ordinal), $"{name} asks for the token cache.");
             }
 

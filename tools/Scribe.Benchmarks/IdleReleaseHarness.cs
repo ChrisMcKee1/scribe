@@ -1,16 +1,15 @@
 using System.Diagnostics;
 using System.Text.Json;
-using Scribe.Core.Diagnostics;
 using Scribe.Core.Lifecycle;
 
 namespace Scribe.Benchmarks;
 
 /// <summary>
-/// <c>--idle-release [--flags ForcedIdleGc] [--json file]</c>: one fresh process builds a field-shaped managed heap,
+/// <c>--idle-release [--json file]</c>: one fresh process builds a field-shaped managed heap,
 /// empties the session's capture-sized arrays, then runs the idle release's collection through the production seam
-/// (<see cref="IdleCollection.Compact(PerfFlags)"/>) exactly once, and reports GC-committed, heap, private and working-set
+/// (<see cref="IdleCollection.Compact()"/>) exactly once, and reports GC-committed, heap, private and working-set
 /// bytes, the collection's pause and wall time, and the cost of the next 64 MiB allocate-and-touch. Run it in several fresh
-/// processes per flag state, interleaved, inside the bench lane: decommit is a per-process fact that BenchmarkDotNet's
+/// processes, interleaved with the build it is compared with, inside the bench lane: decommit is a per-process fact that BenchmarkDotNet's
 /// warm iterations cannot measure.
 /// </summary>
 /// <remarks>
@@ -29,9 +28,7 @@ internal static class IdleReleaseHarness
 
     public static int Run(string[] args, ExecutionEnvironment host)
     {
-        var flagsValue = Value(args, "--flags") ?? string.Empty;
         var jsonPath = Value(args, "--json");
-        var flags = PerfFlags.Parse(flagsValue);
 
         var longLived = BuildLongLivedState(42 * 1024 * 1024);
         var peakCommitted = RunSession();
@@ -40,7 +37,7 @@ internal static class IdleReleaseHarness
         process.Refresh();
         var before = Snapshot(process);
 
-        var result = IdleCollection.Compact(flags);
+        var result = IdleCollection.Compact();
 
         process.Refresh();
         var after = Snapshot(process);
@@ -59,8 +56,6 @@ internal static class IdleReleaseHarness
         var report = new
         {
             host = host.Describe(),
-            flags = flags.Describe(),
-            mode = result.Mode.ToString(),
             peakCommittedMiB = peakCommitted / 1048576.0,
             before = before,
             after = after,

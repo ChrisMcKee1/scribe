@@ -37,13 +37,13 @@ internal static class AzureCredentialFactory
     // hand back the same instance while the identity is unchanged. Reusing the instance caches tokens only where the
     // credential itself does: ClientSecretCredential keeps an MSAL token cache, but AzureCliCredential has none and runs
     // `az account get-access-token` on every call, and the cleanup clients' System.ClientModel BearerTokenPolicy asks the
-    // credential on every request (every retry included), so with Azure CLI sign-in each cleanup request runs az once.
+    // credential on every request (every retry included), which is why cleanup's gets CachingCliTokenCredential around it.
     private static readonly Lock Gate = new();
     private static AzureCredentialRequest _cachedRequest;
     private static TokenCredential? _cached;
 
-    // The access-token cache's instance for cleanup (on unless PerfFlags.CliTokenEveryRequest), kept apart so Settings
-    // discovery (never cached) and cleanup never evict each other's credential.
+    // The access-token cache's instance for cleanup, kept apart so Settings discovery (never cached) and cleanup never
+    // evict each other's credential.
     private static AzureCredentialRequest _cachedCachingRequest;
     private static TokenCredential? _cachedCaching;
     private static int _invalidationVersion;
@@ -55,16 +55,14 @@ internal static class AzureCredentialFactory
     internal static int InvalidationVersion => Volatile.Read(ref _invalidationVersion);
 
     /// <summary>
-    /// The credential without the access-token cache: Settings discovery, Test connection, and cleanup under
-    /// PerfFlags.CliTokenEveryRequest.
+    /// The credential without the access-token cache: Settings discovery and Test connection.
     /// </summary>
     internal static TokenCredential Create(AzureCredentialRequest request) => Create(request, cacheCliTokens: false);
 
     /// <param name="request">The identity to present.</param>
     /// <param name="cacheCliTokens">
-    /// Wrap an Azure CLI credential in the in-memory token cache: cleanup's two serving clients, unless
-    /// PerfFlags.CliTokenEveryRequest. A service principal is returned as it always is (MSAL caches its tokens), whatever
-    /// this says.
+    /// Wrap an Azure CLI credential in the in-memory token cache: cleanup's two serving clients. A service principal is
+    /// returned as it always is (MSAL caches its tokens), whatever this says.
     /// </param>
     internal static TokenCredential Create(AzureCredentialRequest request, bool cacheCliTokens)
     {

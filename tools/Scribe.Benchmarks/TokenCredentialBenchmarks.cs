@@ -5,11 +5,10 @@ using Scribe.Core.Cleanup;
 namespace Scribe.Benchmarks;
 
 /// <summary>
-/// D2 (PLAT-O-01 with PLAT-A-02): the credential call every cleanup request makes. Today's path is the serialized Azure CLI
-/// credential through the process-wide Azure CLI gate, over a fake az that answers at once, so its numbers are the
-/// in-process overhead only: the az process itself is what the access-token cache removes (on by default since 0.5.2;
-/// <see cref="Scribe.Core.Diagnostics.PerfFlags.CliTokenEveryRequest"/> brings back the old path)
-/// (752 to 802 ms warm for the az chain against an empty profile in round 1's O-M2; the signed-in path was not
+/// D2 (PLAT-O-01 with PLAT-A-02): the credential call every cleanup request makes. The uncached path, which Settings and
+/// Test connection use, is the serialized Azure CLI credential through the process-wide Azure CLI gate, over a fake az that
+/// answers at once, so its numbers are the in-process overhead only: the az process itself is what the access-token cache,
+/// cleanup's since 0.5.2, removes (752 to 802 ms warm for the az chain against an empty profile in round 1's O-M2; the signed-in path was not
 /// measured, and no benchmark may run az). The cached path is a hit within the token's life, with its own gate held by
 /// another caller for the whole run: a hit never waits for it.
 /// </summary>
@@ -53,9 +52,9 @@ public class TokenCredentialBenchmarks
     public ValueTask<AccessToken> Before_77b22af_every_request_asks_the_serialized_cli_credential() =>
         _before.GetTokenAsync(Context, CancellationToken.None);
 
-    // The same path with PLAT-O-03's gate and call timing, which every request pays with the flags off.
+    // The same path with PLAT-O-03's gate and call timing, which every uncached request pays.
     [Benchmark]
-    public ValueTask<AccessToken> After_flag_off_every_request_asks_the_serialized_cli_credential() =>
+    public ValueTask<AccessToken> Uncached_every_request_asks_the_serialized_cli_credential() =>
         _today.GetTokenAsync(Context, CancellationToken.None);
 
     [Benchmark]

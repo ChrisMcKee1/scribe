@@ -1,77 +1,30 @@
 using System.Runtime;
-using Scribe.Core.Diagnostics;
 using Scribe.Core.Lifecycle;
 using Scribe.Core.Tests.Concurrency;
 
 namespace Scribe.Core.Tests;
 
 /// <summary>
-/// The idle release's one collection: Aggressive by default from 0.5.1, and 0.5.0's Forced collection under
-/// PerfFlags.ForcedIdleGc, which selects the mode and nothing else. Every collection here goes through a recording fake,
-/// so no test changes the test host's GC (the large object heap mode and the collection are both process-wide). The
-/// release is driven through the real lifecycle and IdleModelRelease, in both flag states, for each trigger (the idle
-/// countdown, and a pause made while nothing records) and for each ordering the release documents, including the race it
-/// does not seal: a recording that starts after the last check still meets the collection.
+/// The idle release's one collection, Aggressive since 0.5.1. Every collection here goes through a recording fake, so no
+/// test changes the test host's GC (the large object heap mode and the collection are both process-wide). The release is
+/// driven through the real lifecycle and IdleModelRelease, for each trigger (the idle countdown, and a pause made while
+/// nothing records) and for each ordering the release documents, including the race it does not seal: a recording that
+/// starts after the last check still meets the collection.
 /// </summary>
 public sealed class IdleCollectionTests
 {
     private static readonly TimeSpan IdleDelay = TimeSpan.FromMinutes(10);
 
-    [Fact]
-    public void The_forced_mode_is_exactly_the_collection_0_5_0_made()
-    {
-        var gc = new FakeCollector();
-
-        var result = IdleCollection.Compact(aggressive: false, gc);
-
-        Assert.Equal(["loh:CompactOnce", "collect:2:Forced:blocking:compacting"], gc.Calls);
-        Assert.Equal(IdleCollectionMode.Forced, result.Mode);
-    }
-
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public void The_default_is_one_aggressive_blocking_compacting_collection_of_the_oldest_generation(int maxGeneration)
+    public void The_release_makes_one_aggressive_blocking_compacting_collection_of_the_oldest_generation(int maxGeneration)
     {
         var gc = new FakeCollector { MaxGeneration = maxGeneration };
 
-        var result = IdleCollection.Compact(aggressive: true, gc);
+        IdleCollection.Compact(gc);
 
         Assert.Equal(["loh:CompactOnce", $"collect:{maxGeneration}:Aggressive:blocking:compacting"], gc.Calls);
-        Assert.Equal(IdleCollectionMode.Aggressive, result.Mode);
-    }
-
-    [Theory]
-    [InlineData(null, IdleCollectionMode.Aggressive)]
-    [InlineData("", IdleCollectionMode.Aggressive)]
-    [InlineData("MatcherSpans", IdleCollectionMode.Aggressive)]
-    [InlineData("ForcedIdleGc", IdleCollectionMode.Forced)]
-    [InlineData("forcedidlegc,MatcherSpans", IdleCollectionMode.Forced)]
-    // The name the flag had while it was being tested is unknown now, so it reaches the new default like no flag at all.
-    [InlineData("AggressiveIdleGc", IdleCollectionMode.Aggressive)]
-    public void The_flag_alone_selects_the_mode(string? variable, IdleCollectionMode expected)
-    {
-        var flags = PerfFlags.Parse(variable);
-        var gc = new FakeCollector();
-
-        var result = IdleCollection.Compact(flags, gc);
-
-        Assert.Equal(expected, result.Mode);
-        Assert.Equal(expected == IdleCollectionMode.Forced, flags.IsOn(PerfFlags.ForcedIdleGc));
-        Assert.Single(gc.Calls, call => call.StartsWith("collect:", StringComparison.Ordinal));
-        Assert.Equal("loh:CompactOnce", gc.Calls[0]);
-    }
-
-    [Fact]
-    public void No_flag_is_the_new_default_and_only_the_forced_name_is_known()
-    {
-        var gc = new FakeCollector();
-
-        Assert.Equal(IdleCollectionMode.Aggressive, IdleCollection.Compact(PerfFlags.None, gc).Mode);
-        Assert.False(PerfFlags.None.IsOn(PerfFlags.ForcedIdleGc));
-        Assert.Contains(PerfFlags.ForcedIdleGc, PerfFlags.Known);
-        Assert.DoesNotContain("AggressiveIdleGc", PerfFlags.Known);
-        Assert.Equal(1, PerfFlags.Parse("AggressiveIdleGc").UnknownCount);
     }
 
     [Fact]
@@ -87,7 +40,7 @@ public sealed class IdleCollectionTests
             ElapsedValue = TimeSpan.FromMilliseconds(35),
         };
 
-        var result = IdleCollection.Compact(aggressive: true, gc);
+        var result = IdleCollection.Compact(gc);
 
         Assert.Equal(263_900_000, result.CommittedBeforeBytes);
         Assert.Equal(47_000_000, result.CommittedAfterBytes);
@@ -96,28 +49,24 @@ public sealed class IdleCollectionTests
         Assert.Equal(TimeSpan.FromMilliseconds(35), result.Elapsed);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void The_idle_deadline_collects_once_in_the_selected_mode(bool forced)
+    [Fact]
+    public void The_idle_deadline_collects_once()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
 
         release.Clock.Advance(IdleDelay);
         release.IdleTimer.Fire();
 
         Assert.Equal(IdleReleaseOutcome.Released, release.LastOutcome);
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
         Assert.Equal(["unload", "release buffers", "compact", "announce"], release.Steps);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_pause_while_nothing_records_asks_for_the_release_and_collects_once(bool forced)
+    [Fact]
+    public void A_pause_while_nothing_records_asks_for_the_release_and_collects_once()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
 
         var change = release.Lifecycle.SetPaused(true);
@@ -125,15 +74,13 @@ public sealed class IdleCollectionTests
         Assert.True(IdleReleaseRequests.OnPauseChange(paused: true, change));
         release.RunPauseRequested();
         Assert.Equal(IdleReleaseOutcome.Released, release.LastOutcome);
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_pause_still_asks_for_the_release_when_the_idle_countdown_is_off(bool forced)
+    [Fact]
+    public void A_pause_still_asks_for_the_release_when_the_idle_countdown_is_off()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(Timeout.InfiniteTimeSpan);
 
         // The countdown is off: however long the loop idles, its timer releases nothing.
@@ -145,15 +92,13 @@ public sealed class IdleCollectionTests
         Assert.True(IdleReleaseRequests.OnPauseChange(paused: true, change));
         release.RunPauseRequested();
 
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_pause_that_stops_a_recording_asks_for_no_release(bool forced)
+    [Fact]
+    public void A_pause_that_stops_a_recording_asks_for_no_release()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Lifecycle.TryBeginRecording(() => new Capture("live"));
 
@@ -167,7 +112,7 @@ public sealed class IdleCollectionTests
     [Fact]
     public void A_resume_or_an_unchanged_pause_asks_for_no_release()
     {
-        var release = new Release(forced: false);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Lifecycle.SetPaused(true);
 
@@ -175,12 +120,10 @@ public sealed class IdleCollectionTests
         Assert.False(IdleReleaseRequests.OnPauseChange(paused: false, release.Lifecycle.SetPaused(false)));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_pause_during_processing_is_refused_and_collects_nothing(bool forced)
+    [Fact]
+    public void A_pause_during_processing_is_refused_and_collects_nothing()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Lifecycle.TryBeginRecording(() => new Capture("a"));
         var stop = release.Lifecycle.TryBeginProcessing();
@@ -207,7 +150,7 @@ public sealed class IdleCollectionTests
     [InlineData(true, true)]
     public void A_pause_made_mid_dictation_releases_once_that_dictation_has_ended(bool whileRecording, bool countdownOn)
     {
-        var release = new Release(forced: false);
+        var release = new Release();
         release.Lifecycle.Start(countdownOn ? IdleDelay : Timeout.InfiniteTimeSpan);
         release.Lifecycle.TryBeginRecording(() => new Capture("a"));
         ProcessingAdmission<Capture>? admission = null;
@@ -245,7 +188,7 @@ public sealed class IdleCollectionTests
     [Fact]
     public void A_resume_withdraws_the_release_a_pause_owed_and_a_pause_request_that_runs_after_it_releases_nothing()
     {
-        var release = new Release(forced: false);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Lifecycle.TryBeginRecording(() => new Capture("a"));
         release.Lifecycle.SetPaused(true);
@@ -267,7 +210,7 @@ public sealed class IdleCollectionTests
     [Fact]
     public void A_second_request_for_the_same_pause_releases_nothing()
     {
-        var release = new Release(forced: false);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Lifecycle.SetPaused(true);
 
@@ -283,7 +226,7 @@ public sealed class IdleCollectionTests
     [Fact]
     public void A_pause_made_while_a_release_runs_is_due_once_it_ends()
     {
-        var release = new Release(forced: false);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         IdleReleaseOutcome? nested = null;
         release.DuringUnload = () =>
@@ -309,17 +252,17 @@ public sealed class IdleCollectionTests
     [Fact]
     public void The_release_that_goes_out_in_the_background_is_decided_first_after_the_claim()
     {
-        var resident = new Release(forced: false) { RecordAfterClaim = true };
+        var resident = new Release() { RecordAfterClaim = true };
         resident.Lifecycle.Start(IdleDelay);
         resident.RunRequested();
         Assert.Equal(["after claim", "unload", "release buffers", "compact", "announce"], resident.Steps);
 
-        var nothing = new Release(forced: false) { RecordAfterClaim = true, Resident = false };
+        var nothing = new Release() { RecordAfterClaim = true, Resident = false };
         nothing.Lifecycle.Start(IdleDelay);
         nothing.RunRequested();
         Assert.Equal(["after claim", "release buffers"], nothing.Steps);
 
-        var refused = new Release(forced: false) { RecordAfterClaim = true };
+        var refused = new Release() { RecordAfterClaim = true };
         refused.Lifecycle.Start(IdleDelay);
         refused.Lifecycle.TryBeginRecording(() => new Capture("a"));
         refused.RunRequested();
@@ -329,7 +272,7 @@ public sealed class IdleCollectionTests
     [Fact]
     public void A_release_the_claim_started_in_the_background_is_withdrawn_by_anything_after_the_claim()
     {
-        var model = new Release(forced: false) { RecordAfterClaim = true };
+        var model = new Release() { RecordAfterClaim = true };
         model.Lifecycle.Start(IdleDelay);
         model.RunRequested();
         var ticket = model.Ticket!.Value;
@@ -339,14 +282,14 @@ public sealed class IdleCollectionTests
         model.Lifecycle.NoteActivity(IdleDelay);
         Assert.False(model.Lifecycle.IsCurrent(ticket));
 
-        var recording = new Release(forced: false) { RecordAfterClaim = true };
+        var recording = new Release() { RecordAfterClaim = true };
         recording.Lifecycle.Start(IdleDelay);
         recording.RunRequested();
         var claimed = recording.Ticket!.Value;
         recording.Lifecycle.TryBeginRecording(() => new Capture("a"));
         Assert.False(recording.Lifecycle.IsCurrent(claimed));
 
-        var closing = new Release(forced: false) { RecordAfterClaim = true };
+        var closing = new Release() { RecordAfterClaim = true };
         closing.Lifecycle.Start(IdleDelay);
         closing.RunRequested();
         closing.Lifecycle.BeginShutdown();
@@ -356,7 +299,7 @@ public sealed class IdleCollectionTests
     [Fact]
     public void A_pause_while_a_recording_s_microphone_opens_releases_when_the_recording_is_abandoned()
     {
-        var release = new Release(forced: false);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         var recording = release.Lifecycle.TryBeginRecording(() => new Capture("a"));
         release.Lifecycle.SetPaused(true);
@@ -368,12 +311,10 @@ public sealed class IdleCollectionTests
         Assert.Equal(IdleReleaseOutcome.Released, release.LastOutcome);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_release_is_refused_while_recording_or_processing(bool forced)
+    [Fact]
+    public void A_release_is_refused_while_recording_or_processing()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
 
         release.Lifecycle.TryBeginRecording(() => new Capture("a"));
@@ -391,15 +332,13 @@ public sealed class IdleCollectionTests
         Assert.Empty(release.Gc.Collections);
         release.Lifecycle.EndProcessing(stop.Admission!);
         release.RunRequested();
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Nothing_resident_still_releases_the_buffers_and_collects_nothing(bool forced)
+    [Fact]
+    public void Nothing_resident_still_releases_the_buffers_and_collects_nothing()
     {
-        var release = new Release(forced) { Resident = false };
+        var release = new Release() { Resident = false };
         release.Lifecycle.Start(IdleDelay);
 
         release.RunRequested();
@@ -409,19 +348,17 @@ public sealed class IdleCollectionTests
         Assert.Empty(release.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Closing_before_the_claim_or_during_the_unload_collects_nothing(bool forced)
+    [Fact]
+    public void Closing_before_the_claim_or_during_the_unload_collects_nothing()
     {
-        var early = new Release(forced);
+        var early = new Release();
         early.Lifecycle.Start(IdleDelay);
         early.Lifecycle.BeginShutdown();
         early.RunRequested();
         Assert.Equal(IdleReleaseOutcome.NotIdle, early.LastOutcome);
         Assert.Empty(early.Gc.Collections);
 
-        var late = new Release(forced);
+        var late = new Release();
         late.Lifecycle.Start(IdleDelay);
         late.DuringUnload = () => late.Lifecycle.BeginShutdown();
         late.RunRequested();
@@ -429,12 +366,10 @@ public sealed class IdleCollectionTests
         Assert.Empty(late.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_second_release_while_one_runs_is_refused_and_only_one_collection_happens(bool forced)
+    [Fact]
+    public void A_second_release_while_one_runs_is_refused_and_only_one_collection_happens()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         IdleReleaseOutcome? nested = null;
         release.DuringUnload = () => nested = release.RunNested();
@@ -443,15 +378,13 @@ public sealed class IdleCollectionTests
 
         Assert.Equal(IdleReleaseOutcome.NotIdle, nested);
         Assert.Equal(IdleReleaseOutcome.Released, release.LastOutcome);
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_recording_that_starts_during_the_unload_skips_the_collection(bool forced)
+    [Fact]
+    public void A_recording_that_starts_during_the_unload_skips_the_collection()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.DuringUnload = () => release.Lifecycle.TryBeginRecording(() => new Capture("mid-unload"));
 
@@ -461,52 +394,46 @@ public sealed class IdleCollectionTests
         Assert.Empty(release.Gc.Collections);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_recording_that_starts_after_the_last_check_still_meets_the_collection(bool forced)
+    [Fact]
+    public void A_recording_that_starts_after_the_last_check_still_meets_the_collection()
     {
         // The documented race, pinned rather than sealed: the check before the collection passed, then a recording began
         // before the collector was called. Holding the lifecycle's gate across the collection is not the fix.
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.BeforeCollector = () => release.Lifecycle.TryBeginRecording(() => new Capture("after the check"));
 
         release.RunRequested();
 
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
         Assert.Equal(IdleReleaseOutcome.CompactedThenActivityResumed, release.LastOutcome);
         Assert.DoesNotContain("announce", release.Steps);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void A_recording_that_starts_during_the_collection_meets_it_and_skips_only_the_announcement(bool forced)
+    [Fact]
+    public void A_recording_that_starts_during_the_collection_meets_it_and_skips_only_the_announcement()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Gc.DuringCollect = () => release.Lifecycle.TryBeginRecording(() => new Capture("during the collection"));
 
         release.RunRequested();
 
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
         Assert.Equal(IdleReleaseOutcome.CompactedThenActivityResumed, release.LastOutcome);
         Assert.Equal(["unload", "release buffers", "compact"], release.Steps);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Shutdown_during_the_collection_lets_it_finish_and_skips_the_announcement(bool forced)
+    [Fact]
+    public void Shutdown_during_the_collection_lets_it_finish_and_skips_the_announcement()
     {
-        var release = new Release(forced);
+        var release = new Release();
         release.Lifecycle.Start(IdleDelay);
         release.Gc.DuringCollect = () => release.Lifecycle.BeginShutdown();
 
         release.RunRequested();
 
-        Assert.Equal([Mode(forced)], release.Gc.Collections);
+        Assert.Equal(["Aggressive"], release.Gc.Collections);
         Assert.Equal(IdleReleaseOutcome.CompactedThenActivityResumed, release.LastOutcome);
     }
 
@@ -518,7 +445,7 @@ public sealed class IdleCollectionTests
         Assert.DoesNotContain("GC.Collect(", controller, StringComparison.Ordinal);
         Assert.DoesNotContain("GCSettings.", controller, StringComparison.Ordinal);
         Assert.Single(Occurrences(controller, "IdleCollection.Compact("));
-        Assert.Contains("compact: () => collected = IdleCollection.Compact(_perfFlags)", controller, StringComparison.Ordinal);
+        Assert.Contains("compact: () => collected = IdleCollection.Compact()", controller, StringComparison.Ordinal);
         Assert.Contains("() => ReleaseIdleModels(IdleReleaseTrigger.IdleDeadline)", controller, StringComparison.Ordinal);
         Assert.Contains("IdleReleaseRequests.OnPauseChange(paused, change)", controller, StringComparison.Ordinal);
         Assert.Contains("Task.Run(() => ReleaseIdleModels(IdleReleaseTrigger.PauseRequest))", controller, StringComparison.Ordinal);
@@ -563,8 +490,6 @@ public sealed class IdleCollectionTests
         }
     }
 
-    private static string Mode(bool forced) => forced ? "Forced" : "Aggressive";
-
     private static IEnumerable<int> Occurrences(string text, string value)
     {
         for (var index = text.IndexOf(value, StringComparison.Ordinal); index >= 0; index = text.IndexOf(value, index + 1, StringComparison.Ordinal))
@@ -592,15 +517,12 @@ public sealed class IdleCollectionTests
     /// <summary>
     /// The controller's release wiring (DictationController.ReleaseIdleModels), with the models, buffers and the GC replaced by
     /// recorders: the lifecycle's idle timer and a pause request both run the same release, whose compact step is
-    /// IdleCollection over the fake collector, with no flag (Aggressive) or with ForcedIdleGc.
+    /// IdleCollection over the fake collector.
     /// </summary>
     private sealed class Release
     {
-        private readonly PerfFlags _flags;
-
-        public Release(bool forced)
+        public Release()
         {
-            _flags = forced ? PerfFlags.Parse(PerfFlags.ForcedIdleGc) : PerfFlags.None;
             Lifecycle = new DictationLifecycle<Capture>(
                 () => LastOutcome = RunNested(IdleReleaseTrigger.IdleDeadline), () => { }, Clock);
         }
@@ -652,7 +574,7 @@ public sealed class IdleCollectionTests
                 {
                     Steps.Add("compact");
                     BeforeCollector?.Invoke();
-                    IdleCollection.Compact(_flags, Gc);
+                    IdleCollection.Compact(Gc);
                 },
                 announce: () => Steps.Add("announce"),
                 releaseRetained: () => Steps.Add("release buffers"),
